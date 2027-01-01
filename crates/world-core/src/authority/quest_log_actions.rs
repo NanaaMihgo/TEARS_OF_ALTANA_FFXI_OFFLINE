@@ -1295,6 +1295,8 @@ impl super::Authority {
         let tiger = tiger_up(state);
         let missing = crate::quest_spawns::zone_spawns(zone).any(|s| {
             (state.quest_log.chain_hunts(s.id).is_some() && (s.id != TIGER || tiger)
+                || matches!(s.caller, crate::quest_spawns::Caller::Mission(_))
+                    && super::crystal_war_actions::quest_spawn_up(state, s.id)
                 || state.wotg.epilogue_foe_up(s.id)
                 || (s.id == crate::soa::chapter_four::ADUMBRATION
                     && state.soa.gates_battle_wanted()))
@@ -1838,12 +1840,9 @@ mod tests {
             for s in c.steps.iter().filter(|s| s.monster.is_some() && !s.fell) {
                 // The Guardian Treant already stands in its area.
                 let Some(m) = crate::quest_spawns::spawn(s.monster.unwrap()) else {
-                    // ... and Purpleflash Brukdok in the engine's Davoi, and the
-                    // Nepionic Soulflayer in its Alzadaal Undersea Ruins.
-                    assert!(matches!(
-                        s.monster,
-                        Some(0x0107_9006 | 0x0109_51c1 | 0x0104_8001)
-                    ));
+                    // ... and the Nepionic Soulflayer in its Alzadaal Undersea
+                    // Ruins.
+                    assert!(matches!(s.monster, Some(0x0107_9006 | 0x0104_8001)));
                     continue;
                 };
                 assert_eq!((m.zone, m.caller), (s.zone, Caller::Quest(c.log, c.id)));
@@ -1900,6 +1899,97 @@ mod tests {
         assert_eq!(h.state.quest_log.status(2, 31), ql::Status::Completed);
         assert!(h.state.quest_log.has_key(1748) && h.state.titles.has(211));
         assert_eq!(h.state.quest_log.fame_points(2), 20);
+    }
+
+    /// The Crimson Trial (San d'Oria 84): Sharzalion, Purpleflash Brukdok of
+    /// Davoi, the Storage Hole, Sharzalion. The Orc comes up by himself while
+    /// his defeat is the next step, as often as Davoi is entered, and leaves
+    /// with a departure.
+    #[test]
+    fn the_crimson_trials_orc_stands_in_davoi_while_wanted() {
+        const ORC: u32 = 0x0109_51c1;
+        let look = |h: &mut Authority| {
+            while !h.state.clock.ticks().is_multiple_of(60) {
+                h.state.clock.tick();
+            }
+            h.settle_hunts();
+        };
+        let chain = ql::chain(0, 84).unwrap();
+        let steps = |h: &Authority| h.state.quest_log.steps_done(chain);
+        // Nobody before the quest.
+        let begun = moved(230, None);
+        let mut davoi = moved(149, Some(&begun.state));
+        look(&mut davoi);
+        assert!(!davoi.state.quest_spawn_present(ORC));
+        let mut town = moved(230, Some(&davoi.state));
+        let sharzalion = resident(230, "Sharzalion");
+        assert!(talk(&mut town.state, sharzalion));
+        assert_eq!(town.state.quest_log.status(0, 84), ql::Status::Accepted);
+        assert!(matches!(
+            town.state.resident_talk.unwrap().show,
+            Show::Event { event: 70, .. }
+        ));
+        assert_eq!(steps(&town), 1);
+        assert!(task(&town, chain).contains("Purpleflash Brukdok"));
+        // Davoi again and again: he is up each time, and the guide and the
+        // map name him.
+        for _ in 0..2 {
+            davoi = moved(149, Some(&town.state));
+            look(&mut davoi);
+            assert!(davoi.state.quest_spawn_present(ORC));
+            assert!(davoi.state.npc_visible(ORC));
+            let orc = davoi.state.area.as_ref().unwrap().actor(ORC).unwrap();
+            assert_eq!(orc.name, "Purpleflash Brukdok");
+            assert!(orc.home.distance(Vec3::new(-135.469, 0., -184.703)) < 0.1);
+            // LandSandBoat's spot is in F-9 by the map's own grid, 25 yalms
+            // east of the E-9 that players' guides give; he roams 45.
+            let square = |x: f32| {
+                let at = Vec3::new(x, orc.home.y, orc.home.z);
+                crate::map_grid::grid(149, at).and_then(|g| g.square(at))
+            };
+            assert_eq!(square(orc.home.x).as_deref(), Some("F-9"));
+            assert_eq!(square(orc.home.x - 26.).as_deref(), Some("E-9"));
+            let hint = crate::quest_guide::open(&davoi.state)
+                .into_iter()
+                .find(|h| h.zones == [149])
+                .unwrap();
+            assert_eq!(hint.who, crate::quest_guide::Who::Id(ORC));
+            davoi.dismiss_quest_spawns().unwrap();
+            assert!(!davoi.state.quest_spawn_present(ORC));
+        }
+        look(&mut davoi);
+        assert_eq!(
+            crate::enemies::builtin().unwrap().actor(ORC).unwrap().level,
+            45
+        );
+        // He yields the storage key, once, and is gone.
+        defeated(&mut davoi.state, ORC);
+        assert_eq!(steps(&davoi), 2);
+        assert_eq!(held(&davoi.state, 1103), 1);
+        assert!(!davoi.state.npc_visible(ORC));
+        look(&mut davoi);
+        assert!(!davoi.state.npc_visible(ORC));
+        // The Storage Hole takes it; Sharzalion ends the quest.
+        let hole = ql::points()
+            .iter()
+            .find(|p| p.zone == 149 && p.name == "Storage Hole")
+            .unwrap();
+        assert!(talk(&mut davoi.state, hole.id));
+        assert_eq!((steps(&davoi), held(&davoi.state, 1103)), (3, 0));
+        let mut town = moved(230, Some(&davoi.state));
+        // The weapon needs the bag a played character has.
+        let mut bag = crate::inventory::Bag::default();
+        bag.enable_loadout(town.state.career, crate::journey::Journey::Available)
+            .unwrap();
+        town.state.inventory = bag;
+        assert!(talk(&mut town.state, sharzalion));
+        use crate::artifact_chains::{Chain, Piece};
+        assert!(town.state.artifacts.claimed(Chain::RedMage, Piece::Weapon));
+        assert!(matches!(
+            town.state.resident_talk.unwrap().show,
+            Show::Event { event: 75, .. }
+        ));
+        assert_eq!(town.state.quest_log.status(0, 84), ql::Status::Completed);
     }
 
     /// The quests of 0.142.0-rc21 (log, id): each is walked from its first

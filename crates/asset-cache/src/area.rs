@@ -525,7 +525,11 @@ mod town_vendor_owned_tests {
             assert_eq!(named(p.zone, p.id), vec![p.shown.clone()], "{:#010x}", p.id);
         }
         for s in world_core::quest_spawns::table().unwrap() {
-            if matches!(s.caller, world_core::quest_spawns::Caller::Quest(..)) {
+            if matches!(
+                s.caller,
+                world_core::quest_spawns::Caller::Quest(..)
+                    | world_core::quest_spawns::Caller::Mission(_)
+            ) {
                 assert_eq!(named(s.zone, s.id), vec![s.name.clone()], "{:#010x}", s.id);
             }
         }
@@ -705,6 +709,7 @@ mod town_vendor_owned_tests {
                     | Caller::Wings(_)
                     | Caller::Adoulin(_)
                     | Caller::Rhapsodies(_)
+                    | Caller::Mission(_)
             ) {
                 zones.entry(s.zone).or_default().push(s);
             }

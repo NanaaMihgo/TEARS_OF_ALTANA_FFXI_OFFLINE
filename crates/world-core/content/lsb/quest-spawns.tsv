@@ -1711,3 +1711,21 @@
 # Seekers of Adoulin 4-3 (ENGINE-AUTHORED: LandSandBoat has no foe for it; an owned row and name, the look of
 # LandSandBoat's pool Balamor, at the spot of 3-6-3's Primogenial Marolith).
 271	17887630	Balamor's Adumbration	-116.000	29.325	220.000	75	75	2630	soa:82
+# The Crimson Trial's Purpleflash Brukdok (LandSandBoat's spawn 17387969: position, level and look its own), called
+# while his defeat is the quest's next step (LandSandBoat calls him on entering Davoi).
+149	17387969	Purpleflash Brukdok	-135.469	-0.091	-184.703	45	45	615	quest:0:84
+# The Bastok and Windurst missions' battles (`mission:<formation>`, content/campaign/formations.txt), called while
+# the served nation's next step fights them: Bastok 8-1's three Antica by the Talekeeper's statue (18), Bastok 9-2's
+# Zeid (19) and Zeid with his two Shadows of Rage (20), Windurst 9-2's Fenrir Prime beside the four Aces (21).
+# Ids, names, looks and spots are LandSandBoat's (the Throne Room's and the Fountain's first arena); ENGINE-AUTHORED:
+# the Shadows' spots, 4 m either side of Zeid (LandSandBoat calls them at his side and lists no place), and the
+# levels, which are the missions' own opponent profiles (content/campaign/nation-enemies.txt; LandSandBoat's are
+# 70, 75 to 78, 75 and 80).
+208	17629187	Centurio IV-VII	-468.000	0.001	625.000	62	62	1261	mission:18
+208	17629188	Triarius IV-XIV	-468.000	0.001	617.000	63	63	1282	mission:18
+208	17629189	Princeps IV-XLV	-468.000	0.001	620.000	64	64	1298	mission:18
+165	17453063	Zeid	-465.000	-167.000	-240.000	68	68	771	mission:19
+165	17453064	Zeid	-465.000	-167.000	-240.000	70	70	771	mission:20
+165	17453065	Shadow of Rage	-465.000	-167.000	-236.000	66	66	772	mission:20
+165	17453066	Shadow of Rage	-465.000	-167.000	-244.000	66	66	772	mission:20
+170	17473537	Fenrir Prime	340.000	47.000	-337.000	70	70	792	mission:21

@@ -639,9 +639,10 @@ mod tests {
     /// Every character body has its two feet, on two bones.
     #[test]
     fn owned_bodies_have_two_feet() {
-        let Some(root) = crate::owned_tests::install() else {
+        let Some(root) = owned_tests::install() else {
             return;
         };
+        let root = std::path::PathBuf::from(root);
         let bodies = crate::pc_geometry::Tables::open(&root).unwrap();
         for race in formats::pc_tables::LookRace::ALL {
             let path = bodies.movement_path(race, 0).unwrap();

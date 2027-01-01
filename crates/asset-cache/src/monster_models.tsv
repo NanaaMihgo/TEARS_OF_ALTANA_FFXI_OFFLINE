@@ -4611,3 +4611,13 @@ entity:01022053	aern	1374	ROM3/10/73.DAT	owned+strike-at40	1.00	e1cd8fa42e6262aa
 entity:0102300d	aern	1373	ROM3/10/72.DAT	owned+strike-at30	1.00	eea06c2343c45238	medium	Aw'aern in the Garden of Ru'Hmet; LandSandBoat pool look model 1373 (its lsb-model row's rig)
 entity:0106700a	goblin	486	ROM/5/119.DAT	owned	1.00	87065a6e60604703	medium	Goblin Ambusher in Valkurm Dunes; LandSandBoat pool look model 486 (its lsb-model row's rig)
 entity:0106700b	goblin	486	ROM/5/119.DAT	owned	1.00	87065a6e60604703	medium	Goblin Ambusher in Valkurm Dunes; LandSandBoat pool look model 486 (its lsb-model row's rig)
+# The Crimson Trial's Orc and the Bastok and Windurst missions' opponents the host calls up (world_core::quest_spawns).
+entity:010951c1	orc	615	ROM/6/97.DAT	owned	1.00	dfb27136d2d3b1c1	medium	Purpleflash Brukdok, the monster of a quest of several steps (quest:0:84; world_core::quest_log); LandSandBoat pool look model 615
+entity:010d0003	antica	1261	ROM2/22/107.DAT	owned	1.00	93965e60bc6bfec9	medium	Centurio IV-VII, an opponent of Bastok 8-1 (world_core::nation_events); LandSandBoat pool look model 1261
+entity:010d0004	antica	1282	ROM2/23/0.DAT	owned	1.00	271f9d7f836dab79	medium	Triarius IV-XIV, an opponent of Bastok 8-1 (world_core::nation_events); LandSandBoat pool look model 1282
+entity:010d0005	antica	1298	ROM2/23/16.DAT	owned	1.00	1eb9093f53106d77	medium	Princeps IV-XLV, an opponent of Bastok 8-1 (world_core::nation_events); LandSandBoat pool look model 1298
+entity:010a5007	zeid	771	ROM/125/72.DAT	owned	1.00	6329c49ffbcdf7be	medium	Zeid, an opponent of Bastok 9-2 (world_core::nation_events); LandSandBoat pool look model 771
+entity:010a5008	zeid	771	ROM/125/72.DAT	owned	1.00	6329c49ffbcdf7be	medium	Zeid, the second duel, an opponent of Bastok 9-2 (world_core::nation_events); LandSandBoat pool look model 771
+entity:010a5009	zeid	772	ROM/125/73.DAT	owned	1.00	359a3d4cc22d848c	medium	Shadow of Rage, an opponent of Bastok 9-2 (world_core::nation_events); LandSandBoat pool look model 772
+entity:010a500a	zeid	772	ROM/125/73.DAT	owned	1.00	359a3d4cc22d848c	medium	Shadow of Rage, an opponent of Bastok 9-2 (world_core::nation_events); LandSandBoat pool look model 772
+entity:010aa001	fenrir	792	ROM/159/41.DAT	owned-hidden-defeat	1.00	88b71193958c2873	medium	Fenrir Prime, an opponent of Windurst 9-2 (world_core::nation_events); LandSandBoat pool look model 792

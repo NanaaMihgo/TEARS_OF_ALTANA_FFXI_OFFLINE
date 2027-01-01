@@ -820,6 +820,267 @@ fn nation_battlefields_lost_attempt_does_not_advance_and_failed_retry_does_not_s
     }
 }
 
+/// The area of `e`'s battle as the public recipe builds it: the way in and the
+/// opponents its plan holds, on a floor at the entry and one at the battle.
+/// The opponents the host calls up (`quest_spawns`) are not in it.
+fn released_encounter(e: &ne::Encounter, stage: u8) -> Authority {
+    use crate::area::{Actor, Binding, Definition, Role};
+    let f = crate::battle_group::builtin()
+        .unwrap()
+        .current(e.formation)
+        .unwrap();
+    // The entry and the battle's floor, as the plans and LandSandBoat's spots
+    // put them (Quicksand Caves' statue stands beside its battle).
+    let (entry, battle) = match f.area {
+        208 => (Vec3::new(-470.1, 0., 619.9), Vec3::new(-470., 0., 620.)),
+        165 => (Vec3::new(2., 0., 18.), Vec3::new(-455., 167., -240.)),
+        170 => (Vec3::new(-260., -4., -325.), Vec3::new(360., -47.4, -380.)),
+        zone => panic!("{zone}"),
+    };
+    let actor = |id: u32, home: Vec3, role| Actor {
+        id,
+        source_row: id & 0xfff,
+        name: format!("Fixture {id}"),
+        home,
+        radius: 0.3,
+        height: 1.8,
+        role,
+    };
+    let mut actors = vec![actor(e.entrance.id, entry, Role::Interactable)];
+    for (i, id) in f.members.iter().enumerate() {
+        if crate::quest_spawns::spawn(*id).is_none() {
+            let home = Vec3::new(335. + 2. * i as f32, battle.y, -347.);
+            actors.push(actor(*id, home, Role::Hostile));
+        }
+    }
+    let spawn = entry + Vec3::Z * 2.;
+    let area = std::sync::Arc::new(
+        Definition::new_with_spawn(
+            Binding {
+                scene: f.scene,
+                area_ordinal: f.area,
+                entity_slot: 6720 + u32::from(f.area),
+                entity_source: 91,
+                area_source: 92,
+            },
+            actors,
+            spawn,
+        )
+        .unwrap(),
+    );
+    let floors: Vec<Vec3> = if f.area == 208 {
+        vec![battle]
+    } else {
+        vec![entry, battle]
+    };
+    let collision = CollisionWorld::new(floors.into_iter().flat_map(|base| {
+        [
+            [[-80., 0., -80.], [80., 0., 80.], [80., 0., -80.]],
+            [[-80., 0., -80.], [-80., 0., 80.], [80., 0., 80.]],
+        ]
+        .map(|t| t.map(|p| (Vec3::from(p) + base).to_array()))
+    }));
+    let mut h = Authority::new_area(collision, spawn.xz(), f.scene, area).unwrap();
+    h.state.career = crate::jobs::Career::start_campaign_encounters(
+        crate::jobs::Job::Warrior,
+        match e.nation {
+            Nation::Bastok => crate::campaign::Campaign::Bastok,
+            Nation::Windurst => crate::campaign::Campaign::Windurst,
+        },
+    )
+    .unwrap();
+    h.state.magic.clamp_to_cap(0);
+    h.state.other_nations = encounter_progress(e, stage);
+    nation_event_actions::refresh_pages(&mut h.state);
+    h
+}
+
+/// The host's look for wanted monsters, once a second.
+fn look(h: &mut Authority) {
+    while !h.state.clock.ticks().is_multiple_of(60) {
+        h.state.clock.tick();
+    }
+    h.state.conversation.close();
+    h.settle_hunts();
+}
+
+/// Bastok 8-1's three Antica, 9-2's two duels and Windurst 9-2's Fenrir Prime:
+/// no released area holds them, so the host calls them up while the mission's
+/// next step fights them, and the whole battle carries the step out.
+#[test]
+fn nation_battles_opponents_come_up_for_their_step_and_its_victory_counts() {
+    let mut walked = 0;
+    for e in ne::ENCOUNTERS {
+        let f = crate::battle_group::builtin()
+            .unwrap()
+            .current(e.formation)
+            .unwrap();
+        let called: Vec<u32> = f
+            .members
+            .iter()
+            .copied()
+            .filter(|id| crate::quest_spawns::spawn(*id).is_some())
+            .collect();
+        if called.is_empty() {
+            // Windurst 6-1 and 6-2: the areas' plans hold them.
+            assert!(matches!(e.formation, 16 | 17));
+            continue;
+        }
+        walked += 1;
+        let what = &f.key;
+        let present = |h: &Authority| {
+            called
+                .iter()
+                .filter(|id| h.state.quest_spawn_present(**id))
+                .count()
+        };
+        // Not wanted yet: nobody is called.
+        let mut early = released_encounter(&e, e.first_stage - 1);
+        look(&mut early);
+        assert_eq!(present(&early), 0, "{what}");
+        for stage in e.first_stage..=e.last_stage {
+            let mut h = released_encounter(&e, stage);
+            let released = h.state.area.clone().unwrap();
+            look(&mut h);
+            assert_eq!(present(&h), called.len(), "{what} {stage}");
+            // Unseen, and out of reach, until the battle is entered.
+            for id in &f.members {
+                assert!(!h.state.npc_visible(*id), "{what} {id:#010x}");
+                assert!(!h.trusted_mission_defeat(*id));
+            }
+            // A save before it: they leave and come back.
+            h.dismiss_quest_spawns().unwrap();
+            assert_eq!(h.state.area.as_ref(), Some(&released));
+            look(&mut h);
+            assert!(send(&mut h, Command::Interact), "{what}");
+            assert_eq!(h.state.battlefield_entry_blocker(), None, "{what}");
+            assert!(enter(&mut h), "{what}");
+            assert_eq!(
+                h.state.battle_group.living(h.state.practice),
+                f.members.len()
+            );
+            for id in &f.members {
+                assert!(h.state.npc_visible(*id), "{what} {id:#010x}");
+            }
+            // No save and no ordinary departure in the middle of it, not
+            // even with one of those called already down.
+            assert!(h.dismiss_quest_spawns().is_err());
+            let mut rounds = h.state.battle_group.rounds(h.state.practice);
+            for round in rounds.iter_mut().flatten().skip(1) {
+                round.finish(crate::practice::Outcome::Won);
+                h.state.battle_group.update_enemy(*round);
+            }
+            assert!(h.dismiss_quest_spawns().is_err());
+            h.state
+                .practice
+                .as_mut()
+                .unwrap()
+                .finish(crate::practice::Outcome::Won);
+            assert!(nation_event_actions::finish_battlefield(&mut h.state));
+            assert_eq!(
+                h.state.other_nations.progress(e.nation).stage(),
+                e.last_stage + 1,
+                "{what}"
+            );
+            let primary = h.state.practice.as_mut().unwrap();
+            h.state
+                .battle_group
+                .advance_target(primary, &mut h.state.poison);
+            assert!(!h.state.battle_group.active());
+            for id in &f.members {
+                assert!(!h.state.npc_visible(*id), "{what} {id:#010x}");
+            }
+            h.dismiss_quest_spawns().unwrap();
+            assert_eq!(h.state.area.as_ref(), Some(&released));
+            look(&mut h);
+            let again = nation_event_actions::battlefield(&h.state);
+            assert!(again.is_none_or(|(next, _)| next != e.formation));
+            assert_eq!(present(&h), 0, "{what}: done");
+        }
+    }
+    assert_eq!(walked, 4);
+}
+
+/// A lost battle leaves the step as it was: the opponents are there again.
+#[test]
+fn nation_battles_called_opponents_return_after_a_loss_or_a_warp() {
+    for e in ne::ENCOUNTERS.iter().filter(|e| e.formation >= 18) {
+        for warped in [false, true] {
+            let mut h = released_encounter(e, e.first_stage);
+            look(&mut h);
+            let progress = h.state.other_nations;
+            assert!(send(&mut h, Command::Interact), "{}", e.formation);
+            assert!(enter(&mut h), "{} {warped}", e.formation);
+            if warped {
+                // A Warp out of the middle of it: everyone called leaves, the
+                // released opponents walk home, and the departure is a valid
+                // checkpoint.
+                h.abandon_quest_spawns().unwrap();
+                assert!(h.state.quest_base.is_none());
+                let left = h.settled_departure_checkpoint().unwrap();
+                assert!(left.practice.is_none_or(|r| !r.active()));
+            } else {
+                // Lost: the next tick settles every round of the group.
+                h.state
+                    .practice
+                    .as_mut()
+                    .unwrap()
+                    .finish(crate::practice::Outcome::Stopped);
+                h.advance(1. / 60.).unwrap();
+                h.dismiss_quest_spawns().unwrap();
+            }
+            let area = h.state.area.clone().unwrap();
+            h.state
+                .area_motion
+                .validate(area.identity(), &h.state.area_combat, h.state.practice)
+                .unwrap();
+            assert!(!h.state.battle_group.active());
+            assert_eq!(h.state.other_nations, progress);
+            look(&mut h);
+            let f = crate::battle_group::builtin()
+                .unwrap()
+                .current(e.formation)
+                .unwrap();
+            let missing = |h: &Authority| {
+                let area = h.state.area.as_ref().unwrap();
+                f.members.iter().any(|id| area.actor(*id).is_none())
+            };
+            if missing(&h) {
+                panic!("{}: {:?}", f.key, h.summon_quest_spawns());
+            }
+        }
+    }
+}
+
+/// Windurst 8-1: the Orc that carries the Curse Wand is Davoi's own notorious
+/// Dirtyhanded Gochakzuk, who stands there by himself; his defeat is the step.
+#[test]
+fn vains_orc_is_davois_own_and_his_defeat_counts() {
+    const ORC: u32 = 0x0109_51a9;
+    let spawn = crate::field_spawns::spawn(ORC).unwrap();
+    assert_eq!((spawn.zone, spawn.name.as_str()), (149, ne::DAVOI_ORC));
+    assert_eq!(
+        spawn.condition,
+        crate::field_spawns::Condition::Notorious,
+        "up by himself"
+    );
+    let drops = crate::field_drops::source(ORC).unwrap();
+    assert_eq!(drops.template, "Dirtyhanded_Gochakzuk");
+    let line = ne::line(Nation::Windurst, 8).unwrap();
+    let step = (0..)
+        .find(|i| {
+            matches!(
+                line.step(*i).unwrap().trigger,
+                ne::Trigger::Defeat { zone: 149, .. }
+            )
+        })
+        .unwrap();
+    let stage = step as u8 - 1;
+    let defeat = |name| ne::defeat(Nation::Windurst, 8, true, stage, 149, name);
+    assert_eq!(defeat("Dirtyhanded Gochakzuk"), Some(step));
+    assert_eq!(defeat("Purpleflash Brukdok"), None);
+}
+
 /// A Bastok character at `stage` of rank 2 (rank 1 done).
 fn bastok_two(zone: u16, stage: u8) -> Authority {
     let mut h = host(zone);

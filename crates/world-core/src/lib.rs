@@ -327,6 +327,8 @@ pub mod jobs;
 
 pub mod campaign;
 pub mod enemies;
+#[cfg(test)]
+mod enemy_supply_tests;
 pub mod job_content;
 
 pub mod resources;
