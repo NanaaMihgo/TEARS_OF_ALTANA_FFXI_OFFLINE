@@ -77,6 +77,10 @@ Releases go through release candidates while testers try a build:
 - The candidates share one `## 0.142.0` CHANGELOG section that grows with
   each round (a candidate may have its own `## 0.142.0-rc2` section
   instead; `release-notes.py` takes that first).
+- Before a tag, build the game once from the release's own recipe and look
+  at the end of the builder's output and at `.build/compat.tsv`: an optional
+  file that could not be made (a `feature` row, such as the graphics of
+  spells) does not stop the build, so nothing else tells.
 - When testers are done, the version becomes `0.142.0` and the tag
   `v0.142.0`: the release every player is offered. The next round starts
   at `0.143.0-rc1`.

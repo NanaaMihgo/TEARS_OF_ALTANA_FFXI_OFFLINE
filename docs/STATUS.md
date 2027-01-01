@@ -224,7 +224,8 @@ you walk into melee reach (your swing first) or something of yours reaches
 it. A spell, song or shot reaches it when it lands, resisted or not; while
 it is under way the monster does not know, and an interrupted one leaves it
 at peace (a save made during the cast forgets this, and the monster fights).
-Alter egos wait for your fight to begin. Monsters that aggro attack as before. A fight
+Alter egos wait for your fight to begin. Monsters notice only the player, never an alter ego or a companion (ENGINE);
+one that notices you attacks as before. A fight
 still begins only within 50 m of the monster (battlefield opponents keep
 their home range), and a held target is not saved. A weapon skill
 needs no engagement and does not wait for the next swing. A monster left
@@ -477,7 +478,7 @@ turns that off.
 
 The undead notice a hurt character: from 8 yalms with 51 to 75 % of the HP
 left, 18 with 26 to 50 % and 20 with 25 % or less. The HP number turns
-yellow, orange and red at the same steps.
+yellow (75 % and less), orange and red at the same steps.
 
 ### Conquest (single-player core)
 
@@ -1454,7 +1455,8 @@ grip is held only under a two-handed weapon. A copy an older build kept in the
 crafting satchel or the quest pouch moves to the bag when there is room.
 Home storage takes these pieces, the Mog Safe all but the RARE ones, and an
 Auction House counter buys those with a BaseSell (it never stocks them;
-ENGINE). Stored pieces are kept beside the save in `<file>.stored`; a build
+ENGINE). Any shopkeeper buys any item that has a BaseSell for that price,
+whatever the shop itself sells, and never for more than it asks itself. Stored pieces are kept beside the save in `<file>.stored`; a build
 older than this feature does not show them.
 
 **The inventory** holds 30 stacks or pieces of equipment (only what is worn
@@ -1529,7 +1531,10 @@ engine's own carries the song, a Mug takes a tenth more HP, and Regen potency
 counts at each pulse of the party's Regens. A bonus with a condition (HP, TP,
 time, weather, party, sub job, food, drawn weapon and more: `content/lsb/gear-latents.tsv`) counts while it holds.
 ENGINE: a hasted swing takes the nearest interval the engine's rounds know,
-and a hasted swing under way is saved as finished. ENGINE: haste and Fast Cast
+and a hasted swing under way is saved as finished. Fast Cast shortens
+the cast of every kind of magic, songs, Ninjutsu, Blue Magic and the calling of
+avatars among them, and the cast bar, the casting pose and the effects follow
+the shortened time. ENGINE: haste and Fast Cast
 make the recasts of spells run down faster by what is worn at the moment (the
 original decides it at the cast). HP and MP above the character's own maximum
 under a condition (a day, the moon, a companion's job) are not saved. Tested
@@ -1703,7 +1708,9 @@ undone and the fall speed cleared, so an edge over nothing, or over a
 drop deeper than 40, holds the character like a wall (as on Lower
 Jeuno's lower walkways, where the collision has no wall). Walking into
 a slope too steep to stand on (a pit wall or hillside in Gustaberg)
-stops the character at its foot, as the original's walls do. Still
+stops the character at its foot, as the original's walls do. A wall holds
+only from its front, as in the original: whoever stands behind it, or on a
+rock inside a ring of walls, walks out through it. Still
 different from the original: it treats faces steeper than about 45
 degrees as walls (the engine's walkable limit is about 49 degrees), a
 steep face pushes a falling body off it sideways so that it slides down
@@ -4482,10 +4489,12 @@ is silent.
 
 Waterfalls, rivers, fires, bells and the other sounds of an area come from
 their places (`ui/area.sounds`, `FFXI_AREA_SOUNDS`), each with the range and
-the hours its own program gives. Your footsteps sound by the ground, your
-footwear and the weather (`ui/foot.steps`, `FFXI_FOOTSTEPS`), and so do those
-of residents and party members within 30 yalms of the camera (ENGINE:
-monsters, and Trusts drawn with their own models, walk silently). Effects, voices and area sounds are panned between left
+the hours its own program gives. Your footsteps sound as each
+foot comes down (the file holds where the two feet of every body are), by the
+ground, your footwear and the weather (`ui/foot.steps`, `FFXI_FOOTSTEPS`; your
+own at full loudness, ENGINE), and so do those of residents and party members
+within 30 yalms of the camera (ENGINE: monsters, and Trusts drawn with their
+own models, walk silently; nobody hears an unseen body's steps). Effects, voices and area sounds are panned between left
 and right, and those behind you less so, as in the original. Under a roof the
 weather is heard as indoors. Missing: the sounds of town doors. Not listened to in play.
 

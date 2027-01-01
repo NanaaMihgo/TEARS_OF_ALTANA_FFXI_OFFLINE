@@ -2087,6 +2087,8 @@ impl PlayState {
         let Some(from) = from else {
             return (Vec::new(), next);
         };
+        // A log that is shorter than what was read of it has begun again.
+        let from = if next < Some(from) { 0 } else { from };
         let cues = entries
             .iter()
             .filter(|e| e.sequence >= from)

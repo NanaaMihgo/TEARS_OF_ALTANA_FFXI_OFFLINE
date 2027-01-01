@@ -441,8 +441,10 @@ Settings > Controls has the stick deadzone and invert Y.
   Enemies drop gil only where the original's do, unless Settings > Gameplay >
   Every monster drops gil is on.
 - **Shops.** Town shopkeepers sell their original goods beside the engine's
-  own stock of their kind. When selling, Sell all sells everything the list
-  shows after asking once; what you wear is left alone. Items stack to 99
+  own stock of their kind, and buy whatever you carry that has a selling
+  price, whether they stock it or not. When selling, Sell all sells everything
+  the list shows after asking once; what you wear and Rare and Ex pieces are
+  left alone. Items stack to 99
   (rare ones stay single), so a save with larger stacks does not load in a
   build before 0.142.0-rc12. Each piece of equipment takes a place of its own;
   arrows, bolts, bullets, thrown ammunition, bait and jugs stack. A bag an

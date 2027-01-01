@@ -3275,10 +3275,13 @@ impl App {
         }
         self.presentation = presentation_runtime::Runtime::default();
         self.mode = Some(mode);
-        // re813: the new world's authority counts its maw-channel events
-        // from 1 again (an arrival event such as WotG mission 4's 152 must
-        // play even when the event before it had the same serial).
+        // The new world's authority counts its cues from 1 again, and its
+        // battle log from 0: the first scene there plays even when the last
+        // one of the world before had the same number.
         self.maw_events = None;
+        self.sandoria_events = None;
+        self.resident_talks = None;
+        self.mission_cues = Some(0);
         // re804: the world just replaced is dropped here.
         release_freed_heap();
         self.new_world_settings();
@@ -6249,6 +6252,17 @@ impl App {
                 _ => {}
             }
         }
+        // A state without a cue has shown none (a journey loaded again in the
+        // same world counts from 1 again).
+        if state.maw_event.is_none() {
+            self.maw_events = None;
+        }
+        if state.sandoria_event.is_none() {
+            self.sandoria_events = None;
+        }
+        if state.resident_talk.is_none() {
+            self.resident_talks = None;
+        }
         // Gate N1: a mission NPC's owned event (the host names it in the
         // battle log). Without the event cache, a step whose outcome the
         // event decides takes its accepting outcome at once.
@@ -6278,8 +6292,7 @@ impl App {
         // unlock is already the host's; the event is presentation). re797:
         // WotG mission 1's event 500 takes the maw's bit slot.
         if let Some((zone, event, serial, params)) = state.maw_event {
-            if self.maw_events != Some(serial) {
-                self.maw_events = Some(serial);
+            if cutscene::unseen(&mut self.maw_events, serial) {
                 if self
                     .events
                     .as_ref()
@@ -6304,8 +6317,7 @@ impl App {
         // event's outcome goes back to the host (it confirms or withdraws
         // the acceptance), as does an offer that cannot play.
         if let Some(cue) = state.sandoria_event {
-            if self.sandoria_events != Some(cue.serial) {
-                self.sandoria_events = Some(cue.serial);
+            if cutscene::unseen(&mut self.sandoria_events, cue.serial) {
                 let awaited = state.sandoria_pending == Some(cue);
                 if self
                     .events
@@ -6329,9 +6341,12 @@ impl App {
         }
         // re757: a talked-to town resident plays its owned event, or says
         // its owned line, from the events cache (the host names them).
+        if !state.conversation.is_open() {
+            // The line belongs to the talk just closed, not to the next one.
+            state.resident_line = None;
+        }
         if let Some(cue) = state.resident_talk {
-            if self.resident_talks != Some(cue.serial) {
-                self.resident_talks = Some(cue.serial);
+            if cutscene::unseen(&mut self.resident_talks, cue.serial) {
                 let zone = self.events.as_ref().and_then(|e| e.zone(cue.zone.into()));
                 match cue.show {
                     world_core::lsb_talk::Show::Event { event, params } => {

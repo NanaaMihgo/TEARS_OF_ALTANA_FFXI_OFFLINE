@@ -52,7 +52,8 @@ table, `formats::client_profile`), and shows one line under it:
   `checks/<build>/` in the logs folder. Below the build, "What your install
   gave this build" summarises the build's `.build/compat.tsv` in plain words,
   one sentence per kind of gap (for example "3 NPCs or creatures in 2 areas
-  weren't found in your install and were left out."). "Details" lists the
+  weren't found in your install and were left out.", or "Left out of this
+  build: footsteps."). "Details" lists the
   rows; "Copy report" puts the whole file on the clipboard. Nothing is sent
   anywhere. The panel shows only for builds made by a builder that writes the
   file. A client-update panel appears here too (see below).

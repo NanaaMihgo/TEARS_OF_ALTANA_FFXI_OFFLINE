@@ -66,6 +66,13 @@ pub fn load_events() -> Option<Arc<asset_cache::events::Events>> {
     viewer::event_placement::shared_events()
 }
 
+/// Whether cue `serial` has not been shown yet; it then counts as shown.
+/// `seen` must be forgotten (`None`) when the host's numbers begin again: in
+/// every new world, and when the state holds no cue.
+pub fn unseen(seen: &mut Option<u64>, serial: u64) -> bool {
+    seen.replace(serial) != Some(serial)
+}
+
 /// An event to start once the player is in its zone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Request {
@@ -2571,6 +2578,19 @@ mod tests {
 
     /// An NPC the area stands takes part from its post, visible; an actor the
     /// area does not have waits for a show op.
+    /// A talk in one area and the first one in the next carry the same
+    /// number: both play, each once.
+    #[test]
+    fn the_first_cue_of_a_new_world_is_unseen() {
+        let mut seen = None;
+        assert!(unseen(&mut seen, 1));
+        assert!(!unseen(&mut seen, 1), "shown once");
+        assert!(unseen(&mut seen, 2));
+        // Arrived elsewhere: forgotten, and counted from 1 again.
+        seen = None;
+        assert!(unseen(&mut seen, 1));
+    }
+
     #[test]
     fn a_standing_npc_takes_part_from_its_post() {
         let mut mesh = engine::mesh::MeshData::new();
