@@ -763,6 +763,291 @@ mod town_vendor_owned_tests {
         assert!(checked >= 100, "{checked}");
     }
 
+    /// The people, doors and marks of San d'Oria's nation missions, which the
+    /// area plans (or LandSandBoat's rows) place.
+    const SAN_DORIA_ACTORS: [u32; 73] = {
+        use world_core::nation_mission::{self as nm, *};
+        [
+            nm::ENDRACION,
+            nm::AMBROTIEN,
+            nm::GRILAU,
+            nm::TOMBSTONE,
+            nm::ARNAU,
+            nm::HUT_DOOR,
+            nm::VICORPASSE,
+            nm::RUILLONT,
+            nm::SWORD_KEEPERS[0],
+            nm::SWORD_KEEPERS[1],
+            nm::SWORD_KEEPERS[2],
+            nm::ZANTAVIAT,
+            nm::LOST_DOCUMENT,
+            nm::PAPAL_CHAMBERS,
+            crystal_spring::CHALVATOT,
+            appointment::GREAT_HALL,
+            appointment::NELCABRIT,
+            appointment::EMBASSY,
+            appointment::ELEVATOR,
+            appointment::BASEMENT_DOOR,
+            appointment::SHORTCUT_DOOR,
+            journey::HALVER,
+            journey::SAVAE,
+            journey::PIUS,
+            journey::GROHM,
+            journey::MOURICES,
+            journey::KUPIPI,
+            journey::UU_ZHOUMO,
+            journey::SEAM,
+            journey::LID,
+            journey::UPPER_LEVER,
+            journey::LOWER_LEVER,
+            journey::DARK_CIRCLE,
+            journey::BLACK_CIRCLE,
+            rank_three::PRINCE_DOOR,
+            rank_three::QUEMARICOND,
+            rank_three::BLOCK_CODES[0],
+            rank_three::BLOCK_CODES[1],
+            rank_three::BLOCK_CODES[2],
+            shadow_lord::ENTRANCE,
+            finale::FOUNTAIN,
+            finale::RAHAL,
+            finale::GUARDIAN_DOOR,
+            finale::PRELATE_DOOR,
+            finale::FRAGMENTS[0],
+            finale::FRAGMENTS[1],
+            finale::FRAGMENTS[2],
+            finale::NIO_TRIGGER,
+            finale::TITAN_TRIGGER,
+            finale::GARUDA_TRIGGER,
+            finale::ISLAND_TRIGGER,
+            finale::CIRCLE,
+            magicite::AUDIENCE,
+            magicite::BAUDIN,
+            magicite::PAYA,
+            magicite::MUCKVIX,
+            magicite::ALDO,
+            magicite::SATTAL,
+            magicite::GHEBI,
+            magicite::SILVER_OWL,
+            magicite::DARK_WALL,
+            magicite::QULUN_DOOR,
+            magicite::HANDLE_LEFT,
+            magicite::HANDLE_RIGHT,
+            magicite::TORCH_STAND,
+            rank_seven::FIELD_TRIGGER,
+            rank_seven::SEWER_LID,
+            rank_seven::CIRCLE,
+            feiyin::ZEID,
+            royal::DREAMROSE,
+            royal::STONE_DOOR,
+            royal::TOMB,
+            royal::LASTHENES,
+        ]
+    };
+
+    /// The marks, doors and people of every area plan, each at its place.
+    fn planned() -> std::collections::BTreeMap<u32, glam::Vec3> {
+        let world = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../scripts/game-recipe/world");
+        let mut out = std::collections::BTreeMap::new();
+        for entry in std::fs::read_dir(world).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_none_or(|e| e != "area-plan") {
+                continue;
+            }
+            for line in std::fs::read_to_string(&path).unwrap().lines() {
+                let w: Vec<&str> = line.split_whitespace().collect();
+                let [id, "interactable", x, y, z, ..] = w[..] else {
+                    continue;
+                };
+                let id = u32::from_str_radix(id.trim_start_matches("0x"), 16).unwrap();
+                let n = |v: &str| v.parse::<f32>().unwrap();
+                out.insert(id, glam::Vec3::new(n(x), n(y), n(z)));
+            }
+        }
+        out
+    }
+
+    /// Everybody and everything a nation mission names has a place of its own
+    /// in the world: an area plan's or LandSandBoat's spot, or the engine's
+    /// own, with the owned floor under it. Nobody is left to the ring round
+    /// the area's entry, and nobody is missing or at the origin. Returns
+    /// early without FFXI_DATA_DIR.
+    #[test]
+    fn every_nation_mission_actor_has_a_place() {
+        use world_core::{lsb_npcs, nation_events as ne};
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let planned = planned();
+        let mut zones =
+            std::collections::BTreeMap::<u16, Vec<(u32, String, Option<[f32; 3]>)>>::new();
+        for l in world_core::landscapes::VERIFIED {
+            for n in ne::area_npcs(l.area) {
+                let of = zones.entry(l.area).or_default();
+                if of.iter().all(|(id, ..)| *id != n.id) {
+                    of.push((n.id, n.name.to_owned(), n.home));
+                }
+            }
+        }
+        for id in SAN_DORIA_ACTORS {
+            let of = zones.entry(((id >> 12) & 0xfff) as u16).or_default();
+            if of.iter().all(|(o, ..)| *o != id) {
+                of.push((id, "San d'Oria's".into(), None));
+            }
+        }
+        let (mut checked, mut off) = (0, Vec::new());
+        for (zone, actors) in zones {
+            let Some(l) = world_core::landscapes::VERIFIED
+                .iter()
+                .find(|l| l.area == zone)
+            else {
+                off.push(format!("zone {zone} is not verified"));
+                continue;
+            };
+            let dat = std::fs::read(formats::ftable::FileTables::path_for(
+                root,
+                &tables
+                    .resolve(formats::ftable::zone_slot(u32::from(zone)))
+                    .unwrap(),
+            ))
+            .unwrap();
+            let mesh = crate::zone::terrain_mesh(&dat).unwrap();
+            let world = world_core::collision::CollisionWorld::new(
+                mesh.indices
+                    .as_chunks::<3>()
+                    .0
+                    .iter()
+                    .map(|t| t.map(|i| mesh.vertices[i as usize].position)),
+            )
+            .for_scene(l.scene);
+            let on_floor = |at: glam::Vec3, reach: f32| {
+                world
+                    .ground(glam::Vec2::new(at.x, at.z), at.y + reach)
+                    .filter(|g| (g.height - at.y).abs() <= reach)
+                    .map(|g| glam::Vec3::new(at.x, g.height, at.z))
+            };
+            for (id, name, home) in actors {
+                checked += 1;
+                let plan = planned.get(&id).copied();
+                // As `Authority::new_area` and `Definition::at_retail_spots`.
+                let place = lsb_npcs::stand(&world, id)
+                    .or_else(|| lsb_npcs::stand_post(&world, id))
+                    .or_else(|| plan.and_then(|at| on_floor(at, 1.)))
+                    .or_else(|| {
+                        home.filter(|_| plan.is_none())
+                            .and_then(|h| ne::home_stand(&world, h))
+                    });
+                match place {
+                    Some(at) if at.x.abs() + at.z.abs() > 0.01 => {}
+                    other => off.push(format!(
+                        "zone {zone} {name} {id:#010x}: {other:?} (plan {plan:?}, home {home:?}, row {:?}, post {:?}, floor {:?})",
+                        lsb_npcs::row(id).map(|r| r.position),
+                        lsb_npcs::area_post(id).map(|p| p.position),
+                        home.or(plan.map(|p| p.to_array())).map(|h| world
+                            .ground(glam::Vec2::new(h[0], h[2]), h[1] + 8.)
+                            .map(|g| g.height)),
+                    )),
+                }
+            }
+        }
+        assert!(off.is_empty(), "{} of {checked}: {off:#?}", off.len());
+        assert!(checked > 150, "{checked}");
+    }
+
+    /// Every event a nation mission plays is in its area's owned event file,
+    /// and every mark and person of Bastok's and Windurst's is the owned
+    /// entity of its name. Returns early without FFXI_DATA_DIR.
+    #[test]
+    fn nation_mission_events_and_names_are_owned() {
+        use world_core::nation_events as ne;
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        let root = std::path::Path::new(&root);
+        let tables = formats::ftable::FileTables::open(root).unwrap();
+        let read = |slot: usize| {
+            let found = tables.resolve(slot).unwrap();
+            std::fs::read(formats::ftable::FileTables::path_for(root, &found)).unwrap()
+        };
+        let mut events = std::collections::BTreeSet::<(u16, u16, Option<u32>)>::new();
+        for line in &ne::LINES {
+            for (_, step) in line.all_steps() {
+                for t in step.trigger.events().iter().chain(step.reminders) {
+                    events.insert((t.npc.zone, t.event, Some(t.npc.id)));
+                }
+            }
+        }
+        for (zone, event, _) in world_core::sandoria_events::scenes() {
+            events.insert((zone, event, None));
+        }
+        let mut off = Vec::new();
+        let mut scripts = std::collections::BTreeMap::new();
+        for (zone, event, _) in &events {
+            let script = scripts.entry(*zone).or_insert_with(|| {
+                formats::event::script::ScriptFile::parse(&read(formats::event::script_file_id(
+                    u32::from(*zone),
+                ) as usize))
+                .unwrap()
+            });
+            if script.joining(*event).next().is_none() {
+                off.push(format!("zone {zone} has no event {event}"));
+            }
+        }
+        let mut names = 0;
+        for l in world_core::landscapes::VERIFIED {
+            let npcs = ne::area_npcs(l.area);
+            if npcs.is_empty() {
+                continue;
+            }
+            let bytes = read(formats::entity_names::zone_slot(u32::from(l.area)) as usize);
+            let owned = EntityNames::decode(&bytes).unwrap();
+            for n in npcs {
+                names += 1;
+                let shown: Vec<_> = owned.candidates(n.id).map(|r| r.name_bytes).collect();
+                if shown != [n.name.as_bytes()] {
+                    off.push(format!(
+                        "zone {} {} {:#010x} is {:?}",
+                        l.area,
+                        n.name,
+                        n.id,
+                        shown
+                            .iter()
+                            .map(|b| String::from_utf8_lossy(b))
+                            .collect::<Vec<_>>()
+                    ));
+                }
+            }
+        }
+        // What the ambassadors' doors of 3-3 say without the Delkfutt key.
+        {
+            use formats::event::text;
+            use world_core::lsb_talk::{quote, resolve_line, Line};
+            let bytes = read(formats::event::message_file_id_english(184) as usize);
+            let said = text::MessageFile::parse(&bytes).unwrap();
+            let line = |n: u32| -> Option<String> {
+                let tokens = text::tokens(said.get(n as usize)?).ok()?;
+                let shown = text::format(&tokens, &text::Context::default());
+                Some(
+                    shown
+                        .pages
+                        .iter()
+                        .map(|(p, _)| p.replace('\n', " "))
+                        .collect(),
+                )
+            };
+            for door in ne::DELKFUTT_DOORS {
+                let n = ne::DELKFUTT_SHUT.0;
+                let quote = quote(door, n);
+                assert!(quote.is_some());
+                assert_eq!(resolve_line(n, quote, &line), Line::Verified(n));
+            }
+        }
+        assert!(off.is_empty(), "{off:#?}");
+        assert!(events.len() > 500 && names > 90, "{} {names}", events.len());
+    }
+
     /// Every event a promotion test's step plays at a resident or point is
     /// joined by that actor's block of its owned event file (the zone's, or
     /// Whitegate's second table 1000 for a `table` step), so the viewer
@@ -2385,7 +2670,7 @@ mod town_vendor_owned_tests {
             }
         }
         assert!(bad.is_empty(), "{bad:#?}");
-        assert_eq!(checked, 299);
+        assert_eq!(checked, 303);
     }
 
     /// Every Assault mission's monster (`world_core::assault`) is the unique
