@@ -238,6 +238,7 @@ pub(in crate::authority) fn picture(state: &mut State) -> bool {
         size: actor.map_or(0.5, |a| a.radius),
         subject: crate::roe::ecosystem(id) == Some(znm::subject(today(state))),
     };
+    super::super::asa_actions::pictured(state, id);
     let worth = znm::worth(sight, draw());
     state.side.znm.pictures.push(worth);
     let kept = state.side.znm.pictures.len() as i32;

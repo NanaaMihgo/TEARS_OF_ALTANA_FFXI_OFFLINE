@@ -27371,6 +27371,10 @@ impl Authority {
         quest_log_actions::arrive_beside(self.state.as_mut(), playing);
         // A Crystalline Prophecy's arrival (`crate::acp`).
         acp_actions::arrive(self.state.as_mut());
+        // A Moogle Kupo d'Etat's (`crate::amk`), when no other scene plays.
+        if self.state.maw_event == quiet {
+            amk_actions::arrive(self.state.as_mut());
+        }
         // The Sky's called monsters stayed behind (`crate::sky`).
         sky_actions::arrive(self.state.as_mut());
         // And the Sea's (`crate::sea`).
@@ -27499,15 +27503,15 @@ impl Authority {
         self.state.conversation.close();
         self.accumulator = 0.;
         self.movement = Vec2::ZERO;
-        Ok(())
-    }
-}
-
         // The expansion missions' arrivals (`crate::story_beats`), with the
         // whole save in place.
         let playing = self.state.maw_event != quiet;
         story_beat_actions::arrive(self.state.as_mut(), playing)?;
         self.refresh_task_pages();
+        Ok(())
+    }
+}
+
 #[derive(Clone, Copy)]
 struct BattleObservation {
     hp: u16,
@@ -60180,12 +60184,12 @@ mod session_rules_tests;
 mod soa_four_tests;
 #[cfg(test)]
 mod soa_late_tests;
+#[cfg(test)]
+mod story_beat_tests;
 mod summoner_actions;
 mod summoner_rewards_actions;
 #[cfg(test)]
 mod summoner_tests;
-#[cfg(test)]
-mod story_beat_tests;
 #[cfg(test)]
 mod test_walks;
 #[cfg(test)]

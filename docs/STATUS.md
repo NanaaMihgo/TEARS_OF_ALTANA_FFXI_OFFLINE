@@ -383,8 +383,8 @@ Urhgan, Wings of the Goddess to mission 54, Seekers of Adoulin to
 4-3-1, Rhapsodies of Vana'diel to 2-25, Coalition Assignments,
 Abyssea's first nine areas, the limit
 breaks, the Crystal War quests, A Crystalline Prophecy's first
-nine missions, A Moogle Kupo d'Etat's first nine and A Shantotto
-Ascension's first four. Battlefields and
+nine missions, A Moogle Kupo d'Etat and A Shantotto
+Ascension's first five. Battlefields and
 instances are in.
 See [CAMPAIGN.md](CAMPAIGN.md).
 
@@ -1238,10 +1238,7 @@ Qufim Island. The line's first scene does not send its event update (it
 plays as for a character with Verena and the Star Sibyl present); the
 Viridian, Amber, Azure and Ivory Keys and the fights that repeat for
 them are not given.
-A Moogle Kupo d'Etat plays missions 1 to 9 and stops at 10, Roar! A
-Cat Burglar Bares Her Fangs: LandSandBoat has no script for it (its
-mission file repeats mission 8's steps, and its Chamber of Oracles
-battlefield is marked experimental and not tied to the mission). It
+A Moogle Kupo d'Etat plays its fourteen missions. It
 begins at the moogle in a Mog House of the character's own nation at
 level 10 (LandSandBoat's Mog House exposition is not kept, so it is not
 asked); the two Mog House steps are engine text, since the room is not
@@ -1257,10 +1254,24 @@ level 40 and without the orbs' damage immunities: engine choices).
 Mission 7 is dug for from a rented chocobo with `/dig` (Gysahl Greens,
 one per dig) in the zone the door names; the hints are engine text.
 Mission 9's twenty ??? are LandSandBoat's `qm_amk` rows in id order
-(its zone file never lists them). Not played.
-A Shantotto Ascension plays missions 1 to 4 and stops at 5, Enemy of
-the Empire (I): Norg's Andrause wants soul plates of three named
-monsters, and the engine's pictures do not name their monster (LandSandBoat has no script for missions 6 to 15).
+(its zone file never lists them). Two battles are not fought, and the
+scenes after them play instead: Nanaa Mihgo at the Shimmering Circle
+(mission 10) and Riko Kupenreich at the Throne Room's gate (mission 14).
+LandSandBoat's battlefields for them are marked experimental and not tied
+to the missions. The Mog Festival (mission 13) is walked booth by booth,
+Beaucedine Glacier, Xarcabard, Castle Zvahl Baileys and Castle Zvahl Keep,
+each kupon bought with the one before it; its treasure chest opens without
+the number (the engine has no number entry), the trivia questions are not
+asked, and the Gauntlet of Fortitude has no clock. Three of the keep's
+four Craggy Pillars stand outside their rooms, which only its teleporters
+(not run by the engine) lead to. The line's gear rewards
+are not given. Not played.
+A Shantotto Ascension plays missions 1 to 5 and stops at 6, Enemy of the
+Empire (II) (LandSandBoat has no script for missions 6 to 15). For the
+fifth, Norg's Andrause wants pictures of three monsters of the Sea Serpent
+Grotto; he gives the Soultrapper and the plates (the original sells them),
+each picture counts as it is taken, and the journal names the monsters,
+which his own events leave blank (the engine sends them no reply).
 Walking into Windurst Walls from Windurst Waters or Woods at level 10
 plays its first two scenes; leaving Windurst for East Sarutabaruta (from
 Windurst Woods, not riding) or West Sarutabaruta (from Windurst Waters

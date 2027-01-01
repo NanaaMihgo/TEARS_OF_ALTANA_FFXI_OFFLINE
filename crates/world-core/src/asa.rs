@@ -1,5 +1,5 @@
 //! A Shantotto Ascension: the add-on scenario's missions as far as the
-//! engine carries them (missions 1 to 4; the line stops at mission 5).
+//! engine carries them (missions 1 to 5; the line stops at mission 6).
 //!
 //! Behaviour reference: LandSandBoat's `scripts/missions/asa/*.lua`, its
 //! Cloister battlefields `sugar-coated_directive.lua` and the Cloisters'
@@ -32,11 +32,12 @@
 //!   touch play 2 and trade the seal for its counterseal. Three or more
 //!   counterseals at Trodden Snow play 45, pay 3,000, 10,000, 30,000 or
 //!   50,000 gil (three to six) and take every seal and counterseal.
-//! - **4 Enemy of the Empire (I):** the stop ([`STOP`]). Norg's Andrause
-//!   asks for soul plates of three named monsters, taken with a Soultrapper
-//!   and its blank plates; the engine has neither the camera nor the plates.
-//!   The missions after it are past the stop (LandSandBoat has no script
-//!   for missions 6 to 15).
+//! - **4 Enemy of the Empire (I):** Norg's Andrause (237, 238) asks for
+//!   pictures of three monsters of the Sea Serpent Grotto, drawn from
+//!   LandSandBoat's list; with all three he plays 241 and gives the Black
+//!   Book.
+//! - **5 Enemy of the Empire (II):** the stop ([`STOP`]): LandSandBoat has no
+//!   script for missions 6 to 15.
 //!
 //! ENGINE readings:
 //! - Key items are the retail key items, kept in the quest log's key-item
@@ -53,6 +54,12 @@
 //!   inside a battlefield. The battlefield itself (its time limit, party
 //!   size, arenas and experience), and the prime's five Astral Flows before
 //!   it can fall, are left out.
+//! - The engine's pictures are not items (`crate::znm`), so one of a wanted
+//!   monster counts as it is taken and is not handed over. Andrause gives the
+//!   Soultrapper and twelve blank plates to a character without them, where
+//!   the original sells them for 800 gil in the event. His events name the
+//!   monsters through a server reply the engine does not send: the journal
+//!   and the battle log name them.
 //! - The refused seal, the prime's call and its fall are engine lines; the
 //!   text of the engine's pages is engine text, not the original's.
 use crate::quest_log::Ledger;
@@ -68,6 +75,8 @@ pub const WINDURST_WATERS: u16 = 238;
 pub const WINDURST_WALLS: u16 = 239;
 pub const PORT_WINDURST: u16 = 240;
 pub const WINDURST_WOODS: u16 = 241;
+pub const SEA_SERPENT_GROTTO: u16 = 176;
+pub const NORG: u16 = 252;
 pub const CLOISTER_OF_GALES: u16 = 201;
 pub const CLOISTER_OF_STORMS: u16 = 202;
 pub const CLOISTER_OF_FROST: u16 = 203;
@@ -81,6 +90,7 @@ pub const KUROIDO_MOIDO: u32 = 0x010f_0012;
 pub const FAULPIE: u32 = 0x010e_6053;
 pub const ABD_AL_RAZIQ: u32 = 0x010e_a01e;
 pub const TRODDEN_SNOW: u32 = 0x0107_e1c8;
+pub const ANDRAUSE: u32 = 0x010f_c076;
 /// Where Trodden Snow stands (engine frame: LandSandBoat's x, -y, z).
 pub const TRODDEN_SNOW_AT: Vec3 = Vec3::new(-19.775, 17.3, 104.4);
 
@@ -98,8 +108,9 @@ pub const EMERALD_COUNTERSEAL: u16 = 1199;
 pub const AMBER_COUNTERSEAL: u16 = 1200;
 pub const VIOLET_COUNTERSEAL: u16 = 1201;
 pub const AZURE_COUNTERSEAL: u16 = 1202;
+pub const BLACK_BOOK: u16 = 1203;
 /// Every key item the line gives (the census and the journal).
-pub const KEY_ITEMS: [u16; 12] = [
+pub const KEY_ITEMS: [u16; 13] = [
     DOMINAS_SCARLET_SEAL,
     DOMINAS_CERULEAN_SEAL,
     DOMINAS_EMERALD_SEAL,
@@ -112,6 +123,7 @@ pub const KEY_ITEMS: [u16; 12] = [
     AMBER_COUNTERSEAL,
     VIOLET_COUNTERSEAL,
     AZURE_COUNTERSEAL,
+    BLACK_BOOK,
 ];
 
 /// The four Enfeeblement Kits (Poison, Blindness, Sleep, Silence) and the
@@ -145,8 +157,9 @@ pub const BURGEONING_DREAD: u8 = 1;
 pub const CURDLES_BLOOD: u8 = 2;
 pub const SUGAR_COATED_DIRECTIVE: u8 = 3;
 pub const ENEMY_OF_THE_EMPIRE_I: u8 = 4;
+pub const ENEMY_OF_THE_EMPIRE_II: u8 = 5;
 /// Where the line stops: Enemy of the Empire (I) is current and waits.
-pub const STOP: u8 = ENEMY_OF_THE_EMPIRE_I;
+pub const STOP: u8 = ENEMY_OF_THE_EMPIRE_II;
 
 /// The main job level the first scene needs.
 pub const LEVEL: u8 = 10;
@@ -255,6 +268,7 @@ pub fn actor(zone: u16, id: u32) -> bool {
             | (SOUTHERN_SAN_DORIA, FAULPIE)
             | (BASTOK_MINES, ABD_AL_RAZIQ)
             | (QUFIM_ISLAND, TRODDEN_SNOW)
+            | (NORG, ANDRAUSE)
     ) || cloister(zone).is_some_and(|(_, c)| c.protocrystal == id)
 }
 
@@ -277,6 +291,10 @@ pub enum Log {
     Called(&'static str),
     /// This Cloister's prime has fallen (engine text).
     Fallen(&'static str),
+    /// The monsters Andrause still wants a picture of (engine text).
+    Wanted([Option<&'static str>; 3]),
+    /// A picture Andrause wants was taken (engine text).
+    Pictured(&'static str),
     /// Engine text.
     Text(&'static str),
 }
@@ -301,9 +319,15 @@ impl Log {
             Self::Fallen(name) => {
                 format!("{name} falls. The protocrystal will take the seal now.")
             }
+            Self::Wanted(names) => format!("Andrause wants pictures of: {}.", list(names)),
+            Self::Pictured(name) => format!("Andrause will want this picture of the {name}."),
             Self::Text(t) => t.to_owned(),
         }
     }
+}
+
+fn list(names: [Option<&'static str>; 3]) -> String {
+    names.into_iter().flatten().collect::<Vec<_>>().join(", ")
 }
 
 /// Engine text (ENGINE-AUTHORED).
@@ -328,6 +352,8 @@ pub struct Beat {
     pub gil: u32,
     /// The Cloister prime the talk calls.
     pub calls: Option<u32>,
+    /// The talk gives a Soultrapper and plates to a character without them.
+    pub supplies: bool,
 }
 impl Beat {
     fn event(zone: u16, event: u16, params: Option<[i32; 8]>) -> Self {
@@ -365,8 +391,53 @@ pub fn reward(n: usize) -> u32 {
 pub const RECORD_SIZE: usize = 16;
 const MAGIC: &[u8; 4] = b"ASA1";
 
+/// The monsters Andrause asks pictures of (LandSandBoat's list for the
+/// mission, by the names of its templates, without Blubber Eyes, which the
+/// engine does not place).
+pub const SUBJECTS: [&str; 22] = [
+    "Bigclaw",
+    "Brook Sahagin",
+    "Riparian Sahagin",
+    "Rivulet Sahagin",
+    "Royal Leech",
+    "Undead Bats",
+    "Grotto Pugil",
+    "Sea Bonze",
+    "Bog Sahagin",
+    "Marsh Sahagin",
+    "Rock Crab",
+    "Razorjaw Pugil",
+    "Sahagin Parasite",
+    "Swamp Sahagin",
+    "Devil Manta",
+    "Dire Bat",
+    "Lagoon Sahagin",
+    "Delta Sahagin",
+    "Coastal Sahagin",
+    "Mousse",
+    "Robber Crab",
+    "Shore Sahagin",
+];
+/// How many draws of three there are ([`drawn`]).
+const DRAWS: u8 = 220;
+
+/// The three monsters of draw `n`, each another one.
+fn drawn(n: u8) -> [usize; 3] {
+    let n = usize::from(n);
+    let first = n % SUBJECTS.len();
+    let second = (first + 1 + n / SUBJECTS.len()) % SUBJECTS.len();
+    [first, second, (second + 1 + n % 11) % SUBJECTS.len()]
+}
+
 /// The rules a saved record was written under.
 pub fn identity() -> u64 {
+    crate::area::fingerprint(
+        b"asa-v2:missions-0-14:stop-5:kit-1-4:cloister-bits-6:flames,tides,gales,tremors,storms,frost:mission-4-draw-1-220,pictures-3:keys-in-quest-log",
+    )
+}
+/// The rules of the builds whose line stopped at mission 5. Their records
+/// kept the Cloisters' bytes past Sugar-Coated Directive.
+fn old_identity() -> u64 {
     crate::area::fingerprint(
         b"asa-v1:missions-0-14:stop-4:kit-1-4:cloister-bits-6:flames,tides,gales,tremors,storms,frost:keys-in-quest-log",
     )
@@ -386,6 +457,10 @@ pub struct Record {
     /// The Cloisters whose prime has fallen (LandSandBoat's battlefield
     /// win).
     won: u8,
+    /// Enemy of the Empire (I): 1 + the draw of the three monsters (0: not
+    /// asked yet), and which of them are pictured.
+    draw: u8,
+    pictured: u8,
 }
 
 impl Record {
@@ -409,6 +484,7 @@ impl Record {
     fn complete(&mut self) -> Log {
         let done = self.mission;
         self.mission += 1;
+        (self.refused, self.won, self.draw, self.pictured) = (0, 0, 0, 0);
         Log::Completed(done)
     }
     pub fn validate(self) -> Result<(), String> {
@@ -419,7 +495,11 @@ impl Record {
             || self.refused & !cloisters != 0
             || self.won & !cloisters != 0
             || self.won & !self.refused != 0
-            || (self.mission < SUGAR_COATED_DIRECTIVE && (self.refused | self.won) != 0)
+            || (self.mission != SUGAR_COATED_DIRECTIVE && (self.refused | self.won) != 0)
+            || self.draw > DRAWS
+            || self.pictured > 0b111
+            || (self.draw == 0 && self.pictured != 0)
+            || (self.mission != ENEMY_OF_THE_EMPIRE_I && self.draw != 0)
         {
             return Err("Invalid A Shantotto Ascension record".into());
         }
@@ -431,23 +511,33 @@ impl Record {
         b[4..12].copy_from_slice(&identity().to_le_bytes());
         b[12] = self.mission;
         b[13] = self.kit;
-        b[14] = self.refused;
-        b[15] = self.won;
+        // The Cloisters' bytes hold the pictures in the mission after them.
+        (b[14], b[15]) = if self.mission == ENEMY_OF_THE_EMPIRE_I {
+            (self.draw, self.pictured)
+        } else {
+            (self.refused, self.won)
+        };
         b
     }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         let b: &[u8; RECORD_SIZE] = b
             .try_into()
             .map_err(|_| "Invalid A Shantotto Ascension record extent")?;
-        if &b[..4] != MAGIC || u64::from_le_bytes(b[4..12].try_into().unwrap()) != identity() {
+        let rules = u64::from_le_bytes(b[4..12].try_into().unwrap());
+        let old = rules == old_identity();
+        if &b[..4] != MAGIC || rules != identity() && !old || old && b[12] > ENEMY_OF_THE_EMPIRE_I {
             return Err("Invalid A Shantotto Ascension record rules/header".into());
         }
-        let out = Self {
+        let mut out = Self {
             mission: b[12],
             kit: b[13],
-            refused: b[14],
-            won: b[15],
+            ..Self::default()
         };
+        if out.mission != ENEMY_OF_THE_EMPIRE_I {
+            (out.refused, out.won) = (b[14], b[15]);
+        } else if !old {
+            (out.draw, out.pictured) = (b[14], b[15]);
+        }
         out.validate()?;
         Ok(out)
     }
@@ -563,6 +653,70 @@ impl Record {
         }
     }
 
+    /// The monsters Andrause still wants a picture of.
+    pub fn wanted(self) -> [Option<&'static str>; 3] {
+        let Some(n) = self.draw.checked_sub(1) else {
+            return [None; 3];
+        };
+        let mut i = 0;
+        drawn(n).map(|s| {
+            i += 1;
+            (self.pictured >> (i - 1) & 1 == 0).then_some(SUBJECTS[s])
+        })
+    }
+
+    /// Andrause in Norg (missions 5 and after); `roll` draws the monsters.
+    pub fn andrause(&mut self, keys: &mut Ledger, roll: u64) -> Option<Beat> {
+        if self.mission > ENEMY_OF_THE_EMPIRE_I {
+            return Some(Beat::event(NORG, 240, None));
+        }
+        if self.mission != ENEMY_OF_THE_EMPIRE_I {
+            return None;
+        }
+        if self.draw == 0 {
+            self.draw = 1 + (roll % u64::from(DRAWS)) as u8;
+            return Some(
+                Beat {
+                    supplies: true,
+                    ..Beat::event(NORG, 237, None)
+                }
+                .with(Log::Wanted(self.wanted())),
+            );
+        }
+        let left = self.wanted().iter().flatten().count();
+        if left > 0 {
+            return Some(
+                Beat {
+                    supplies: true,
+                    ..Beat::event(NORG, 238, params(&[left as i32]))
+                }
+                .with(Log::Wanted(self.wanted())),
+            );
+        }
+        let mut beat = Beat::event(NORG, 241, params(&[0, 1]));
+        if keys.give_key(BLACK_BOOK) {
+            beat.log.push(Log::Obtained(BLACK_BOOK));
+        }
+        let done = self.complete();
+        Some(beat.with(done))
+    }
+
+    /// A picture of a monster of `zone` with LandSandBoat's `template`
+    /// taken: whether it is one Andrause wants.
+    pub fn pictured(&mut self, zone: u16, template: &str) -> Option<Log> {
+        if zone != SEA_SERPENT_GROTTO {
+            return None;
+        }
+        let (i, name) = self.wanted().into_iter().enumerate().find_map(|(i, n)| {
+            let n = n?;
+            let own = n.replace(' ', "_");
+            let rest = template.strip_prefix(own.as_str())?;
+            (rest.is_empty() || rest.starts_with('_')).then_some((i, n))
+        })?;
+        self.pictured |= 1 << i;
+        Some(Log::Pictured(name))
+    }
+
     /// A Cloister's protocrystal (index `i`) touched with its seal: refused
     /// once, then its prime called; after the prime's fall, the seal is
     /// traded for the counterseal (event 2).
@@ -644,8 +798,15 @@ pub fn journal(r: Record, keys: &Ledger) -> Option<(String, String)> {
                 "Take the Domina's seals to the protocrystals of the six Cloisters and best the avatars there; bring three or more counterseals to Trodden Snow on Qufim Island ({held} held)."
             )
         }
+        ENEMY_OF_THE_EMPIRE_I if r.draw == 0 => "Speak to Andrause in Norg.".to_owned(),
+        ENEMY_OF_THE_EMPIRE_I => match list(r.wanted()) {
+            left if left.is_empty() => "Return to Andrause in Norg.".to_owned(),
+            left => format!(
+                "Take pictures of these monsters of the Sea Serpent Grotto for Andrause in Norg: {left}. Use a blank soul plate from the Items window while you fight one."
+            ),
+        },
         _ => format!(
-            "{} is not in this world yet (Norg's Andrause wants soul plates, and there is no Soultrapper): the line stops here.",
+            "{} is not in this world yet: the line stops here.",
             MISSIONS[usize::from(STOP)]
         ),
     };
@@ -671,6 +832,10 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
         (BASTOK_MINES, 590, p(&[2779, 2774, 929, 4103, 2777, 4103])),
         (QUFIM_ISLAND, 44, [0; 8]),
         (QUFIM_ISLAND, 45, [0; 8]),
+        (NORG, 237, [0; 8]),
+        (NORG, 238, p(&[3])),
+        (NORG, 240, [0; 8]),
+        (NORG, 241, p(&[0, 1])),
     ];
     out.extend(CLOISTERS.iter().map(|c| (c.zone, 2, [0; 8])));
     out
@@ -678,7 +843,8 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
 
 /// The zones of the line's events; a package bakes them into its events
 /// cache (`scripts/game-recipe/events.zones`).
-pub const ZONES: [u16; 13] = [
+pub const ZONES: [u16; 14] = [
+    NORG,
     WINDURST_WALLS,
     EAST_SARUTABARUTA,
     WEST_SARUTABARUTA,
@@ -787,13 +953,88 @@ mod tests {
         let b = r.talk(&mut k, QUFIM_ISLAND, TRODDEN_SNOW, false).unwrap();
         assert_eq!((b.event, b.gil), (45, 10_000));
         assert!(KEY_ITEMS.iter().all(|key| !k.has_key(*key)));
+        assert_eq!(r.mission(), ENEMY_OF_THE_EMPIRE_I);
+        // Andrause's three pictures.
+        assert!(r.pictured(SEA_SERPENT_GROTTO, "Bigclaw").is_none());
+        let b = r.andrause(&mut k, 0).unwrap();
+        assert_eq!((b.zone, b.event, b.supplies), (NORG, 237, true));
+        assert_eq!(
+            r.wanted(),
+            [
+                Some("Bigclaw"),
+                Some("Brook Sahagin"),
+                Some("Riparian Sahagin")
+            ]
+        );
+        assert!(r.pictured(NORG, "Bigclaw").is_none());
+        assert!(r.pictured(SEA_SERPENT_GROTTO, "Rivulet_Sahagin").is_none());
+        assert_eq!(
+            r.pictured(SEA_SERPENT_GROTTO, "Bigclaw_aggro"),
+            Some(Log::Pictured("Bigclaw"))
+        );
+        assert!(r.pictured(SEA_SERPENT_GROTTO, "Bigclaw_aggro").is_none());
+        assert_eq!(Record::decode(&r.encode()).unwrap(), r);
+        let b = r.andrause(&mut k, 7).unwrap();
+        assert_eq!((b.event, b.params.unwrap()[0]), (238, 2));
+        for t in ["Brook_Sahagin", "Riparian_Sahagin"] {
+            r.pictured(SEA_SERPENT_GROTTO, t).unwrap();
+        }
+        let b = r.andrause(&mut k, 0).unwrap();
+        assert_eq!(b.event, 241);
+        assert!(k.has_key(BLACK_BOOK));
         assert_eq!(r.mission(), STOP);
-        // The stop: nothing answers.
+        assert_eq!(r.andrause(&mut k, 0).unwrap().event, 240);
+        // The stop: nothing else answers.
         assert!(r.talk(&mut k, QUFIM_ISLAND, TRODDEN_SNOW, true).is_none());
         let c = CLOISTERS[5];
         assert!(r.talk(&mut k, c.zone, c.protocrystal, false).is_none());
         r.validate().unwrap();
         assert!(journal(r, &k).unwrap().1.contains("stops here"));
+    }
+
+    /// A save of the builds that stopped at Andrause goes on with him, with
+    /// the Cloisters' bytes it still held.
+    #[test]
+    fn a_record_of_the_old_stop_goes_on() {
+        let r = Record {
+            mission: SUGAR_COATED_DIRECTIVE,
+            kit: 2,
+            refused: 0b11_1111,
+            won: 0b00_1111,
+            ..Record::default()
+        };
+        let mut old = r.encode();
+        old[4..12].copy_from_slice(&old_identity().to_le_bytes());
+        assert_eq!(Record::decode(&old).unwrap(), r);
+        old[12] = ENEMY_OF_THE_EMPIRE_I;
+        let mut now = Record::decode(&old).unwrap();
+        assert_eq!(now.mission(), ENEMY_OF_THE_EMPIRE_I);
+        assert_eq!(now.wanted(), [None; 3]);
+        assert!(now.andrause(&mut Ledger::default(), 99).is_some());
+        assert_eq!(Record::decode(&now.encode()).unwrap(), now);
+        old[12] = STOP;
+        assert!(Record::decode(&old).is_err());
+    }
+
+    #[test]
+    fn every_draw_names_three_monsters_of_the_grotto() {
+        for n in 0..DRAWS {
+            let [a, b, c] = drawn(n);
+            assert!(a != b && b != c && a != c, "{n}");
+        }
+        // Each of them is a field monster the engine places there.
+        let tables = crate::lsb_mobs::tables().unwrap();
+        let placed: Vec<&str> = crate::field_spawns::table()
+            .unwrap()
+            .iter()
+            .filter_map(|s| tables.spawn(s.lsb?))
+            .filter(|p| p.zone == SEA_SERPENT_GROTTO)
+            .map(|p| p.template.as_str())
+            .collect();
+        for s in SUBJECTS {
+            let own = s.replace(' ', "_");
+            assert!(placed.iter().any(|t| t.starts_with(own.as_str())), "{s}");
+        }
     }
 
     #[test]
@@ -813,6 +1054,7 @@ mod tests {
             kit: 4,
             refused: 0b10_0101,
             won: 0b00_0100,
+            ..Record::default()
         };
         assert_eq!(Record::decode(&r.encode()).unwrap(), r);
         for (at, value) in [
@@ -835,7 +1077,7 @@ mod tests {
             mission: CURDLES_BLOOD,
             kit: 1,
             refused: 1,
-            won: 0,
+            ..Record::default()
         };
         assert!(early.validate().is_err());
     }

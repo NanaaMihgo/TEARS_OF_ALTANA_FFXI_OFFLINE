@@ -68,7 +68,12 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     let holds_kit = state.asa.kit().is_some_and(|kit| state.craft_held(kit) > 0);
     let mut record = state.asa;
     let mut keys = state.quest_log;
-    let Some(beat) = record.talk(&mut keys, zone, actor, holds_kit) else {
+    let beat = if (zone, actor) == (asa::NORG, asa::ANDRAUSE) {
+        record.andrause(&mut keys, roll(state, u64::from(actor)))
+    } else {
+        record.talk(&mut keys, zone, actor, holds_kit)
+    };
+    let Some(beat) = beat else {
         return false;
     };
     if beat.calls.is_some() && beat.calls == state.asa_called {
@@ -90,6 +95,19 @@ fn apply(state: &mut State, actor: u32, beat: Beat) {
     if beat.gil > 0 {
         state.wallet = state.wallet.prepare();
         state.wallet.credit(beat.gil);
+    }
+    if beat.supplies {
+        for (item, count) in [
+            (crate::znm::TRAPPER, 1),
+            (crate::znm::PLATE, crate::znm::PLATES),
+        ] {
+            if state.inventory.count(item) == 0 && state.fish_give(item as u16, count) {
+                state.battle.push(
+                    state.clock.ticks(),
+                    crate::battle::Kind::RewardObtained { item, count },
+                );
+            }
+        }
     }
     if let Some(prime) = beat.calls {
         state.asa_called = Some(prime);
@@ -123,6 +141,17 @@ pub(super) fn defeated(state: &mut State, id: u32) {
     if let Some(line) = state.asa.defeated(&keys, id) {
         state.asa_called = None;
         log(state, line);
+    }
+}
+
+/// A picture of monster `id` came out (`crate::znm`): Andrause may want it.
+pub(super) fn pictured(state: &mut State, id: u32) {
+    let Some(source) = crate::field_drops::source(id) else {
+        return;
+    };
+    if let Some(line) = state.asa.pictured(source.zone, &source.template) {
+        log(state, line);
+        log(state, Log::Wanted(state.asa.wanted()));
     }
 }
 

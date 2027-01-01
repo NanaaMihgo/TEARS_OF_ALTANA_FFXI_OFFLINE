@@ -65,10 +65,10 @@ Goal: every storyline plays to its end.
 - [ ] The Windurst Crystal War route past Knot Quite There.
 - [ ] Seekers of Adoulin from 4-3-2 (A New Force Arises, which needs Outer
   Ra'Kaznar) and the later frontier areas.
-- [ ] A Moogle Kupo d'Etat from mission 10 (Roar!, which LandSandBoat has
-  no script for).
-- [ ] A Shantotto Ascension from mission 5 (Enemy of the Empire (I) needs
-  soul plates that name their monster).
+- [ ] A Moogle Kupo d'Etat's two battles (Nanaa Mihgo, Riko Kupenreich), the
+  Mog Festival's trivia questions and treasure hunt, and its rewards.
+- [ ] A Shantotto Ascension from mission 6 (LandSandBoat has no script for
+  it).
 - [ ] Rhapsodies of Vana'diel from 2-26.
 - [ ] The Eschan Portals and Geas Fete of Escha and Reisenjima.
 - [ ] Looks for the scene actors that still lack one.
@@ -191,7 +191,7 @@ early phases are done:
 | 🟡 | 6 | Abyssea | Nine areas, atma and lights; pop items, staggers and the later areas open |
 | 🟡 | 7 | Seekers of Adoulin | Adoulin, the frontier, Waypoints, Coalition Assignments, missions to 4-3-1 |
 | 🟡 | 8 | Rhapsodies of Vana'diel, then The Voracious Resurgence | Rhapsodies 1-1 to 2-25 (Escha - Zi'Tah and the Walk of Echoes are built); 2-26 is next; TVR needs a newer reference install |
-| 🟡 | - | The add-on scenarios | A Crystalline Prophecy to Banishing the Echo (LandSandBoat has no script for missions 10-12); A Moogle Kupo d'Etat to mission 9 (LandSandBoat has no script for Roar!); A Shantotto Ascension to mission 4 (Enemy of the Empire (I) needs soul plates that name their monster) |
+| 🟡 | - | The add-on scenarios | A Crystalline Prophecy to Banishing the Echo (LandSandBoat has no script for missions 10-12); A Moogle Kupo d'Etat without its two battles; A Shantotto Ascension to mission 5 (LandSandBoat has no script for missions 6-15) |
 | ⬜ | 9 | Item levels, the level-99 endgame | Not started; master levels are not planned |
 
 ✅ done · 🟡 partly done · ⬜ not started

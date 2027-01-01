@@ -246,10 +246,41 @@ fn the_line_walks_from_windurst_to_the_stop() {
     assert!(a::KEY_ITEMS
         .iter()
         .all(|k| !back.state.quest_log.has_key(*k)));
-    assert_eq!(back.state.asa.mission(), a::STOP);
+    assert_eq!(back.state.asa.mission(), a::ENEMY_OF_THE_EMPIRE_I);
     assert!(lines(&back).contains(&Log::Completed(a::SUGAR_COATED_DIRECTIVE)));
-    // The stop: nothing more answers.
     assert!(!asa_actions::talk(back.state.as_mut(), a::TRODDEN_SNOW));
+
+    // Enemy of the Empire (I): Andrause asks for three pictures and gives
+    // the camera; each monster of the grotto counts as it is pictured.
+    let mut norg = moved(&back, a::NORG, Vec3::ZERO);
+    assert_eq!(talk_event(&mut norg, a::ANDRAUSE), Some((252, 237)));
+    assert_eq!(norg.state.inventory.count(crate::znm::TRAPPER), 1);
+    assert_eq!(
+        norg.state.inventory.count(crate::znm::PLATE),
+        crate::znm::PLATES
+    );
+    assert_eq!(talk_event(&mut norg, a::ANDRAUSE), Some((252, 238)));
+    assert_eq!(norg.state.inventory.count(crate::znm::TRAPPER), 1);
+    let tables = crate::lsb_mobs::tables().unwrap();
+    for name in norg.state.asa.wanted().into_iter().flatten() {
+        let own = name.replace(' ', "_");
+        let id = crate::field_spawns::table()
+            .unwrap()
+            .iter()
+            .find(|s| {
+                s.lsb.and_then(|l| tables.spawn(l)).is_some_and(|p| {
+                    p.zone == a::SEA_SERPENT_GROTTO && p.template.starts_with(own.as_str())
+                })
+            })
+            .unwrap()
+            .id;
+        asa_actions::pictured(norg.state.as_mut(), id);
+        assert!(lines(&norg).contains(&Log::Pictured(name)));
+    }
+    assert_eq!(norg.state.asa.wanted(), [None; 3]);
+    assert_eq!(talk_event(&mut norg, a::ANDRAUSE), Some((252, 241)));
+    assert!(norg.state.quest_log.has_key(a::BLACK_BOOK));
+    assert_eq!(norg.state.asa.mission(), a::STOP);
     // The record rides the checkpoint.
     let checkpoint = back.checkpoint();
     assert_eq!(checkpoint.asa, back.state.asa);

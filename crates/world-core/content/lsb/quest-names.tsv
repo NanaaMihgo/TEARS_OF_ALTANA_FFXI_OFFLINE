@@ -267,7 +267,12 @@ key	1150	Stone of Shukra
 key	1151	Stone of Shani
 key	1152	Stone of Rahu
 key	1153	Stone of Ketu
+key	1154	Trivia Challenge Kupon
+key	1155	Gauntlet Challenge Kupon
+key	1156	Festival Souvenir Kupon
+key	1157	Pocket Mogbomb
 key	1158	Navaratna Talisman
+key	1159	Mega Bonanza Kupon
 # The key items of A Shantotto Ascension (world_core::asa), from the same key_item.lua.
 key	1191	Dominas Scarlet Seal
 key	1192	Dominas Cerulean Seal
@@ -281,6 +286,7 @@ key	1199	Emerald Counterseal
 key	1200	Amber Counterseal
 key	1201	Violet Counterseal
 key	1202	Azure Counterseal
+key	1203	Black Book
 key	1397	Ivory Abyssite of Fortune
 key	1405	Ivory Abyssite of Prosperity
 key	1408	Ivory Abyssite of Destiny
