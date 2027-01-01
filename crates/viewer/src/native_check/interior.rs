@@ -201,7 +201,7 @@ fn action(line: &str) -> Result<Option<Step>, String> {
             "O" => KeyCode::KeyO,
             // re828: Insert switches the interface style (Classic/Modern).
             "Insert" => KeyCode::Insert,
-            // re846: F4 opens the journal (its Titles page), K the
+            // re846: F4 opens the journal (Right: its next tab), K the
             // Character & Magic (status) window.
             "F4" => KeyCode::F4,
             "K" => KeyCode::KeyK,

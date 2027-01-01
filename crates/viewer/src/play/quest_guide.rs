@@ -225,7 +225,7 @@ impl PlayState {
         self.guide.set_store(store);
     }
     /// The hint followed now.
-    fn followed(&self) -> Option<Hint> {
+    pub(super) fn followed(&self) -> Option<Hint> {
         let open = match self.guide.follow {
             Follow::Off | Follow::Lesson(_) => return None,
             _ => quest_guide::open(self),
@@ -315,7 +315,7 @@ impl PlayState {
             // Classic without its hotbar has nothing to fill.
             Step::Place => !self.hotbar.enabled || now.slots.0 != from.slots.0,
             Step::Clear => !self.hotbar.enabled || now.slots.1 != from.slots.1,
-            Step::Journal => self.journal_page.is_some(),
+            Step::Journal => self.journal_open(),
             Step::Save => now.saves != from.saves,
             Step::Fight => self.auto_attack.is_some(),
             Step::Rest => self.health.resting.is_some(),
@@ -732,7 +732,7 @@ impl PlayState {
         self.quest_guide_key(key) == KeyAction::Handled
     }
 
-    /// What the journal page of `topic` is to the tracker.
+    /// What the journal's entry of `topic` is to the tracker.
     pub(super) fn journal_kind(&self, topic: Option<Topic>) -> JournalKind {
         let open = |t| quest_guide::open(self).iter().any(|h| h.topic == t);
         match topic.filter(|t| open(*t)) {
@@ -742,12 +742,9 @@ impl PlayState {
             None => JournalKind::Plain,
         }
     }
-    /// Follows the journal's shown page, or (followed already) stops.
-    pub(super) fn track_journal_page(&mut self) {
-        let Some(page) = self.journal_page else {
-            return;
-        };
-        let Some(topic) = self.journal_pages().get(page).and_then(|p| p.0) else {
+    /// Follows the journal's entry of `topic`, or (followed already) stops.
+    pub(super) fn track_topic(&mut self, topic: Option<Topic>) {
+        let Some(topic) = topic else {
             return;
         };
         match self.journal_kind(Some(topic)) {
@@ -819,38 +816,6 @@ mod tests {
         assert!(matches!(play.game_modal(), Some(Modal::Warp { .. })));
         play.key(KeyCode::Escape, false);
         assert!(play.game_modal().is_none());
-    }
-
-    /// The Commands menu's Quests opens its own page of the journal, whose
-    /// last pages are the key items, and Enter on the first page of Quests the objectives.
-    #[test]
-    fn the_journal_opens_at_quests_and_ends_with_the_key_items() {
-        use super::super::field_hud::JournalAt;
-        let mut play = super::super::tests::menu_play(world_core::jobs::Job::WhiteMage);
-        let shown = |play: &PlayState| match play.game_modal() {
-            Some(Modal::Journal { title, body, .. }) => (title, body),
-            other => panic!("{other:?}"),
-        };
-        play.journal_page = Some(play.journal_pages().len() - 1);
-        assert!(shown(&play).0.starts_with("Key Items"));
-        let mut saved = play.snapshot(42);
-        assert!(saved
-            .data_mut()
-            .key_items
-            .grant(world_core::key_items::KeyItem::BlueAcidityTester));
-        play.restore(saved, 42).unwrap();
-        play.journal_page = Some(play.journal_pages().len() - 1);
-        assert!(shown(&play).1.contains("Blue acidity tester"));
-        play.open_journal(JournalAt::Quests);
-        assert_eq!(shown(&play).0, EMINENCE_PAGE);
-        play.journal_key(KeyCode::Enter);
-        match play.game_modal() {
-            Some(Modal::Warp { title, .. }) => assert_eq!(title, "Records of Eminence"),
-            other => panic!("{other:?}"),
-        }
-        play.key(KeyCode::Escape, false);
-        play.open_journal(JournalAt::Missions);
-        assert!(shown(&play).0.contains("mission"), "{:?}", shown(&play));
     }
 
     /// Records of Eminence: a list, an objective taken on, and given up.
@@ -994,18 +959,18 @@ mod tests {
         let shown = again.game_modal().unwrap();
         assert!(matches!(
             shown,
-            Modal::Journal {
+            Modal::QuestLog(ui::journal_view::View {
                 kind: JournalKind::Quest { tracked: false },
                 ..
-            }
+            })
         ));
         assert!(again.modal_input(&shown, Hit::JournalTrack));
         assert!(matches!(
             again.game_modal(),
-            Some(Modal::Journal {
+            Some(Modal::QuestLog(ui::journal_view::View {
                 kind: JournalKind::Quest { tracked: true },
                 ..
-            })
+            }))
         ));
         again.refresh_quest_guide();
         assert!(again.tracker().is_some());

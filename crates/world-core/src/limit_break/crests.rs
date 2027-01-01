@@ -165,6 +165,10 @@ impl Progress {
     pub fn has(self, i: usize) -> bool {
         i < 3 && self.crests & (1 << i) != 0
     }
+    /// The orb held, by its present colour: a key item from the White orb on.
+    pub fn orb(self) -> Option<&'static str> {
+        (self.orb >= 3).then(|| self.orb_label())
+    }
     pub fn validate(self, c: Career, previous: bool) -> Result<(), String> {
         validate_definition()?;
         let cap = crate::job_content::rules_for(c)?.level_cap();

@@ -37,6 +37,18 @@ pub struct Progress {
     pub crests: crests::Progress,
     pub clouds: clouds::Progress,
 }
+/// Every limit quest under way with all its key items in hand (the Crimson
+/// orb among them): what the held list must name.
+#[cfg(test)]
+pub(crate) fn carrying_fixture_progress() -> Progress {
+    Progress {
+        stage: 1,
+        mountains: mountains::Progress::from_bytes([1, 7]),
+        crests: crests::Progress::unpack([1 | (7 << 2) | (5 << 5), 15, 0, 0, 0, 0]),
+        clouds: clouds::Progress::from_header(QUEST_ID | (1 << 8) | (15 << 10))
+            .expect("a Clouds fixture"),
+    }
+}
 #[cfg(test)]
 pub(crate) fn completed_fixture_progress() -> Progress {
     Progress {

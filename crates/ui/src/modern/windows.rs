@@ -23,6 +23,7 @@ fn menu_words(kind: MenuKind) -> (&'static str, Option<u8>, &'static [(usize, &'
                 (9, "Linkshell"),
                 (11, "Region Info"),
                 (12, "Map"),
+                (crate::field::KEY_ITEMS_ROW, "Key Items"),
             ],
         ),
         MenuKind::Social => (
@@ -1834,7 +1835,9 @@ mod tests {
                 "Search",
                 "Linkshell",
                 "Region Info",
-                "Map"
+                "Map",
+                // ENGINE: after the original twelve.
+                "Key Items"
             ]
         );
         assert_eq!(menu_words(MenuKind::Social).1, Some(2));

@@ -180,6 +180,14 @@ fn next_jst_midnight(now: u64) -> Option<u64> {
         .filter(|t| *t <= MAX_UTC)
 }
 impl Progress {
+    /// Every key item of these missions held (tests of the held list).
+    #[cfg(test)]
+    pub(crate) fn with_every_key() -> Self {
+        Self {
+            keys: !0,
+            ..Self::default()
+        }
+    }
     pub fn enabled(self) -> bool {
         self.enabled
     }
@@ -277,6 +285,25 @@ impl Progress {
         }
         self.trion_hp = self.trion_hp.saturating_sub(amount);
         Some(self.trion_hp)
+    }
+    /// The key items held, by LandSandBoat number (`xi.ki`): the Drops of
+    /// Amnio, the Crystal Dowser, the broken key's pieces and the figures.
+    /// The two doors' passes are the engine's own marks, no key items.
+    pub fn key_items(self) -> Vec<u16> {
+        [
+            (DROPS, 288),
+            (DOWSER, 284),
+            (4, 285),
+            (8, 286),
+            (16, 287),
+            (LEVIATHAN, 481),
+            (GARUDA, 482),
+            (TITAN, 483),
+        ]
+        .into_iter()
+        .filter(|(bit, _)| self.keys & bit != 0)
+        .map(|(_, id)| id)
+        .collect()
     }
     pub fn earned_rank_points(self) -> u16 {
         self.completed.count_ones() as u16

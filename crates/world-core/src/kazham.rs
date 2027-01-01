@@ -266,6 +266,15 @@ impl Book {
     pub fn pass(self) -> Pass {
         self.pass
     }
+    /// The pass earned (tests of the held key items).
+    #[cfg(test)]
+    pub(crate) fn with_pass() -> Self {
+        Self {
+            enabled: true,
+            pass: Pass::Keys,
+            ..Self::default()
+        }
+    }
     pub fn has_pass(self) -> bool {
         self.pass != Pass::None
     }

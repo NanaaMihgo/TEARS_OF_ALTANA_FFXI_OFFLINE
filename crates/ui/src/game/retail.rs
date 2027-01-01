@@ -59,6 +59,7 @@ impl GameHud {
             || self.retail_storage_ready(m)
             || self.retail_equipment_help_ready(m)
             || self.retail_journal_ready(m)
+            || self.retail_quest_log_ready(m)
             || self.retail_prompt_ready(m)
             || self.retail_config_ready(m)
             || self.retail_pause_ready(m)
@@ -84,6 +85,8 @@ impl GameHud {
             self.retail_equipment_help(m, screen);
         } else if self.retail_journal_ready(m) {
             self.retail_journal(m, screen);
+        } else if self.retail_quest_log_ready(m) {
+            self.retail_quest_log(m, screen);
         } else if self.retail_prompt_ready(m) {
             self.retail_prompt(m, screen);
         } else if self.retail_config_ready(m) {
@@ -467,7 +470,7 @@ pub(super) mod tests {
     use crate::layout::{Element, Menu};
     use std::sync::Arc;
 
-    fn font() -> Option<Vec<u8>> {
+    pub(crate) fn font() -> Option<Vec<u8>> {
         [
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",

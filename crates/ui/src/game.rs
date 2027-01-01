@@ -32,6 +32,7 @@ mod parts;
 mod passage;
 mod pet;
 mod prompt;
+mod quest_log;
 mod retail;
 mod settings;
 mod tracker;
@@ -449,6 +450,9 @@ pub enum Modal {
         title: String,
         body: String,
     },
+    /// The journal window: missions, quests and titles by group
+    /// (`crate::journal_view`).
+    QuestLog(crate::journal_view::View),
     AreaLoading {
         destination: String,
         message: String,
@@ -627,6 +631,16 @@ pub enum Hit {
     PartyClose,
     JournalPage(bool),
     JournalClose,
+    /// The journal window's tabs, groups and entries.
+    JournalTab(u8),
+    JournalGroup(u16),
+    JournalEntry(u16),
+    /// Back to the list before (Classic shows one list at a time).
+    JournalBack,
+    /// A page up (false) or down in one of its lists.
+    JournalScroll(crate::journal_view::Pane, bool),
+    /// The empty part of one of its lists or its text.
+    JournalPane(crate::journal_view::Pane),
     /// Follow the shown journal page with the quest tracker, or stop.
     JournalTrack,
     TravelChoose(usize),
@@ -944,6 +958,8 @@ pub struct GameHud {
     dialogue: Option<(u32, String, String)>,
     page: usize,
     pages: usize,
+    /// Where the journal window's lists are scrolled to.
+    journal_scroll: crate::journal_view::Scroll,
     skin: Option<std::sync::Arc<crate::skin::WindowSkin>>,
     art: Option<std::sync::Arc<crate::art::UiArt>>,
     font: Face,
@@ -1006,6 +1022,7 @@ impl GameHud {
         Ok(Self {
             hits: vec![],
             dialogue: None,
+            journal_scroll: Default::default(),
             page: 0,
             pages: 1,
             skin: None,
@@ -1669,6 +1686,10 @@ impl GameHud {
             )
         {
             self.modal_window(m, screen, d, |h| h.menu_panel(m, screen, d));
+            return;
+        }
+        if matches!(m.modal, Some(Modal::QuestLog(_))) {
+            self.modal_window(m, screen, d, |h| h.quest_log_panel(m, screen, d));
             return;
         }
         if matches!(m.modal, Some(Modal::Shop { .. })) {

@@ -43,6 +43,26 @@ impl Progress {
             _ => "Return to Door:San d'Orian Emb. in Ru'Lude Gardens for Rank 4 and 5,000 gil.",
         }
     }
+    /// A mission at a stage, for the tests of what a stage means.
+    #[cfg(test)]
+    pub(crate) fn at_stage(active: Id, stage: u8, journey_route: u8) -> Self {
+        Self {
+            active: Some(active),
+            stage,
+            journey_route,
+            ..Self::default()
+        }
+    }
+    /// Every lasting access key item held, for the same tests.
+    #[cfg(test)]
+    pub(crate) fn with_every_access() -> Self {
+        Self {
+            delkfutt_access: true,
+            magicite_flags: u16::MAX,
+            shadow_flags: u8::MAX,
+            ..Self::default()
+        }
+    }
     pub fn appointment_keys(self) -> Vec<&'static str> {
         let mut keys = Vec::new();
         if self.delkfutt_access {

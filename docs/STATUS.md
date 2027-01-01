@@ -4534,12 +4534,28 @@ Crystalline Prophecy, A Moogle Kupo d'Etat, A Shantotto Ascension and
 Rhapsodies of Vana'diel. Limits: San d'Oria's missions and the four
 expansion lines keep their next step only as text, so the area is the one
 that text names; a quest's hint says what to bring, not where to find it;
-the lines without a journal page (Zilart, Promathia, Aht Urhgan, the
+the other expansion lines (Zilart, Promathia, Aht Urhgan, the
 Goddess, Adoulin and the others) are not followed; the way counts walked
 areas only and knows no ships, airships, warps, keys or locked doors (a
 step that cannot be walked to says so); the exit's distance is a straight
 line, not a path. Checked by tests, against the saves of five characters
 and in off-screen captures; not yet seen in a window.
+
+Journal and Key Items (ENGINE windows; the original client has its own).
+The journal's groups are `world_core::authority::journal`: missions by
+nation and expansion, quests by the original quest log's numbers, each
+entry under way, next or completed. It lists what the records say: the
+missions of a Bastok or Windurst rank passed come from the owned events'
+own list, a completed mission or quest keeps its name and, where the
+record has it, how often it was done, but no account of its steps, and a
+line the engine cannot carry further says so. The titles are grouped by
+what the engine gave them for; one earned otherwise stands under Other
+deeds. The Key Items window reads one list,
+`world_core::held_key_items::all`, which gathers every record that keeps
+key items; a test gives one from each. The main menu's Key Items row is
+the engine's (the client's record has twelve rows): it takes the social
+menu's own label and the window grows by a row. Checked by tests in both
+interfaces and in off-screen captures; not yet seen in a window.
 
 ### Audio
 

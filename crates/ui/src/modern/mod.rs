@@ -36,6 +36,7 @@ mod career;
 mod countdown;
 pub mod draw;
 mod gear;
+mod journal;
 pub mod loading;
 mod macros;
 pub(crate) mod panels;
@@ -406,6 +407,8 @@ pub struct ModernHud {
     dialogue: Option<(u32, String, String)>,
     page: usize,
     pages: usize,
+    /// Where the journal window's lists are scrolled to.
+    journal_scroll: crate::journal_view::Scroll,
     shown_modal: Option<Modal>,
     /// re843: where each HUD element was drawn this frame.
     layout_rects: Vec<crate::placement::LayoutRect>,
@@ -466,6 +469,7 @@ impl ModernHud {
             dialogue: None,
             page: 0,
             pages: 1,
+            journal_scroll: Default::default(),
             shown_modal: None,
             layout_rects: Vec::new(),
             base: None,
@@ -546,6 +550,7 @@ impl ModernHud {
                 | Modal::Settings { .. }
                 | Modal::ReturnTitle { .. }
                 | Modal::Journal { .. }
+                | Modal::QuestLog(_)
                 | Modal::Party { .. }
                 | Modal::Warp { .. }
                 | Modal::Synthesis { .. }
@@ -1249,7 +1254,7 @@ impl Painter<'_> {
         }
         if !matches!(
             model.modal,
-            Some(Modal::Dialogue { .. } | Modal::EquipmentHelp { .. })
+            Some(Modal::Dialogue { .. } | Modal::EquipmentHelp { .. } | Modal::QuestLog(_))
         ) {
             self.hud.dialogue = None;
             self.hud.page = 0;
@@ -1279,6 +1284,7 @@ impl Painter<'_> {
                 Some(Modal::Settings { .. }) => self.settings(model),
                 Some(Modal::ReturnTitle { .. }) => self.return_title(model),
                 Some(Modal::Journal { .. }) => self.journal(model),
+                Some(Modal::QuestLog(_)) => self.quest_log(model),
                 Some(Modal::Party { .. }) => self.party_window(model),
                 Some(Modal::Warp { .. }) => self.warp(model),
                 Some(Modal::Synthesis { .. }) => self.synthesis(model),

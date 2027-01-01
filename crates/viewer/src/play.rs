@@ -72,6 +72,7 @@ mod treasure;
 // commands that answer in the log.
 mod books;
 mod gear_sets;
+mod journal;
 mod text_commands;
 // re878: the Fishing menu, the line and the fight.
 mod fishing;
@@ -305,7 +306,11 @@ pub struct PlayState {
     party_ability_choice: Option<world_core::party_abilities::Ability>,
     party_ability_friend: Option<world_core::party::Member>,
     support_menu: bool,
-    journal_page: Option<usize>,
+    journal: Option<journal::Place>,
+    /// The journal's text asks the HUD for its next (true) or last page.
+    journal_turn: Option<bool>,
+    /// The part of a wheel notch the list windows still owe.
+    journal_wheel: f32,
     party_choice: Option<u8>,
     party_medicine: usize,
     /// re875: the Party window's character companion whose own equipment
@@ -961,7 +966,9 @@ impl PlayState {
             party_ability_choice: None,
             party_ability_friend: None,
             support_menu: false,
-            journal_page: None,
+            journal: None,
+            journal_turn: None,
+            journal_wheel: 0.,
             party_choice: None,
             party_medicine: 0,
             companion_gear: None,
@@ -1111,7 +1118,7 @@ impl PlayState {
             || self.skillchains_open
             || self.maat_trials_open
             || self.party_ability_choice.is_some()
-            || self.journal_page.is_some()
+            || self.journal_open()
             || self.party_choice.is_some()
             || self.help_open
             || self.pause_menu.is_some()
@@ -1119,7 +1126,7 @@ impl PlayState {
     pub fn hud_context(&self) -> HudContext {
         if self.pause_menu.is_some() {
             HudContext::PauseMenu
-        } else if self.journal_page.is_some() {
+        } else if self.journal_open() {
             HudContext::Journal
         } else if self.help_open {
             HudContext::Help
@@ -2221,6 +2228,14 @@ impl PlayState {
             return KeyAction::Handled;
         }
         if repeat {
+            // A held arrow runs through the journal's lists.
+            if matches!(
+                key,
+                KeyCode::ArrowUp | KeyCode::ArrowDown | KeyCode::PageUp | KeyCode::PageDown
+            ) && matches!(self.game_modal(), Some(ui::game::Modal::QuestLog(_)))
+            {
+                return self.journal_key(key);
+            }
             return KeyAction::Ignored;
         }
         if self.preferences.open() {
@@ -2275,7 +2290,7 @@ impl PlayState {
         if self.party_choice.is_some() {
             return self.party_key(key);
         }
-        if self.journal_page.is_some() {
+        if self.journal_open() {
             return self.journal_key(key);
         }
         if self.inventory_open && self.storage_menu.is_some() {
@@ -2622,7 +2637,7 @@ impl PlayState {
             }
             KeyCode::KeyN if self.gameplay_presentation() && self.career.campaign().is_some() => {
                 self.open_party_window(3);
-                self.journal_page = None;
+                self.close_journal();
                 self.career_choice = None;
                 self.inventory_open = false;
                 self.help_open = false;
@@ -3107,7 +3122,7 @@ impl PlayState {
                 } else if self.auto_attack.is_some() {
                     "Auto-attack   C Stop"
                 } else {
-                    "F1 Controls   F4 Quests   I Inventory"
+                    "F1 Controls   F4 Journal   I Inventory"
                 })
                 .into()
             },
@@ -3500,20 +3515,8 @@ impl PlayState {
         if let Some(selected) = self.party_choice {
             return Some(self.party_modal(selected));
         }
-        if let Some(page) = self.journal_page {
-            let entries = self.journal_pages();
-            let page = page.min(entries.len() - 1);
-            return Some(ui::game::Modal::Journal {
-                kind: if entries[page].1 == quest_guide::EMINENCE_PAGE {
-                    ui::game::JournalKind::Eminence
-                } else {
-                    self.journal_kind(entries[page].0)
-                },
-                page,
-                pages: entries.len(),
-                title: entries[page].1.clone(),
-                body: entries[page].2.clone(),
-            });
+        if let Some(modal) = self.journal_modal() {
+            return Some(modal);
         }
         if self.shop.is_some() {
             return Some(self.shop_modal());
@@ -4263,22 +4266,8 @@ impl PlayState {
         if let Modal::Party { selected, .. } = shown {
             return self.party_hit(*selected, hit);
         }
-        if let Modal::Journal { page, pages, .. } = shown {
-            // A pointer action must still match the current painted journal page.
-            let Some(current) = self.journal_page else {
-                return false;
-            };
-            if current != *page || self.journal_pages().len() != *pages {
-                return false;
-            }
-            let key = match hit {
-                Hit::JournalClose => KeyCode::Escape,
-                Hit::JournalPage(true) if page + 1 < *pages => KeyCode::ArrowRight,
-                Hit::JournalPage(false) if *page > 0 => KeyCode::ArrowLeft,
-                Hit::JournalTrack => KeyCode::Enter,
-                _ => return false,
-            };
-            return self.key(key, false) == KeyAction::Handled;
+        if matches!(shown, Modal::QuestLog(_)) {
+            return self.journal_hit(shown, hit);
         }
         if matches!(shown, Modal::Storage { .. }) {
             return self.storage_hit(shown, hit);
@@ -5310,429 +5299,6 @@ impl PlayState {
         done
     }
 
-    /// Journal text for an engine-authored nation rank chain (Gate C1).
-    fn own_rank_line(&self, nation: world_core::other_nations::Nation) -> String {
-        use world_core::other_nations as on;
-        let zone = |scene: u64| {
-            world_core::landscapes::VERIFIED
-                .iter()
-                .find(|l| l.scene == scene)
-                .and_then(|l| world_core::campaign::town_name(l.area))
-                .unwrap_or("another zone")
-        };
-        let progress = self.other_nations.progress(nation);
-        let mut body = format!("Rank {} of {}", progress.rank(), on::MAX_RANK);
-        if let Some(rank) = self.rank_line() {
-            body.push('\n');
-            body.push_str(&rank);
-        }
-        // Gate N1: a rank driven by the owned events shows its next step.
-        if let Some(line) = world_core::nation_events::line(nation, progress.rank() + 1)
-            .filter(|_| self.other_nations.nation() == Some(nation))
-        {
-            if let Some(i) =
-                world_core::nation_events::next_step(line, progress.active(), progress.stage())
-            {
-                let step = line.step(i).expect("next_step names a step");
-                body.push_str(&format!(
-                    "\n\n{}: Mission {} {}\n{}",
-                    if progress.active() { "Active" } else { "Next" },
-                    step.mission,
-                    step.title,
-                    step.journal
-                ));
-            }
-            body.push_str(
-                "\n\nRank 1 plays the client's own mission events; the steps, NPC places and stand-in areas are engine-authored.",
-            );
-            return body;
-        }
-        if progress.active() {
-            if let Some(row) = on::mission(nation, progress.rank() + 1) {
-                body.push_str(&format!(
-                    "\n\nActive: rank {} ({})\n{}\nObjective: {}. Report to the consul in {}.",
-                    row.rank,
-                    row.label(),
-                    row.objective,
-                    if progress.stage() == 0 {
-                        format!("travel to {}", zone(row.target))
-                    } else {
-                        "met".into()
-                    },
-                    zone(row.scene)
-                ));
-            }
-        } else if let Some(row) = self.other_nations.available(nation) {
-            body.push_str(&format!(
-                "\n\nNext: rank {}. Speak with the consul in {}.",
-                row.rank,
-                zone(row.scene)
-            ));
-        }
-        if progress.titled() {
-            body.push_str(&format!(
-                "\n\nCitation recorded: the {} chain is complete.",
-                nation.label()
-            ));
-        }
-        body.push_str("\n\nThese ranks are engine-authored offline content, not retail missions.");
-        body
-    }
-    /// The journal's pages: what the tracker can follow from each, its
-    /// title and its text.
-    fn journal_pages(&self) -> Vec<(Option<world_core::quest_guide::Topic>, String, String)> {
-        use world_core::nation_mission::Id;
-        use world_core::quest_guide::Topic;
-        let mut body = self
-            .nation_mission
-            .pages(self.inventory)
-            .join("\n\n")
-            .replace("Speak with me", "Speak with Endracion");
-        if self.nation_mission.delkfutt_access() {
-            body.push_str("\n\nKey item: Delkfutt key");
-        }
-        if self.nation_mission.magicite_used() {
-            if self.nation_mission.active() != Some(world_core::nation_mission::Id::Magicite) {
-                let mut keys = self.nation_mission.magicite_keys();
-                keys.extend(self.nation_mission.shadow_keys());
-                if !keys.is_empty() {
-                    body.push_str(&format!("\n\nAccess key items: {}", keys.join(", ")));
-                }
-            }
-            for task in self.nation_mission.access_quest_objectives() {
-                body.push_str("\n\n");
-                body.push_str(task);
-            }
-        }
-        if let Some(rank) = self.rank_line() {
-            body.push_str("\n\n");
-            body.push_str(&rank);
-        }
-        body.push_str("\n\nRecorded missions:");
-        for mission in [
-            Id::SmashTheOrcishScouts,
-            Id::BatHunt,
-            Id::SaveTheChildren,
-            Id::RescueDrill,
-            Id::DavoiReport,
-            Id::JourneyAbroad,
-            Id::InfiltrateDavoi,
-            Id::CrystalSpring,
-            Id::AppointmentToJeuno,
-            Id::Magicite,
-        ] {
-            if self.nation_mission.completed(mission) {
-                if mission == Id::DavoiReport {
-                    body.push_str(&format!(
-                        "\n{} — Completed {} times",
-                        mission.label(),
-                        self.nation_mission.davoi_completions()
-                    ));
-                } else if mission == Id::CrystalSpring {
-                    body.push_str(&format!(
-                        "\n{} — Completed {} times",
-                        mission.label(),
-                        self.nation_mission.crystal_completions()
-                    ));
-                } else if mission == Id::InfiltrateDavoi {
-                    body.push_str(&format!(
-                        "\n{} — Completed {} times",
-                        mission.label(),
-                        self.nation_mission.infiltrate_completions()
-                    ));
-                } else {
-                    body.push_str(&format!("\n{} — Completed", mission.label()));
-                }
-            } else if self.nation_mission.active() == Some(mission) {
-                body.push_str(&format!("\n{} — Active", mission.label()));
-            }
-        }
-        if self.royal_mission.enabled() {
-            body.push_str(&format!(
-                "\n\nRoyal missions | Rank {}\n{}",
-                self.nation_rank(),
-                self.royal_mission.objective()
-            ));
-            for mission in [
-                world_core::nation_mission::royal::Mission::LeautesLastWishes,
-                world_core::nation_mission::royal::Mission::RanperresFinalRest,
-            ] {
-                if self.royal_mission.completed(mission) {
-                    body.push_str(&format!("\n{} — Completed", mission.label()));
-                } else if self.royal_mission.active() == Some(mission) {
-                    body.push_str(&format!("\n{} — Active", mission.label()));
-                }
-            }
-            let keys = self.royal_mission.keys();
-            if !keys.is_empty() {
-                body.push_str(&format!("\nMission key items: {}", keys.join(", ")));
-            }
-        }
-        if self.rank_seven.enabled() {
-            body.push_str(&format!(
-                "\n\nRank 7 missions | Rank {}\n{}",
-                self.nation_rank(),
-                self.rank_seven.objective()
-            ));
-            for mission in [
-                world_core::nation_mission::rank_seven::Mission::PrestigeOfThePapsque,
-                world_core::nation_mission::rank_seven::Mission::TheSecretWeapon,
-            ] {
-                if self.rank_seven.completed(mission) {
-                    body.push_str(&format!("\n{} — Completed", mission.label()));
-                } else if self.rank_seven.active() == Some(mission) {
-                    body.push_str(&format!("\n{} — Active", mission.label()));
-                }
-            }
-            if self.rank_seven.has_tablet() {
-                body.push_str("\nMission key item: Ancient San d'Orian tablet");
-            }
-        }
-        if self.finale.enabled() {
-            body.push_str(&format!(
-                "\n\nRoyal succession | Rank {}\n{}",
-                self.nation_rank(),
-                self.finale.objective()
-            ));
-            for mission in world_core::nation_mission::finale::Mission::ALL {
-                if self.finale.completed(mission) {
-                    body.push_str(&format!("\n{} — Completed", mission.label()));
-                } else if self.finale.active() == Some(mission) {
-                    body.push_str(&format!("\n{} — Active", mission.label()));
-                }
-            }
-            if self.finale.ceremony_done() {
-                body.push_str("\nClaidie's coming-of-age ceremony — witnessed");
-            }
-        }
-        let mut pages = vec![match self
-            .career
-            .campaign()
-            .and_then(world_core::campaign::Campaign::own_rank_chain)
-        {
-            // Gate C1: a Bastok/Windurst campaign's own nation mission line.
-            Some(nation) => (
-                Some(Topic::Nation),
-                format!("{} nation missions", nation.label()),
-                self.own_rank_line(nation),
-            ),
-            None => (
-                Some(Topic::Nation),
-                "San d'Oria nation missions".into(),
-                body,
-            ),
-        }];
-        let mut lines = self.eminence_lines().to_vec();
-        lines.push(
-            "Objectives and their rewards, Trust and the timed objective among them. Enter (or Open) shows the lists.".into(),
-        );
-        pages.push((None, quest_guide::EMINENCE_PAGE.into(), lines.join("\n\n")));
-        if self.kazham.enabled() {
-            let keys = world_core::kazham::KEYS.map(|k| {
-                format!(
-                    "{}: carried {} / stored {} / pending {}",
-                    k.label(),
-                    self.inventory.count(k),
-                    self.home_storage().count(k),
-                    u8::from(self.kazham.pending(k))
-                )
-            });
-            let state = if self.kazham.has_pass() {
-                "Completed: permanent pass earned"
-            } else if self.kazham.accepted() {
-                "Active: trade three keys or explicitly buy the pass"
-            } else {
-                "Available: speak with Guddal in Port Jeuno"
-            };
-            pages.push((None, "Airship pass for Kazham".into(),format!("{state}\n\n{}\n\nEach voyage costs 200 gil and follows a saved departure wait and two-hour Vana'diel flight. The rank 5 city airship pass is separate.\n\nSelected key sources: Orcish Fighter in Fort Ghelsba, Copper Quadav in Palborough Mines, Yagudo Votary in Giddeus. 25% offline drop approximation.",keys.join("\n"))));
-        }
-        if self.limit_break.used() {
-            pages.push((
-                None,
-                "Limit-break quests".into(),
-                self.limit_break
-                    .pages_at(self.career, self.inventory, self.clock)
-                    .join("\n\n"),
-            ));
-        }
-        if self.stars.enabled() && self.limit_break.clouds.completed() {
-            pages.push((
-                None,
-                "Shattering Stars".into(),
-                self.stars.pages(self.career, self.inventory).join("\n\n"),
-            ));
-        }
-        // re791: the Nomad Moogle's limit breaks past 75 (Ru'Lude Gardens).
-        if world_core::job_content::rules_for(self.career).is_ok_and(|r| r.level_cap() >= 75)
-            && world_core::campaign::nation_play(self.career.campaign())
-        {
-            pages.push((
-                None,
-                "Beyond level 75".into(),
-                world_core::limit_break::beyond::pages_merits(
-                    self.career,
-                    self.inventory,
-                    self.key_items,
-                    self.merits.retail,
-                )
-                .join("\n\n"),
-            ));
-        }
-        for reference in self.quests.recorded() {
-            if let Ok(def) = self.quests.definition(reference.id) {
-                let location = match def.area {
-                    230 => "Southern San d'Oria",
-                    231 => "Northern San d'Oria",
-                    _ => "Quest location",
-                };
-                let status = if self.quests.accepted(reference.id) {
-                    "Active"
-                } else {
-                    "Completed"
-                };
-                let mut body = format!(
-                    "{} | {} | Completed {} times\n\n{}",
-                    status,
-                    location,
-                    self.quests.completions(reference.id),
-                    def.request
-                );
-                if self.quests.accepted(reference.id) {
-                    body.push_str(&format!("\n\nBag: {} / {} {}. Reward: {} gil. Return to the giver, E talks and G trades.", self.inventory.count(def.item), def.quantity, def.item.label(), def.gil));
-                } else {
-                    body.push_str(&format!("\n\n{}", def.completion));
-                    if def.repeatable {
-                        body.push_str(" Speak again to accept another delivery.");
-                    }
-                }
-                pages.push((Some(Topic::City(reference.id)), def.title.clone(), body));
-            }
-        }
-        // A Crystalline Prophecy, once begun (`world_core::acp`).
-        if !self.acp.is_default() {
-            let (title, body) = self.acp.page();
-            pages.push((Some(Topic::Acp), title, body));
-        }
-        // Fame and the carried LandSandBoat quests (`world_core::quest_log`).
-        pages.extend(
-            world_core::quest_log::pages(&self.quest_log, |item| {
-                world_core::quest_guide::held(self, item)
-            })
-            .into_iter()
-            .map(|p| {
-                (
-                    p.key.map(|(log, id)| Topic::Quest(log, id)),
-                    p.title,
-                    p.body,
-                )
-            }),
-        );
-        // A Moogle Kupo d'Etat (`world_core::amk`).
-        if let Some((title, body)) = world_core::amk::journal(self.amk, &self.quest_log) {
-            pages.push((Some(Topic::Amk), title, body));
-        }
-        // A Shantotto Ascension (`world_core::asa`).
-        if let Some((title, body)) = world_core::asa::journal(self.asa, &self.quest_log) {
-            pages.push((Some(Topic::Asa), title, body));
-        }
-        // Rhapsodies of Vana'diel (`world_core::rov`).
-        if let Some((title, body)) = world_core::rov::journal(self.rov) {
-            pages.push((Some(Topic::Rov), title, body));
-        }
-        if self.career.support().used() {
-            let level = self
-                .career
-                .main()
-                .and_then(|j| {
-                    self.career
-                        .progress(j, world_core::job_content::rules_for(self.career).ok()?)
-                        .ok()
-                })
-                .map_or(1, |p| p.level);
-            pages.push((
-                None,
-                "Elder Memories".into(),
-                self.career
-                    .support()
-                    .pages(level, self.inventory)
-                    .join("\n\n"),
-            ));
-        }
-        if pages.len() == 2 {
-            pages.push((None, "Quest log".into(), "No city quests recorded. Speak with Parvipon by the Southern San d'Oria starting gate for The Merchant's Bidding, or Secodiand in Northern San d'Oria for Fear of the Dark.".into()));
-        }
-        // re846: the Titles page (earned and implied titles, the current
-        // one first).
-        if let Some((title, body)) = self.titles_page() {
-            pages.push((None, title, body));
-        }
-        // How party members are called, until the first permit.
-        if let Some(hint) = world_core::quest_guide::open(self)
-            .into_iter()
-            .find(|h| h.topic == Topic::Trust)
-        {
-            let body = format!(
-                "{}\n\n{}\n\nThe Tutorial (Esc, or /tutorial) tells more about party members.",
-                if hint.active { "Active" } else { "Available" },
-                hint.text
-            );
-            pages.push((Some(Topic::Trust), hint.title, body));
-        }
-        pages.extend(self.key_item_pages());
-        pages
-    }
-
-    /// Every key item held, by the name the game shows for it.
-    fn key_items_held(&self) -> Vec<String> {
-        let mission = self.nation_mission;
-        let mut held: Vec<String> = self.key_items.held().map(|k| k.label().into()).collect();
-        let mut also: Vec<&str> = Vec::new();
-        also.extend(mission.delkfutt_access().then_some("Delkfutt key"));
-        also.extend(mission.magicite_keys());
-        also.extend(mission.shadow_keys());
-        also.extend(self.royal_mission.keys());
-        also.extend(
-            self.rank_seven
-                .has_tablet()
-                .then_some("Ancient San d'Orian tablet"),
-        );
-        also.extend(self.kazham.has_pass().then_some("Airship pass for Kazham"));
-        for label in also {
-            if !held.iter().any(|h| h.eq_ignore_ascii_case(label)) {
-                held.push(label.into());
-            }
-        }
-        held
-    }
-    /// The journal's Key Items pages, its last: at least one.
-    fn key_item_pages(&self) -> Vec<(Option<world_core::quest_guide::Topic>, String, String)> {
-        /// The lines a page has room for.
-        const PAGE: usize = 16;
-        let held = self.key_items_held();
-        if held.is_empty() {
-            return vec![(None, "Key Items".into(), "No key items held.".into())];
-        }
-        held.chunks(PAGE)
-            .map(|part| {
-                let title = format!("Key Items ({} held)", held.len());
-                (None, title, part.join("\n"))
-            })
-            .collect()
-    }
-    /// Opens the journal: its missions or its quests (Records of Eminence
-    /// first).
-    fn open_journal(&mut self, at: field_hud::JournalAt) {
-        use field_hud::JournalAt;
-        if !self.gameplay_presentation() {
-            return;
-        }
-        self.inventory_open = false;
-        self.journal_page = Some(match at {
-            JournalAt::Missions => 0,
-            JournalAt::Quests => 1,
-        });
-    }
-
     /// re846: the titles the character holds (`world_core::titles::shown`).
     pub(crate) fn shown_titles(&self) -> world_core::titles::Titles {
         world_core::titles::shown(&self.titles, &world_core::authority::titles_done(self))
@@ -5741,54 +5307,6 @@ impl PlayState {
     /// re846: the current title's name, if any.
     pub(crate) fn current_title(&self) -> Option<String> {
         self.shown_titles().current().map(crate::title_names::name)
-    }
-
-    /// re846: the journal's Titles page: the current title, then every
-    /// title held in id order with the content that earned it.
-    fn titles_page(&self) -> Option<(String, String)> {
-        let shown = self.shown_titles();
-        if shown.is_empty() {
-            return None;
-        }
-        let mut body = format!(
-            "Current title: {}\n\nTitles earned ({}):",
-            shown
-                .current()
-                .map_or_else(|| "None".into(), crate::title_names::name),
-            shown.len()
-        );
-        for id in shown.earned() {
-            let from = world_core::titles::awards()
-                .iter()
-                .find(|a| a.title == id)
-                .map_or(String::new(), |a| format!(" ({})", a.content));
-            body.push_str(&format!("\n{}{from}", crate::title_names::name(id)));
-        }
-        Some(("Titles".into(), body))
-    }
-    fn journal_key(&mut self, key: KeyCode) -> KeyAction {
-        let Some(page) = self.journal_page else {
-            return KeyAction::Ignored;
-        };
-        if matches!(key, KeyCode::Enter | KeyCode::NumpadEnter) {
-            let page = self.journal_pages().into_iter().nth(page);
-            if page.is_some_and(|p| p.1 == quest_guide::EMINENCE_PAGE) {
-                self.journal_page = None;
-                self.open_objectives();
-                return KeyAction::Handled;
-            }
-            self.track_journal_page();
-            return KeyAction::Handled;
-        }
-        self.journal_page = match key {
-            KeyCode::F4 | KeyCode::Escape => None,
-            KeyCode::ArrowRight | KeyCode::PageDown => {
-                Some((page + 1).min(self.journal_pages().len() - 1))
-            }
-            KeyCode::ArrowLeft | KeyCode::PageUp => Some(page.saturating_sub(1)),
-            _ => Some(page),
-        };
-        KeyAction::Handled
     }
 
     pub fn objective_line(&self) -> String {
@@ -5832,7 +5350,7 @@ impl PlayState {
         if let Some(reference) = self.quests.recorded().find(|r| self.quests.accepted(r.id)) {
             if let Ok(def) = self.quests.definition(reference.id) {
                 return format!(
-                    "{}: {} / {} {} | {} gil | F4 Quest journal",
+                    "{}: {} / {} {} | {} gil | F4 Journal",
                     def.title,
                     self.inventory.count(def.item),
                     def.quantity,
@@ -6011,9 +5529,9 @@ impl PlayState {
                     "C Attack/Disengage | ` Strike | E/Enter Talk/Continue",
                     "I Inventory | O Items | Z Home storage | Enter Equip | X Quick equip",
                     "K Character & Magic | A Abilities | ; Party abilities | F8 Skills | F12 Weapon skills",
-                    "F4 Missions & Quests | Left/Right Pages | Esc Close",
+                    "F4 Journal: Missions, Quests, Titles | Left/Right Tabs | Enter Open | Esc Back",
                     "N Party | How to get party members: Esc Tutorial, or type /tutorial",
-                    "Quest tracker: F4 turn to a quest, Enter Track | /tracker List | Ctrl+L Move",
+                    "Quest tracker: F4, a quest's text, Enter Track | /tracker List | Ctrl+L Move",
                     "2 Self Cure | 4 Stone at selected enemy | Shift+2/4 Choose target | 3 Job ability",
                     "Shift+C (magic list) / Shift+Enter (party, ability lists) Choose target",
                     "Hotbar: open a spell, ability or item list, highlight an entry, press 1-0 (or click a slot) | Sets Shift+Up/Down, Modern Ctrl+1-4",
@@ -6859,7 +6377,7 @@ impl PlayState {
         self.pitch = snapshot.pitch;
         self.distance = snapshot.distance;
         self.camera_lock = None;
-        self.journal_page = self.journal_page.map(|_| 0);
+        self.reset_journal();
         Ok(())
     }
 
@@ -6887,7 +6405,7 @@ impl PlayState {
                 self.pitch = camera.pitch;
                 self.distance = camera.distance;
                 self.camera_lock = None;
-                self.journal_page = self.journal_page.map(|_| 0);
+                self.reset_journal();
                 self.set_notice(Some("Loaded character and exploration.".into()));
             }
             Err(error) => self.set_notice(Some(format!("Load failed: {error}"))),
@@ -9397,9 +8915,11 @@ mod tests {
         assert_eq!(play.nation_mission.rank(), 3);
         assert!(!play.modal_input(&shown, ui::game::Hit::DialogueTrade));
         assert_eq!(play.wallet.gil(), gil + 3000);
-        assert!(play.journal_pages()[0]
-            .2
-            .contains("Journey Abroad — Completed"));
+        let missions = world_core::authority::journal::missions(&play);
+        assert!(missions[0].entries.iter().any(|e| {
+            e.title.contains("Journey Abroad")
+                && e.standing == world_core::authority::journal::Standing::Completed
+        }));
     }
 
     /// By a supplier who buys bat wings for 10 gil, with `wings` of them.
@@ -10012,43 +9532,47 @@ mod tests {
         assert_eq!(play.key(KeyCode::F4, false), KeyAction::Handled);
         assert_eq!(play.hud_context(), HudContext::Journal);
         assert!(play.editing());
+        // Missions first; Quests is the next tab, at the region with one
+        // under way.
         let first = play.game_modal().unwrap();
-        assert!(matches!(
-            &first,
-            Modal::Journal {
-                page: 0,
-                pages: 6,
-                ..
+        assert!(matches!(&first, Modal::QuestLog(v) if v.tab == 0));
+        assert!(play.modal_input(&first, Hit::JournalTab(1)));
+        assert!(!play.modal_input(&first, Hit::JournalTab(1)));
+        let quests = play.game_modal().unwrap();
+        let Modal::QuestLog(v) = &quests else {
+            panic!("{quests:?}");
+        };
+        assert_eq!(v.groups[v.group].label, "San d'Oria");
+        assert_eq!(v.groups[v.group].under_way, 1);
+        let listed: Vec<(&str, &str)> = v
+            .entries
+            .iter()
+            .map(|e| (e.section, e.label.as_str()))
+            .collect();
+        let hunt = ("Under way", "Fear of the Dark");
+        assert_eq!(listed[0], hunt, "under way first: {listed:?}");
+        assert_eq!(
+            listed.last(),
+            Some(&("Completed", "The Merchant's Bidding"))
+        );
+        // The way to the first alter ego stands there until a permit is held.
+        let ego = listed.iter().find(|l| l.0 == "Next").unwrap().1.to_string();
+        let text = |play: &mut PlayState, label: &str| {
+            let shown = play.game_modal().unwrap();
+            let Modal::QuestLog(v) = &shown else {
+                panic!("{shown:?}");
+            };
+            let at = v.entries.iter().position(|e| e.label == label).unwrap();
+            assert!(play.modal_input(&shown, Hit::JournalEntry(at as u16)));
+            match play.game_modal() {
+                Some(Modal::QuestLog(v)) => v.body,
+                other => panic!("{other:?}"),
             }
-        ));
-        assert!(play.modal_input(&first, Hit::JournalPage(true)));
-        assert!(!play.modal_input(&first, Hit::JournalPage(true)));
-        // Records of Eminence come before the quests.
-        assert!(matches!(
-            play.game_modal(),
-            Some(Modal::Journal {
-                kind: ui::game::JournalKind::Eminence,
-                ..
-            })
-        ));
-        play.key(KeyCode::ArrowRight, false);
-        assert!(
-            matches!(play.game_modal(), Some(Modal::Journal {title, body, ..}) if title == "Fear of the Dark" && body.contains("Active"))
-        );
-        play.key(KeyCode::ArrowRight, false);
-        assert!(
-            matches!(play.game_modal(), Some(Modal::Journal {title, body, ..}) if title == "The Merchant's Bidding" && body.contains("Completed 1 times"))
-        );
-        // The way to the first alter ego follows until a permit is held.
-        play.key(KeyCode::ArrowRight, false);
-        assert!(
-            matches!(play.game_modal(), Some(Modal::Journal { body, .. }) if body.contains("Reach level 5"))
-        );
-        // The key items come last.
-        play.key(KeyCode::ArrowRight, false);
+        };
+        assert!(text(&mut play, "Fear of the Dark").contains("Bag: "));
+        assert!(text(&mut play, "The Merchant's Bidding").contains("Completed"));
+        assert!(text(&mut play, &ego).contains("Reach level 5"));
         let last = play.game_modal().unwrap();
-        assert!(matches!(&last, Modal::Journal { title, .. } if title.starts_with("Key Items")));
-        assert!(!play.modal_input(&last, Hit::JournalPage(true)));
         play.key(KeyCode::KeyE, false);
         play.key(KeyCode::KeyG, false);
         assert_eq!(

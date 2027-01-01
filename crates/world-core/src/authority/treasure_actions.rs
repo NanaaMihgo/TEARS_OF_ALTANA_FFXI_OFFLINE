@@ -178,7 +178,10 @@ pub(super) fn open(state: &mut State, actor: u32) -> bool {
     match reward {
         Reward::Map(map) => {
             state.quest_log.buy_key(map);
-            say(state, "You find a map in it (F4 lists your key items).");
+            say(
+                state,
+                "You find a map in it (Key Items in the main menu lists it).",
+            );
         }
         Reward::Gil(amount) => {
             let received = state.wallet.credit(amount);

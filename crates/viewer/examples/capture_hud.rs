@@ -16,6 +16,8 @@
 //! `FFXI_CAPTURE_COUNTDOWN=<seconds>` adds a sample battlefield countdown
 //! with that time left over the retail field (`<seconds>:<tenth>` sets the
 //! warning's pulse phase).
+#[path = "support/journal_scene.rs"]
+mod journal_scene;
 use std::path::Path;
 use ui::field::{
     ActionList, ActionRow, EventWindow, FieldState, JobLevel, Member, MenuKind, MenuView, Status,
@@ -1254,6 +1256,7 @@ fn main() -> Result<(), String> {
                 modal_scenes
                     .clone()
                     .into_iter()
+                    .chain(journal_scene::scenes())
                     .map(|(name, modal)| (name, false, None, false, None, None, Some(modal))),
             );
         for (name, target, menu, full, actions, event, modal) in scene_states {

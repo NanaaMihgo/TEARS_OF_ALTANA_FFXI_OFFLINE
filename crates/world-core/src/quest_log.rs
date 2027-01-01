@@ -2173,6 +2173,16 @@ pub fn call_quote(actor: u32, message: u32) -> Option<(&'static str, u32)> {
         .map(|(_, quote, offset)| (quote.as_str(), *offset))
 }
 
+/// Every quest the journal can list (log, id): the handed-over ones, those
+/// of several steps and the weapon skill trials.
+#[cfg(test)]
+pub(crate) fn table_keys() -> Vec<(u8, u16)> {
+    let mut out: Vec<(u8, u16)> = table().iter().map(|q| (q.log, q.id)).collect();
+    out.extend(chains().iter().map(|c| (c.log, c.id)));
+    out.extend(weapon_skill_quests().iter().map(|q| (q.log, q.id)));
+    out
+}
+
 /// The journal's pages: fame and key items, then each begun quest. `held`
 /// counts a craft item in the bag or satchel.
 pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<Page> {

@@ -392,6 +392,11 @@ impl PlayState {
                 self.open_book(book);
                 Ok(())
             }
+            Act::OpenJournal(tab) => {
+                use super::field_hud::JournalAt::{Missions, Quests, Titles};
+                self.open_journal([Missions, Quests, Titles][usize::from(tab.min(2))]);
+                Ok(())
+            }
             act => return Err(act),
         })
     }

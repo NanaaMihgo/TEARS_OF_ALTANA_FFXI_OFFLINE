@@ -89,6 +89,14 @@ game data.
 - "???" spots, doors, levers and quest places no longer show a floating book:
   only their green name, the "???" on the ground. Field Manuals and Grounds
   Tomes are still books.
+- The journal (F4) has separate tabs for Missions, Quests and Titles. Missions are
+  sorted by nation and expansion, quests by the region they belong to. What is
+  under way comes first; completed ones stand in a section of their own. Each
+  group shows how many are under way.
+- `/missions`, `/quests` and `/titles` open the journal at that tab.
+- Key Items has its own entry in the main menu and lists every key item you hold.
+- The mouse wheel scrolls the journal, Key Items, Tutorial and Records of
+  Eminence windows.
 - Space opens the chat line, as T does. Strike, which was on Space, is on the
   ` key left of 1; both can be changed in Settings > Controls.
 - Elementals show their whole body of light for as long as they are there: the

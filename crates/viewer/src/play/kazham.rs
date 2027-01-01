@@ -311,10 +311,10 @@ mod tests {
         p.key(KeyCode::KeyX, false);
         assert!(!p.kazham.busy());
         assert_eq!(p.wallet.gil(), 200);
-        assert!(p
-            .journal_pages()
+        assert!(world_core::authority::journal::quests(&p)
             .iter()
-            .any(|(_, title, body)| title == "Airship pass for Kazham"
-                && body.contains("permanent pass earned")));
+            .flat_map(|g| &g.entries)
+            .any(|e| e.title == "Airship pass for Kazham"
+                && e.body.contains("permanent pass earned")));
     }
 }

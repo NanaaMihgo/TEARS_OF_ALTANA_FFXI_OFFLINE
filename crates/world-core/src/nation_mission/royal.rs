@@ -142,6 +142,14 @@ pub struct Progress {
     wait: u16,
 }
 impl Progress {
+    /// Every key item of these missions held (tests of the held list).
+    #[cfg(test)]
+    pub(crate) fn with_every_key() -> Self {
+        Self {
+            keys: !0,
+            ..Self::default()
+        }
+    }
     pub fn enabled(self) -> bool {
         self.enabled
     }

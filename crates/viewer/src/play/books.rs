@@ -381,32 +381,11 @@ impl PlayState {
         out
     }
 
-    /// Every key item held, in the client's categories and order.
+    /// Every key item held (`world_core::held_key_items`, the one list of
+    /// them), in the client's categories and order.
     fn held_key_items(&self) -> Vec<Held> {
-        let mut names: Vec<(Option<u16>, String)> = self
-            .key_items_held()
-            .into_iter()
-            .map(|n| (None, n))
-            .collect();
-        names.extend(
-            self.quest_log
-                .keys()
-                .map(|k| (Some(k), world_core::quest_log::key_item_name(k))),
-        );
-        names.extend(
-            self.acp
-                .keys()
-                .map(|k| (Some(k), world_core::acp::key_item_name(k).to_owned())),
-        );
-        let story = self.wotg.mission_key_items(&self.key_items);
-        names.extend(
-            story
-                .into_iter()
-                .chain(self.soa.mission_key_items())
-                .map(|n| (None, n.to_owned())),
-        );
         let mut out: Vec<Held> = Vec::new();
-        for (id, name) in names {
+        for world_core::held_key_items::Held { id, name } in world_core::held_key_items::all(self) {
             let held = match crate::key_item_names::find(id, &name) {
                 Some((order, e)) => Held {
                     category: e.category,

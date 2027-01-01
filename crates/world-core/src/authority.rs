@@ -275,6 +275,7 @@ mod gear_tests;
 mod item_use_actions;
 /// Abilities up to 75 without room in a job's record (`crate::job_kit`).
 mod job_kit_actions;
+pub mod journal;
 mod key_item_actions;
 pub use job_kit_actions::kit_level;
 mod merit_actions;

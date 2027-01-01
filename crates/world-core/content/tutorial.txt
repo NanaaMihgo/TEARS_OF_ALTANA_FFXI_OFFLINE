@@ -21,7 +21,7 @@ Then, in your Mog House, open the Party window (N). Recruit adds the others; Ent
 == next | Where to go next
 The quest tracker on the screen shows one mission or quest: its next step, and the way to it. Automatic picks what you have begun; the gold mark on the map (F2) is the person or the exit to take.
 
-To follow another, open the journal (F4), turn to its page with Left and Right and press Enter. The Tutorial window's Quest tracker row lists everything open, and turns the tracker off.
+To follow another, open the journal (F4), choose its nation, expansion or region, then the mission or quest itself, and press Enter on its text. The Tutorial window's Quest tracker row lists everything open, and turns the tracker off.
 Ctrl+L moves the tracker. /tracker opens its list, /tutorial this window.
 
 == move | Moving and looking
@@ -72,7 +72,7 @@ Change jobs in your Mog House. From level 18 a quest opens support jobs: a secon
 Your nation's missions raise your rank and tell the main story; the tracker says whom to see first. Expansions begin their own lines as you travel.
 
 Townspeople give quests: speak to them, gather what they ask for, then speak again while holding it. Quests raise your fame, and later quests want more of it.
-The journal (F4) keeps every one, with what is still needed.
+The journal (F4) keeps every one, with what is still needed: missions by nation and expansion, quests by the region they are taken in, what is completed below what is under way. Key Items in the main menu lists the key items you hold.
 
 == save | Saving and settings
 F5 saves, and so does Save in the game menu (Esc). Save and Exit leaves the game.
