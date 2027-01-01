@@ -85,7 +85,7 @@ pub const STEPS: [(Step, &str, &str); 11] = [
     (Step::Map, "The map", "F2 opens and closes the map. The gold mark is where to go next."),
     (Step::Place, "Filling the hotbar", "Press O for your items, highlight one and press 1. Lists of spells and abilities work the same."),
     (Step::Clear, "Clearing a hotbar slot", "Close the list, then right-click the slot on the hotbar. It is empty again."),
-    (Step::Journal, "The journal", "F4 opens your missions, quests and titles. Left and Right change the tab, Up and Down choose, Enter opens, Esc goes back."),
+    (Step::Journal, "The journal", "F4 opens your missions, quests and titles. Left and Right change the tab, Enter opens a line, Esc goes back."),
     (Step::Save, "Saving", "F5 saves your game. So does Save in the game menu (Esc)."),
     (Step::Fight, "Fighting", "Leave the city, target a weak monster and press C. Stay close and face it to keep swinging."),
     (Step::Rest, "Resting", "After the fight press H to rest and win back HP and MP. Move to stand up."),

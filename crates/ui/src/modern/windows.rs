@@ -1835,7 +1835,9 @@ mod tests {
                 "Search",
                 "Linkshell",
                 "Region Info",
-                "Map"
+                "Map",
+                // ENGINE: after the original twelve.
+                "Key Items"
             ]
         );
         assert_eq!(menu_words(MenuKind::Social).1, Some(2));
