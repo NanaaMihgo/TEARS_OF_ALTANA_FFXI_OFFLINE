@@ -121,7 +121,6 @@ impl GameHud {
         };
         let (x1, y1, rw, _) = menu.rect(1);
         let width = rw - 2 * TEXT_X - MARKS;
-        let marks;
         match v.pane {
             Pane::Groups => {
                 let mut at = x1 + TEXT_X;
@@ -144,8 +143,7 @@ impl GameHud {
                 self.owned_text(&art, t, &name, (x1 + TEXT_X, y1 + 1), GOLD, width);
             }
         }
-        let counter;
-        if v.pane == Pane::Text || v.groups.is_empty() {
+        let (marks, counter) = if v.pane == Pane::Text || v.groups.is_empty() {
             let paragraphs: Vec<String> = v.body.split('\n').map(str::to_string).collect();
             let text =
                 crate::items::wrap_lines(&paragraphs, width, |c| art.text_width(&c.to_string()));
@@ -155,15 +153,16 @@ impl GameHud {
                 let (rx, ry, _, _) = menu.rect(k + 2);
                 self.owned_text(&art, t, line, (rx + TEXT_X, ry + 1), WHITE, width);
             }
-            marks = (
+            let marks = (
                 (self.page > 0).then_some(Hit::DialoguePage(false)),
                 (self.page + 1 < self.pages).then_some(Hit::DialoguePage(true)),
             );
-            counter = if self.pages > 1 {
+            let counter = if self.pages > 1 {
                 format!("Page {}/{}", self.page + 1, self.pages)
             } else {
                 String::new()
             };
+            (marks, counter)
         } else {
             let (lines, first, at) = lines(v, &mut self.journal_scroll, shown);
             for (k, line) in lines.iter().skip(first).take(shown).enumerate() {
@@ -177,15 +176,16 @@ impl GameHud {
                 art.layout
                     .paint_cursor(&mut self.canvas, menu, inside, k + 2, 0);
             }
-            marks = (
+            let marks = (
                 (first > 0).then_some(Hit::JournalScroll(v.pane, false)),
                 (first + shown < lines.len()).then_some(Hit::JournalScroll(v.pane, true)),
             );
-            counter = match v.pane {
+            let counter = match v.pane {
                 Pane::Groups => format!("{}/{}", v.group + 1, v.groups.len()),
                 _ => format!("{}/{}", v.entry + 1, v.entries.len()),
             };
-        }
+            (marks, counter)
+        };
         let (x, y, w, h) = menu.rect(0);
         let sheet = art
             .layout
