@@ -345,7 +345,12 @@ impl State {
         }
         bard_actions::station_blocker(self)
     }
+    /// The recast left of a spell of the book, as it is shown: one being cast
+    /// shows what it will have.
     pub fn effective_spell_recast(&self, spell: Spell) -> u16 {
+        if self.real_magic.cast().is_some_and(|c| c.spell == spell) {
+            return self.spell_times(spell).1;
+        }
         self.bard_tempo
             .effective_remaining(Channel::PlayerSpell(spell))
             .unwrap_or(u32::from(self.real_magic.remaining(spell))) as u16

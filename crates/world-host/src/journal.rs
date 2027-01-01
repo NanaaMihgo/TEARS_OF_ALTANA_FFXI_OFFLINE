@@ -12991,9 +12991,12 @@ mod tests {
             .party_battle
             .casting_pose(Member::SanDoriaHealer)
             .is_none());
+        // The cancelled cast gives its MP back; its recast runs on.
+        let whole = paid.party_battle.member_mana(Member::SanDoriaHealer);
+        assert!(whole > paid.party_battle.actor(Member::SanDoriaHealer).mp);
         assert_eq!(
             cancelled.party_battle.actor(Member::SanDoriaHealer).mp,
-            paid.party_battle.actor(Member::SanDoriaHealer).mp
+            whole
         );
         assert_eq!(
             cancelled.party_battle.spell_recast(
@@ -13007,10 +13010,7 @@ mod tests {
         );
         let arrival = cancelled;
         assert_eq!(arrival.party_battle.recovery_revision(), 2);
-        assert_eq!(
-            arrival.party_battle.actor(Member::SanDoriaHealer).mp,
-            paid.party_battle.actor(Member::SanDoriaHealer).mp
-        );
+        assert_eq!(arrival.party_battle.actor(Member::SanDoriaHealer).mp, whole);
         let travelled = loaded.travel(paid, arrival).unwrap();
         assert!(!migration_required(&loaded, &travelled, false).unwrap());
         store.commit(Some(loaded.revision()), &travelled).unwrap();
@@ -13056,7 +13056,7 @@ mod tests {
         );
         assert_eq!(
             arrival.party_battle.actor(Member::SanDoriaHealer).mp,
-            sealed.party_battle.actor(Member::SanDoriaHealer).mp
+            sealed.party_battle.member_mana(Member::SanDoriaHealer)
         );
         assert_eq!(
             arrival.tactical.abilities.recast(
@@ -17024,7 +17024,7 @@ mod tests {
             restarted.advance(1. / 60.).unwrap();
             assert_eq!(host.checkpoint(), restarted.checkpoint());
         }
-        // Travel cancels incomplete NPC actions without restoring paid MP.
+        // Travel cancels incomplete NPC actions, which then cost no MP.
         if host.state().practice.is_some_and(|r| r.active()) {
             assert!(host
                 .request(Request {
@@ -17063,7 +17063,7 @@ mod tests {
         let incoming = current.arrive(outgoing.clone(), target.clone()).unwrap();
         assert_eq!(
             incoming.party_battle.actor(Member::SanDoriaHealer).mp,
-            outgoing.party_battle.actor(Member::SanDoriaHealer).mp
+            outgoing.party_battle.member_mana(Member::SanDoriaHealer)
         );
         assert!(!incoming.party_battle.actor(Member::SanDoriaHealer).placed);
         assert_eq!(

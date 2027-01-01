@@ -465,7 +465,7 @@ fn bard_sleep_actual_host_paid_foe_pending_cold_sleep_positive_damage_and_inert_
     );
     assert_eq!(
         h.state().real_magic.remaining(Spell::Sleep),
-        sleep_def.recast_ticks - sleep_def.casting_ticks
+        sleep_def.recast_ticks
     );
     assert_eq!(h.state().bard_effects.counters().1, draws + 1);
     let mut dual = crate::snapshot_checkpoint(&(h.checkpoint()), SCENE, camera());
@@ -520,7 +520,7 @@ fn bard_sleep_actual_host_paid_foe_pending_cold_sleep_positive_damage_and_inert_
     assert_eq!(h.state().bard_effects.sleep(key), 0);
     assert_eq!(
         h.state().real_magic.remaining(Spell::Fire),
-        def.recast_ticks - def.casting_ticks
+        def.recast_ticks
     );
     assert_eq!(h.state().bard_effects.counters().1, draws + 1);
     assert!(
@@ -598,20 +598,23 @@ fn bard_sleep_actual_host_no_refresh_claim_survives_cold_then_exact_expiry_is_in
     let key = key(p);
     step(&mut h, p.quote.casting);
     assert_eq!(h.state().bard_effects.sleep(key), p.quote.duration);
-    step(&mut h, p.quote.recast - p.quote.casting);
+    step(&mut h, p.quote.recast);
     assert_eq!(
         h.state()
             .bard_runtime
             .song_recast(Source::Player, song(463)),
         0
     );
-    assert_eq!(h.state().bard_effects.sleep(key), 480);
+    assert_eq!(
+        h.state().bard_effects.sleep(key),
+        p.quote.duration - u32::from(p.quote.recast)
+    );
     let second = begin(&mut h, 463, Target::Enemy(NATIVE));
     let (e, mut h) = cold(&root.0, e, h, true);
     step(&mut h, second.quote.casting);
     assert_eq!(
         h.state().bard_effects.sleep(key),
-        360,
+        p.quote.duration - u32::from(p.quote.recast + second.quote.casting),
         "paid fresh release cannot refresh existing Lullaby"
     );
     assert_eq!(h.state().bard_effects.counters().1, 2);
@@ -624,7 +627,8 @@ fn bard_sleep_actual_host_no_refresh_claim_survives_cold_then_exact_expiry_is_in
     assert!(h.state().battle.entries().iter().any(|entry| matches!(entry.kind,
         world_core::battle::Kind::BardSongResolved { song: actual, applied: false, .. } if actual == song(463))));
     let (e, mut h) = cold(&root.0, e, h, true);
-    step(&mut h, 359);
+    let left = h.state().bard_effects.sleep(key) as u16;
+    step(&mut h, left - 1);
     assert_eq!(h.state().bard_effects.sleep(key), 1);
     step(&mut h, 1);
     assert_eq!(h.state().bard_effects.sleep(key), 0);

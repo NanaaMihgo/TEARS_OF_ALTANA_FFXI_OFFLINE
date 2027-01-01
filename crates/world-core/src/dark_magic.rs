@@ -470,6 +470,11 @@ impl State {
             *recast -= ahead;
         }
     }
+    /// The completed cast's recast starts
+    /// (`crate::authority`'s `spell_recast_actions`).
+    pub(crate) fn start_recast(&mut self, spell: Spell, left: u16) {
+        self.recasts[spell.index()] = left.min(spell.definition().recast_ticks);
+    }
     pub fn cancel(&mut self) -> bool {
         let changed = self.cast_spell != 0;
         if let Some(cast) = self.cast().filter(|_| !self.released) {
@@ -484,6 +489,12 @@ impl State {
         self.sealed = false;
         self.released = false;
         changed
+    }
+    /// The MP set aside for the cast in progress (`crate::mp_refund`).
+    pub(crate) fn set_aside(&self) -> u16 {
+        self.cast()
+            .filter(|_| !self.released)
+            .map_or(0, |cast| cast.spell.definition().mp)
     }
     pub(crate) fn take_owed(&mut self) -> u16 {
         self.owed.take()
@@ -568,15 +579,6 @@ impl State {
         if !alive || !eligible(c, Spell::DreadSpikes) {
             self.dread_pool = 0;
             self.dread_ticks = 0;
-        }
-    }
-    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
-    pub(crate) fn hasten(&mut self, extra: u32) {
-        let casting = self.cast().map(|c| c.spell.index());
-        for (i, n) in self.recasts.iter_mut().enumerate() {
-            if casting != Some(i) {
-                crate::ability_wait::cut(n, extra);
-            }
         }
     }
     /// Pauses freeze all clocks. A stale unconsumed release is discarded on the

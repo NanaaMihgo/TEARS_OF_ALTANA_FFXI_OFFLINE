@@ -344,6 +344,33 @@ fn a_spell_rouses_its_target_when_it_lands() {
     }
 }
 
+/// Tester report: MP went when casting began. It is spent when the spell
+/// completes, and an interrupted one costs nothing.
+#[test]
+fn mp_is_spent_when_the_spell_completes() {
+    for interrupted in [false, true] {
+        let mut h = at_peace(true);
+        let full = h.state.mana();
+        let cost = h.state.real_magic.definition(Spell::Stone).mp;
+        assert!(cost > 0);
+        assert!(send_when_ready(&mut h, Command::CastReal(Spell::Stone)));
+        let mut ticks = 0;
+        while h.state.real_magic.cast().is_some() {
+            assert_eq!(h.state.mana(), full, "casting");
+            if interrupted && ticks == 10 {
+                h.state.real_magic.interrupt();
+            }
+            step(&mut h, 1);
+            ticks += 1;
+            assert!(ticks < 1200);
+        }
+        step(&mut h, 1);
+        let spent = if interrupted { 0 } else { cost };
+        assert_eq!(h.state.mana(), full - spent);
+        assert_eq!(h.state.magic.mana, full - spent);
+    }
+}
+
 #[test]
 fn an_interrupted_spell_leaves_its_target_at_peace() {
     for engaged in [false, true] {

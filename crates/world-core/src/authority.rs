@@ -292,6 +292,7 @@ mod post75_ability_tests;
 mod post75_actions;
 /// What the stratagems and Majesty do to a cast.
 mod scholar_kit_actions;
+mod spell_recast_actions;
 pub(crate) use merit_actions::closed_position;
 #[cfg(test)]
 mod item_use_tests;
@@ -5139,11 +5140,7 @@ impl State {
                             self.erase_ailment(m.map_or(0, |m| m as u8)).is_some()
                         }
                     }
-                    && position.distance(center) <= crate::party_magic::AREA_RADIUS
-                    && self
-                        .collision
-                        .segment_hit(center + Vec3::Y, position + Vec3::Y)
-                        .is_none()
+                    && area_targets::within(center, position, crate::party_magic::AREA_RADIUS)
             })
             .collect()
     }
@@ -5300,11 +5297,7 @@ impl State {
                     m.map_or(0, |m| m as u8),
                     crate::friendly_afflictions::Effect::Blind,
                 ) > 0)
-            && p.distance(center) <= crate::party_magic::AREA_RADIUS
-            && self
-                .collision
-                .segment_hit(center + Vec3::Y, p + Vec3::Y)
-                .is_none()
+            && area_targets::within(center, p, crate::party_magic::AREA_RADIUS)
     }
     /// Trusted encounter effect, after the controller has checked radius/LOS
     /// and resistance. No command accepts an actor identity or duration.
@@ -6913,6 +6906,35 @@ impl State {
         self.monster_attribute_downs(member as u8, &mut values);
         values
     }
+    /// The player's MP as it is shown: with what the cast in progress has
+    /// set aside, which is spent when the spell completes and given back
+    /// when it is interrupted (`crate::mp_refund`).
+    pub fn mana(&self) -> u16 {
+        let job_level = |job| crate::melee_skills::job_level(self.career, job);
+        let aside = [
+            self.magic.set_aside(),
+            self.real_magic.set_aside(),
+            self.dark_magic.set_aside(),
+            self.summoner.summon().map_or(0, |p| p.paid_mp),
+            self.blue_book
+                .pending_native()
+                .and_then(crate::blue_catalog::by_native)
+                .map_or(0, |s| s.mp),
+            self.scholar_state.helix_pending().map_or(0, |(i, _)| {
+                crate::scholar::helix_mp_of(usize::from(i), job_level(crate::jobs::Job::Scholar))
+            }),
+            self.expansion.casting.as_ref().map_or(0, |c| c.mp),
+            if self.paladin.reprisal_cast_ticks() > 0 {
+                crate::paladin::REPRISAL_MP
+            } else {
+                0
+            },
+        ];
+        aside
+            .into_iter()
+            .fold(self.magic.mana, u16::saturating_add)
+            .min(self.resource_caps().mp.max(self.magic.mana))
+    }
     pub fn resource_caps(&self) -> crate::resources::Caps {
         crate::puppetmaster_gear_effects::active_caps(
             self.puppetmaster_gear_effects,
@@ -8030,8 +8052,12 @@ impl State {
             && !self
                 .battle_group
                 .contains(self.attack_target().unwrap_or(0))
+            && self.spell_target_blocker().is_some()
         {
-            if let Some(reason) = self.spell_target_blocker() {
+            // Another enemy than the one being fought: it joins the
+            // fight as the spell is cast (`engage_actions::turn_to`).
+            let target = self.attack_target().unwrap_or(0);
+            if let Some(reason) = engage_actions::second_target_blocker(self, target) {
                 return Some(reason);
             }
         }
@@ -12912,6 +12938,7 @@ impl Authority {
         let ability = crate::ability_effects::used_ability(&request.command).is_some();
         let run = ability.then(|| cast_actions::pause_run(&mut candidate));
         let before = engage_actions::pending(&candidate.state).map(|_| candidate.clone());
+        let second = engage_actions::turned(&candidate, request.command);
         // A weapon skill used without an engagement opens the fight itself.
         let opened = engage_actions::weapon_skill_opening(&candidate, request.command);
         let mut changed = match opened {
@@ -12934,6 +12961,15 @@ impl Authority {
                 .as_ref()
                 .and_then(|b| engage_actions::provoked(b, request.command))
             {
+                if retry.request_inner(request)? {
+                    candidate = retry;
+                    changed = true;
+                }
+            }
+        }
+        // So does one aimed at another enemy than the one being fought.
+        if !changed {
+            if let Some(mut retry) = second {
                 if retry.request_inner(request)? {
                     candidate = retry;
                     changed = true;
@@ -14708,6 +14744,17 @@ impl Authority {
                     } else {
                         self.state.attack_opponent()
                     };
+                    let other = target.filter(|t| {
+                        !self.state.battle_group.contains(t.npc_id())
+                            && self
+                                .state
+                                .practice
+                                .is_some_and(|r| r.active() && r.opponent != *t)
+                    });
+                    if other.is_some_and(|t| !engage_actions::turn_to(&mut self.state, t)) {
+                        self.next_sequence = next;
+                        return Ok(false);
+                    }
                     self.state.thf.break_hide();
                     let conserve = self.state.conserve_mp_cost_percent();
                     let cost_percent =
@@ -16400,6 +16447,7 @@ impl Authority {
         let mut zilart_changed = false;
         while self.accumulator >= 1. / 60. {
             let concealed = concealment_actions::Step::begin(state);
+            let casts = spell_recast_actions::before(state);
             // re774: aggressive field monsters and their linking kin
             // engage (a no-op unless the session turned aggression on).
             aggro_actions::settle_unaware(state);
@@ -16882,7 +16930,7 @@ impl Authority {
             state.special.tick();
             crate::ability_wait::tick(state);
             if samurai_spell_clock {
-                crate::ability_wait::tick_spells(state);
+                crate::ability_wait::tick_reprisal(state);
             }
             tick_support_effects(state, poison_damage);
             state.career.tick_abilities();
@@ -17705,11 +17753,7 @@ impl Authority {
                         position(center)
                             .zip(position(target))
                             .is_some_and(|(c, t)| {
-                                c.distance(t) <= crate::party_magic::AREA_RADIUS
-                                    && state
-                                        .collision
-                                        .segment_hit(c + Vec3::Y, t + Vec3::Y)
-                                        .is_none()
+                                area_targets::within(c, t, crate::party_magic::AREA_RADIUS)
                             })
                     })
                 });
@@ -20485,7 +20529,7 @@ impl Authority {
                     if lost {
                         state.real_magic.return_recast(cast.spell);
                     } else {
-                        scholar_kit_actions::finished(state, cast.spell);
+                        scholar_kit_actions::finished(state, cast.spell)?;
                         if hit {
                             kit_99::landed(state, cast);
                         }
@@ -20868,6 +20912,7 @@ impl Authority {
             puppetmaster_trial_runtime_actions::finish_outcome(state)?;
             settle_puppetmaster_source(state)?;
             bard_hostile_actions::reconcile(state);
+            spell_recast_actions::settle(state, casts)?;
             bard_tempo_actions::normalize(state)?;
             sync_fire_population(state);
             concealed.end(state);
@@ -27292,9 +27337,12 @@ impl Authority {
         self.state.pets = checkpoint.pets;
         self.state.selected_hostile_pet = None;
         // Gate N1: an owned-event rank's arrival objective.
+        let quiet = self.state.maw_event;
         nation_event_actions::arrive(self.state.as_mut());
-        // A quest-log quest's arrival step.
-        quest_log_actions::arrive(self.state.as_mut());
+        // A quest-log quest's arrival step (the next time, when the mission's
+        // own scene plays now).
+        let playing = self.state.maw_event != quiet;
+        quest_log_actions::arrive_beside(self.state.as_mut(), playing);
         // A Crystalline Prophecy's arrival (`crate::acp`).
         acp_actions::arrive(self.state.as_mut());
         // The Sky's called monsters stayed behind (`crate::sky`).
@@ -30854,7 +30902,6 @@ fn award_owned_round(
                     npc,
                     state.session_rules.drop_roll((roll % 100) as u8),
                     &mut state.inventory,
-                    state.storage,
                 ) {
                     let (item, delivery) = match drop {
                         crate::kazham::Delivery::Inventory(i) => {
@@ -32077,10 +32124,9 @@ fn apply_area_damage_spell(
         || state.player.position.distance(center)
             > if cast.spell.ra() {
                 crate::expansion_magic::RA_RANGE
-            } else if cast.spell.elemental_area() || crate::expansion_magic::ja(cast.spell) {
-                crate::elemental_area_magic::CAST_RANGE
             } else {
-                crate::party_magic::AREA_RADIUS
+                // The range the cast was accepted at (Banishga's too).
+                cast.spell.range()
             }
         || state
             .collision
@@ -32101,12 +32147,7 @@ fn apply_area_damage_spell(
         let Some(position) = control_position(state, id) else {
             continue;
         };
-        if position.distance(center) > radius
-            || state
-                .collision
-                .segment_hit(center + Vec3::Y, position + Vec3::Y)
-                .is_some()
-        {
+        if !area_targets::within(center, position, radius) {
             continue;
         }
         let mut potency =
@@ -32248,12 +32289,7 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
             let Some(p) = control_position(state, id) else {
                 continue;
             };
-            if p.distance(center) > 10.
-                || state
-                    .collision
-                    .segment_hit(center + Vec3::Y, p + Vec3::Y)
-                    .is_some()
-            {
+            if !area_targets::within(center, p, 10.) {
                 continue;
             }
         }
@@ -32988,11 +33024,7 @@ fn apply_party_spell(state: &mut State, cast: crate::real_magic::Cast) -> bool {
             let alive = m.map_or(state.health.hp, |m| state.party_battle.actor(m).hp) > 0;
             alive
                 && state.friendly_position(*m).is_some_and(|p| {
-                    p.distance(center) <= crate::party_magic::AREA_RADIUS
-                        && state
-                            .collision
-                            .segment_hit(center + Vec3::Y, p + Vec3::Y)
-                            .is_none()
+                    area_targets::within(center, p, crate::party_magic::AREA_RADIUS)
                 })
         });
     let base = state.spell_healing_base(cast.spell);
@@ -34027,17 +34059,19 @@ mod tests {
             }
         }
         let before = host.state.party_battle.actor(Member::SanDoriaHealer);
+        let mana = host.state.party_battle.member_mana(Member::SanDoriaHealer);
         assert!(before.placed);
-        assert!(before.mp < 40);
+        assert!(before.mp < mana && mana <= 40);
         let tick = host.state.clock;
         let hp = host.state.health;
         host.state.player.distance_walked = 123.;
         host.travel_within_area(Vec3::new(20., 0., 10.), 0.)
             .unwrap();
         let after = host.state.party_battle.actor(Member::SanDoriaHealer);
+        // The cast under way ended with the move and gave its MP back.
         assert_eq!(
             (after.hp, after.mp, after.tp, after.cure_recast),
-            (before.hp, before.mp, before.tp, before.cure_recast)
+            (before.hp, mana, before.tp, before.cure_recast)
         );
         assert!(!after.placed);
         assert_eq!(host.state.party_battle.order(), Order::Assist);
@@ -39539,7 +39573,7 @@ mod tests {
         assert_eq!(host.state.practice.unwrap().enemy_hp, 45);
         assert!(host.state.practice.unwrap().player_swing.is_none());
         for expected in [30, 15, 0] {
-            for _ in 0..90 {
+            for _ in 0..120 {
                 host.advance(1. / 60.).unwrap();
             }
             let round = host.state.practice;
@@ -39723,7 +39757,8 @@ mod tests {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state.health.hp, 100);
-        assert_eq!(host.state.real_magic.remaining(Spell::Cure), 180);
+        // The recast runs from the spell's completion.
+        assert_eq!(host.state.real_magic.remaining(Spell::Cure), 300);
         let scout = host.state.npcs[1].position;
         host.restore(Checkpoint::new(CheckpointData {
             position: scout + Vec3::Z * 1.2,
@@ -39736,8 +39771,8 @@ mod tests {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state.real_magic.event(), Event::Hit);
-        assert_eq!(host.state.real_magic.remaining(Spell::Cure), 150);
-        assert_eq!(host.state.real_magic.remaining(Spell::Stone), 90);
+        assert_eq!(host.state.real_magic.remaining(Spell::Cure), 270);
+        assert_eq!(host.state.real_magic.remaining(Spell::Stone), 120);
         assert_eq!(host.state.magic.mana, 28);
         assert_eq!(host.state.practice.unwrap().enemy_hp, 45);
     }
@@ -39758,7 +39793,7 @@ mod tests {
         resumed.advance(1. / 60.).unwrap();
         assert_eq!(resumed.state.health.hp, 100);
         assert_eq!(resumed.state.magic.mana, 32);
-        assert_eq!(resumed.state.real_magic.remaining(Spell::Cure), 179);
+        assert_eq!(resumed.state.real_magic.remaining(Spell::Cure), 299);
         resumed.advance(1. / 60.).unwrap();
         assert_eq!(resumed.state.health.hp, 100);
         let mut caster = real_caster(Job::BlackMage);
@@ -39771,14 +39806,17 @@ mod tests {
             .unwrap();
         assert!(send(&mut caster, Command::Practice));
         assert!(send(&mut caster, Command::CastReal(Spell::Stone)));
-        caster.state.npcs[1].position += Vec3::X * 20.;
+        caster.state.npcs[1].position += Vec3::X * 30.;
         for _ in 0..30 {
             caster.advance(1. / 60.).unwrap();
         }
         assert_eq!(caster.state.real_magic.event(), Event::Fizzled);
         assert_eq!(caster.state.practice.unwrap().enemy_hp, 60);
-        assert_eq!(caster.state.magic.mana, 36);
-        assert_eq!(caster.state.real_magic.remaining(Spell::Stone), 90);
+        // Its target out of reach, it costs neither MP nor recast (the MP
+        // comes back with the next tick).
+        assert_eq!(caster.state.real_magic.remaining(Spell::Stone), 0);
+        caster.advance(1. / 60.).unwrap();
+        assert_eq!(caster.state.magic.mana, 40);
         let saved = caster.checkpoint();
         assert!(!send(&mut caster, Command::CastReal(Spell::Stone)));
         assert_eq!(caster.checkpoint(), saved);
@@ -40048,22 +40086,19 @@ mod tests {
             "ordinary accepted Stone retains its recipient but must not invent native or authored effectB");
 
         assert_eq!(host.state.magic.mana, 36);
-        for _ in 0..105 {
+        // The recast of 120 passes, and the next swing ends with the cast.
+        for _ in 0..285 {
             host.advance(1. / 60.).unwrap();
         }
         let ready = host.checkpoint();
-        assert_eq!(ready.health.hp, 88);
-        assert_eq!(
-            host.state.real_spell_blocker(Spell::Stone),
-            Some("Recovering after spellcasting")
-        );
-        host.state.aftercast = Default::default();
+        assert_eq!(ready.health.hp, 64);
+        assert_eq!(host.state.real_spell_blocker(Spell::Stone), None);
         assert!(send(&mut host, Command::CastReal(Spell::Stone)));
         for _ in 0..30 {
             host.advance(1. / 60.).unwrap();
         }
         assert_eq!(host.state.real_magic.event(), Event::Interrupted);
-        assert_eq!(host.state.health.hp, 76);
+        assert_eq!(host.state.health.hp, 52);
         assert_eq!(host.state.practice.unwrap().enemy_hp, 45);
         assert_eq!(host.state.magic.mana, 36);
         assert_eq!(host.state.real_magic.remaining(Spell::Stone), 0);
@@ -40076,7 +40111,7 @@ mod tests {
         for _ in 0..30 {
             free.advance(1. / 60.).unwrap();
         }
-        assert_eq!(free.state.health.hp, 76);
+        assert_eq!(free.state.health.hp, 52);
         assert_eq!(free.state.practice.unwrap().enemy_hp, 30);
         assert_eq!(free.state.magic.mana, 0);
         assert_eq!(free.state.real_magic.event(), Event::Hit);
@@ -45663,7 +45698,7 @@ mod player_party_magic_tests {
         let mut resumed = red_mage_support_fixture(24);
         resumed.restore((saved).clone()).unwrap();
         assert_eq!(resumed.state.real_magic.effects, h.state.real_magic.effects);
-        assert_eq!(resumed.state.real_magic.remaining(Spell::Enfire), 420);
+        assert_eq!(resumed.state.real_magic.remaining(Spell::Enfire), 600);
         for _ in 0..15 {
             h.advance(1. / 60.).unwrap();
             resumed.advance(1. / 60.).unwrap();
@@ -46020,8 +46055,10 @@ mod player_party_magic_tests {
         }
         assert!(h.state.party_battle.actor(m).hp > ally_before);
         assert!(h.state.health.hp > 40);
-        assert!(h.state.real_magic.remaining(Spell::CuragaII) < 615);
-        assert!(h.state.real_magic.remaining(Spell::CuragaII) > 0);
+        assert_eq!(
+            h.state.real_magic.remaining(Spell::CuragaII),
+            h.state.real_magic.definition(Spell::CuragaII).recast_ticks
+        );
     }
     #[test]
     fn cura_is_self_centered_paid_party_heal_and_spends_misery_damage_record() {
@@ -46871,7 +46908,8 @@ mod ordinary_job_ability_tests {
             crate::friendly_afflictions::Effect::Silence,
             600
         ));
-        assert_eq!(interrupted.state.party_battle.actor(m).mp, 4);
+        // The interrupted cast gave its MP back.
+        assert_eq!(interrupted.state.party_battle.actor(m).mp, 12);
         assert_eq!(
             interrupted.state.tactical.abilities.sealed_spell(m as u8),
             None
@@ -48173,7 +48211,7 @@ mod control_authority_tests {
         );
         assert_eq!(
             h.state.real_magic.remaining(Spell::Poisonga),
-            Spell::Poisonga.definition().recast_ticks - Spell::Poisonga.definition().casting_ticks
+            Spell::Poisonga.definition().recast_ticks
         );
         h.restore(h.checkpoint()).unwrap();
     }
@@ -48317,7 +48355,7 @@ mod control_authority_tests {
         );
         assert_eq!(
             h.state.real_magic.remaining(Spell::Flash),
-            Spell::Flash.definition().recast_ticks - Spell::Flash.definition().casting_ticks
+            Spell::Flash.definition().recast_ticks
         );
         h.restore(h.checkpoint()).unwrap();
     }
@@ -48356,7 +48394,7 @@ mod control_authority_tests {
             .control
             .asleep(&h.state.battle_group.controls, 0x01064007));
         assert_eq!(h.state.magic.mana, mp - 19);
-        assert_eq!(h.state.real_magic.remaining(Spell::Sleep), 1650);
+        assert_eq!(h.state.real_magic.remaining(Spell::Sleep), 1800);
         h.restore(h.checkpoint()).unwrap();
     }
     #[test]
@@ -49987,7 +50025,7 @@ mod additional_recovery_tests {
             assert!(h.state.battle_group.enemy(ids[1]).unwrap().enemy_hp < before);
             assert_eq!(
                 h.state.real_magic.remaining(spell),
-                spell.definition().recast_ticks - spell.definition().casting_ticks
+                spell.definition().recast_ticks
             );
         }
     }
@@ -50050,7 +50088,7 @@ mod additional_recovery_tests {
                 .is_none_or(|e| !hit || e.enemy_hp < before));
             assert_eq!(
                 h.state.real_magic.remaining(spell),
-                spell.definition().recast_ticks - spell.definition().casting_ticks
+                spell.definition().recast_ticks
             );
         }
         assert!(
@@ -50590,7 +50628,7 @@ mod additional_recovery_tests {
                 .retry(m as u8, crate::friendly_afflictions::Action::Spell),
             60
         );
-        assert_eq!(h.state.real_magic.remaining(Spell::Poisona), 240);
+        assert_eq!(h.state.real_magic.remaining(Spell::Poisona), 300);
         assert!(send(
             &mut h,
             Command::CastFriendly {
@@ -50610,7 +50648,7 @@ mod additional_recovery_tests {
             Some("Silence + Paralysis")
         );
         assert_eq!(h.state.party_battle.actor(m).hp, hp);
-        assert_eq!(h.state.real_magic.remaining(Spell::Blindna), 420);
+        assert_eq!(h.state.real_magic.remaining(Spell::Blindna), 600);
         let unchanged = h.checkpoint();
         assert!(!send(
             &mut h,
@@ -50737,7 +50775,7 @@ mod additional_recovery_tests {
         }
         assert!(!h.state.party_battle.traits_extra.petrified(0));
         assert!(h.state.party_battle.traits.virus(0) > 0);
-        assert_eq!(h.state.real_magic.remaining(Spell::Stona), 240);
+        assert_eq!(h.state.real_magic.remaining(Spell::Stona), 294);
 
         // Divine Benison ended the cast early; the wait after a spell follows.
         while h.state.after_cast() {
@@ -50757,7 +50795,7 @@ mod additional_recovery_tests {
         }
         assert_eq!(h.state.party_battle.traits.virus(0), 0);
         assert_eq!(h.state.party_battle.traits_extra.petrify(0), 0);
-        assert_eq!(h.state.real_magic.remaining(Spell::Viruna), 240);
+        assert_eq!(h.state.real_magic.remaining(Spell::Viruna), 294);
     }
     #[test]
     fn cursna_is_paid_atomic_and_clears_only_actor_combat_curse() {
@@ -50820,7 +50858,7 @@ mod additional_recovery_tests {
         }
         assert_eq!(h.state.party_battle.combat_curse().remaining(0), 0);
         assert!(h.state.party_battle.combat_curse().remaining(member as u8) > 0);
-        assert_eq!(h.state.real_magic.remaining(Spell::Cursna), 420);
+        assert_eq!(h.state.real_magic.remaining(Spell::Cursna), 600);
     }
     #[test]
     fn recovery_shared_paid_cast_restart_and_specific_effect() {
@@ -50863,7 +50901,7 @@ mod additional_recovery_tests {
         assert!(!h.state.afflictions.silenced(m as u8));
         assert!(h.state.afflictions.remaining(m as u8, Effect::Paralyze) > 0);
         assert_eq!(h.state.party_battle.actor(m).hp, hp);
-        assert_eq!(h.state.real_magic.remaining(Spell::Silena), 240);
+        assert_eq!(h.state.real_magic.remaining(Spell::Silena), 300);
         assert!(send(
             &mut h,
             Command::CastFriendly {
@@ -50930,7 +50968,7 @@ mod additional_recovery_tests {
             0
         );
         assert!(h.state.afflictions.remaining(mage as u8, Effect::Paralyze) > 0);
-        assert_eq!(h.state.real_magic.remaining(Spell::Esuna), 1740);
+        assert_eq!(h.state.real_magic.remaining(Spell::Esuna), 1800);
         assert_eq!(h.state.magic.mana, mana - 24);
     }
     fn learn_erase(h: &mut Authority) {
@@ -50991,7 +51029,7 @@ mod additional_recovery_tests {
                 .remaining(guardian as u8, Effect::Paralyze)
                 > 0
         );
-        assert_eq!(h.state.real_magic.remaining(Spell::Erase), 750);
+        assert_eq!(h.state.real_magic.remaining(Spell::Erase), 900);
 
         let mut self_cast = esuna_fixture();
         learn_erase(&mut self_cast);
@@ -51043,7 +51081,7 @@ mod additional_recovery_tests {
         );
         assert!(h.state.afflictions.remaining(target as u8, Effect::Poison) > 0);
         assert!(h.state.afflictions.remaining(0, Effect::Poison) > 0);
-        assert_eq!(h.state.real_magic.remaining(Spell::Sacrifice), 1740);
+        assert_eq!(h.state.real_magic.remaining(Spell::Sacrifice), 1800);
 
         h = esuna_fixture();
         assert!(h.state.inventory.add(Scroll::Sacrifice.item(), 1));
@@ -53620,7 +53658,7 @@ mod stoneskin_authority_tests {
         assert_eq!(h.checkpoint(), resumed.checkpoint());
         assert_eq!(h.state.party_battle.absorption.at(0).capacity, power);
         assert_eq!(h.state.party_battle.enhancing.player_raw(), 10);
-        assert_eq!(h.state.real_magic.remaining(Spell::Stoneskin), 1380);
+        assert_eq!(h.state.real_magic.remaining(Spell::Stoneskin), 1800);
         assert!(h
             .state
             .friendly_spell_blocker(Spell::Stoneskin, None)
@@ -53628,7 +53666,7 @@ mod stoneskin_authority_tests {
         assert!(send(&mut h, Command::CancelStoneskin));
         assert_eq!(h.state.party_battle.absorption.at(0).capacity, 0);
         assert_eq!(h.state.magic.mana, mp - 29);
-        assert_eq!(h.state.real_magic.remaining(Spell::Stoneskin), 1380);
+        assert_eq!(h.state.real_magic.remaining(Spell::Stoneskin), 1800);
         assert!(h.state.party_battle.absorption.enabled());
         assert!(!send(&mut h, Command::CancelStoneskin));
         let mut legacy = fixture();

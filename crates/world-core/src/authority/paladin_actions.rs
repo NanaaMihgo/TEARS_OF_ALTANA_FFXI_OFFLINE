@@ -348,7 +348,7 @@ impl Authority {
         )?;
         staged.battle.push(
             staged.clock.ticks(),
-            crate::battle::Kind::LimitBreakEvent("Reprisal begins casting; 24 MP spent."),
+            crate::battle::Kind::LimitBreakEvent("Reprisal begins casting."),
         );
         self.state = staged;
         Ok(true)

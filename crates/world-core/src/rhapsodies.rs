@@ -12,7 +12,7 @@
 //! - White, Crimson and Fuchsia: 100 % more combat and magic skill each.
 //! - White: warps by Home Points and Survival Guides for a fifth, the
 //!   support of the Fields and Grounds of Valor for fewer tabs, one more
-//!   alter ego at once (`crate::trust::call_limit`; Crimson: another).
+//!   alter ego at once (`crate::trust::call_limit`; Umber: a fifth).
 //! - Mauve: a cheaper Cosmo-Cleanse (`crate::limbus`).
 //! - All of them: more of the Curio Vendor Moogles' stock
 //!   (`crate::side_systems::curio`).

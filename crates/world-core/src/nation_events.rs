@@ -80,6 +80,9 @@ pub enum Trigger {
     /// Arriving in this area (an objective the owned text places in a zone
     /// this world lacks, carried out in the stand-in area it names).
     Arrive(u16),
+    /// Arriving in the (one) talk's area, which plays its event. Nobody
+    /// stands there to speak to: the event brings its own cast.
+    Scene(&'static [Talk]),
     /// Standing on a steam geyser of this area (`crate::geysers`).
     Geyser(u16),
     /// Defeating a hostile whose name contains `name` in area `zone` (an
@@ -105,6 +108,24 @@ pub enum Trigger {
         entrance: Npc,
         boss: u32,
     },
+}
+
+impl Trigger {
+    /// The owned events that carry the step out.
+    pub fn events(self) -> &'static [Talk] {
+        match self {
+            Self::Talk(talks) | Self::Scene(talks) => talks,
+            _ => &[],
+        }
+    }
+    /// Whether arriving in `zone` carries the step out.
+    fn arrives(self, zone: u16) -> bool {
+        match self {
+            Self::Arrive(z) => z == zone,
+            Self::Scene(talks) => talks.iter().any(|t| t.npc.zone == zone),
+            _ => false,
+        }
+    }
 }
 
 /// How the engine reads an event's outcome (zone work 0x1001 at its end).
@@ -1122,13 +1143,13 @@ macro_rules! musketeer_defeats {
         [$(Step {
             mission: "3-1",
             title: "The Four Musketeers",
-            trigger: Trigger::Defeat { zone: 143, name: "Copper Quadav" },
+            trigger: Trigger::Defeat { zone: 147, name: "Copper Quadav" },
             params: NONE,
             outcome: Outcome::Always,
-            journal: concat!("Defeat twenty Copper Quadav (", $n, " of 20)."),
+            journal: concat!("Defeat twenty Copper Quadav in Beadeaux (", $n, " of 20)."),
             log: concat!("Copper Quadav defeated (", $m, " of 20)."),
-            reminders: &[talk(AYAME_PASHHOW, 10)],
-            evidence: "147/120 msg 7340; stand-in: Beadeaux's Copper Quadav are not in this world (its Quadav are lv 36-66), the engine's Copper Quadav (lv 23) stand in the Palborough Mines (143)",
+            reminders: &[talk(IRON_EATER, 716), talk(NAJI, 717), talk(AYAME, 718)],
+            evidence: "147/120 msg 7340; LandSandBoat counts Beadeaux's Copper Quadav",
             grant: K,
             take: K,
         }),*]
@@ -1173,14 +1194,14 @@ const BASTOK_3: [Step; 33] = {
         Step {
             mission: "3-1",
             title: "The Four Musketeers",
-            trigger: Trigger::Talk(&[talk(AYAME_BEADEAUX, 120)]),
+            trigger: Trigger::Scene(&[talk(AYAME_BEADEAUX, 120)]),
             params: NONE,
             outcome: Outcome::Always,
             journal:
                 "Go through the Pashhow Marshlands to the rendezvous point just inside Beadeaux.",
             log: "At the rendezvous Ayame gives the order: twenty Copper Quadav each.",
             reminders: &[talk(IRON_EATER, 716), talk(NAJI, 717), talk(AYAME, 718)],
-            evidence: "147/120 (Naji, Ayame, Hani, Dalzakk) msgs 7339-7344",
+            evidence: "147/120 (Naji, Ayame, Hani, Dalzakk) msgs 7339-7344; LandSandBoat plays it on entering Beadeaux",
             grant: K,
             take: K,
         },
@@ -1189,13 +1210,13 @@ const BASTOK_3: [Step; 33] = {
         Step {
             mission: "3-1",
             title: "The Four Musketeers",
-            trigger: Trigger::Talk(&[talk(AYAME_PASHHOW, 11)]),
+            trigger: Trigger::Scene(&[talk(AYAME_PASHHOW, 11)]),
             params: NONE,
             outcome: Outcome::Always,
-            journal: "Regroup with the Musketeers in the Pashhow Marshlands beyond the Beadeaux exit.",
+            journal: "Leave Beadeaux for the Pashhow Marshlands, where the Musketeers regroup.",
             log: "Mission complete: The Four Musketeers.",
             reminders: &[],
-            evidence: "109/11 msgs 7876-7885; 109/10 msg 7874",
+            evidence: "109/11 msgs 7876-7885; LandSandBoat plays it on entering Pashhow from Beadeaux; ENGINE: from anywhere, so a warp out of Beadeaux does not hold the mission up",
             grant: K,
             take: K,
         },
@@ -4919,7 +4940,35 @@ pub fn reading(nation: Nation, rank: u8, active: bool, stage: u8, zone: u16) -> 
 pub fn arrival(nation: Nation, rank: u8, active: bool, stage: u8, zone: u16) -> Option<usize> {
     let line = line(nation, rank)?;
     let i = next_step(line, active, stage)?;
-    (active && line.step(i)?.trigger == Trigger::Arrive(zone)).then_some(i)
+    (active && line.step(i)?.trigger.arrives(zone)).then_some(i)
+}
+
+/// Leaving Beadeaux for the Pashhow Marshlands with Copper Quadav still to
+/// defeat (Bastok 3-1), where Naji asks how it goes.
+pub const MUSKETEER_REMINDER: Talk = talk(AYAME_PASHHOW, 10);
+
+/// The event a nation's mission plays on going from area `from` to `zone`
+/// that carries nothing out.
+pub fn arrival_reminder(
+    nation: Nation,
+    rank: u8,
+    active: bool,
+    stage: u8,
+    from: u16,
+    zone: u16,
+) -> Option<Talk> {
+    let waits = from == AYAME_BEADEAUX.zone
+        && zone == MUSKETEER_REMINDER.npc.zone
+        && defeat(
+            nation,
+            rank,
+            active,
+            stage,
+            AYAME_BEADEAUX.zone,
+            "Copper Quadav",
+        )
+        .is_some();
+    waits.then_some(MUSKETEER_REMINDER)
 }
 
 /// The step defeating `name` in `zone` carries out, if the next step is one.
@@ -5380,21 +5429,30 @@ mod tests {
             .filter(|s| {
                 s.trigger
                     == Trigger::Defeat {
-                        zone: 143,
+                        zone: 147,
                         name: "Copper Quadav",
                     }
             })
             .count();
         assert_eq!(defeats, 20);
-        assert_eq!(
-            talk_cue(n, 3, true, 1, AYAME_BEADEAUX.id).unwrap().event,
-            120
-        );
-        assert_eq!(talk_cue(n, 3, true, 2, AYAME_PASHHOW.id).unwrap().event, 10);
-        assert_eq!(
-            talk_cue(n, 3, true, 22, AYAME_PASHHOW.id).unwrap().event,
-            11
-        );
+        // The rendezvous and the regrouping play on arriving; no musketeer
+        // stands in either area to be looked for.
+        let scene = |stage: u8, zone: u16| {
+            let i = arrival(n, 3, true, stage, zone)?;
+            Some((i, l3.steps[i].trigger.events()[0].event))
+        };
+        assert_eq!(scene(1, 147), Some((2, 120)));
+        assert_eq!(scene(1, 109), None);
+        assert_eq!(scene(2, 147), None, "once");
+        assert_eq!(scene(22, 109), Some((23, 11)));
+        assert!(!area_npcs(147).contains(&AYAME_BEADEAUX));
+        assert!(!area_npcs(109).contains(&AYAME_PASHHOW));
+        // Leaving the fight early only plays Naji's reminder.
+        let naji = |stage, from| arrival_reminder(n, 3, true, stage, from, 109).map(|t| t.event);
+        assert_eq!(naji(2, 147), Some(10));
+        assert_eq!(naji(21, 147), Some(10));
+        assert_eq!(naji(2, 110), None);
+        assert_eq!(naji(22, 147), None);
         let g = talk_cue(n, 3, true, 26, RASHID.id).unwrap();
         assert_eq!((g.event, g.params[7]), (1006, GLOCOLITE));
         assert_eq!(

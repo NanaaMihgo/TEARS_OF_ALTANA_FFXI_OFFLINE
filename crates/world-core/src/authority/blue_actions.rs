@@ -220,7 +220,7 @@ pub(super) fn struck(s: &mut State, native: u16, main: u32) -> Result<Vec<u32>, 
             let way = at - from;
             let heading = way.x.atan2(way.z);
             let inside = |p: Vec3| {
-                p.distance(from) <= radius
+                super::area_targets::within(from, p, radius)
                     && crate::aggro::facing(from, heading, p, std::f32::consts::FRAC_PI_8)
             };
             super::area_targets::gather_where(s, from, 0, inside)?;

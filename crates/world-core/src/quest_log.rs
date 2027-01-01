@@ -1388,6 +1388,94 @@ pub fn chain(log: u8, id: u16) -> Option<&'static Chain> {
     chains().iter().find(|c| (c.log, c.id) == (log, id))
 }
 
+/// The key items quests lend on their way.
+pub const QUEST_KEY_SOURCE: &str = include_str!("../content/lsb/quest-key-items.tsv");
+
+/// The key items one quest of several steps hands over and takes back.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Lent {
+    pub log: u8,
+    pub id: u16,
+    /// (the step that does it, whether it gives, the key item), in order.
+    pub rows: Vec<(u8, bool, u16)>,
+}
+impl Lent {
+    /// What a character holds of it after `done` steps: each key item its
+    /// rows named, and whether they left it with the character.
+    fn after(&self, done: usize) -> impl Iterator<Item = (u16, bool)> + '_ {
+        let rows = &self.rows[..self
+            .rows
+            .iter()
+            .take_while(|(step, ..)| usize::from(*step) < done)
+            .count()];
+        rows.iter()
+            .enumerate()
+            .filter(|(i, (.., key))| !rows[i + 1..].iter().any(|(.., k)| k == key))
+            .map(|(_, (_, gives, key))| (*key, *gives))
+    }
+    fn gives(&self, key: u16) -> bool {
+        self.rows.iter().any(|(_, gives, k)| *gives && *k == key)
+    }
+}
+
+fn parse_lent(source: &str) -> Result<Vec<Lent>, String> {
+    let mut out: Vec<Lent> = Vec::new();
+    for (n, line) in source.lines().enumerate() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let bad = |what: &str| format!("quest-key-items.tsv line {}: {what}", n + 1);
+        let f: Vec<&str> = line.split('\t').collect();
+        let [log, id, step, verb, key] = f[..] else {
+            return Err(bad("five columns"));
+        };
+        let (Ok(log), Ok(id)) = (log.parse::<u8>(), id.parse::<u16>()) else {
+            return Err(bad("quest"));
+        };
+        let chain = chain(log, id).ok_or_else(|| bad("no such quest of several steps"))?;
+        let last = chain.steps.len() as u8 - 1;
+        let step = match step {
+            "end" => last,
+            s => s
+                .parse()
+                .ok()
+                .filter(|s| *s <= last)
+                .ok_or_else(|| bad("step"))?,
+        };
+        let gives = match verb {
+            "gain" => true,
+            "lose" => false,
+            _ => return Err(bad("gain or lose")),
+        };
+        let key = key
+            .parse()
+            .ok()
+            .filter(|k| *k <= MAX_KEY_ITEM)
+            .ok_or_else(|| bad("key item"))?;
+        if out.last().is_none_or(|l| (l.log, l.id) != (log, id)) {
+            if out.iter().any(|l| (l.log, l.id) == (log, id)) {
+                return Err(bad("a quest's rows stand apart"));
+            }
+            out.push(Lent {
+                log,
+                id,
+                rows: Vec::new(),
+            });
+        }
+        let rows = &mut out.last_mut().expect("just pushed").rows;
+        if rows.last().is_some_and(|(s, ..)| *s > step) {
+            return Err(bad("steps out of order"));
+        }
+        rows.push((step, gives, key));
+    }
+    Ok(out)
+}
+
+pub fn lent() -> &'static [Lent] {
+    static TABLE: OnceLock<Vec<Lent>> = OnceLock::new();
+    TABLE.get_or_init(|| parse_lent(QUEST_KEY_SOURCE).expect("content/lsb/quest-key-items.tsv"))
+}
+
 impl Chain {
     /// A minimal quest: only an accepting scene and an item trade at the
     /// same resident. At most two steps, every one at one target, the last
@@ -2632,11 +2720,41 @@ impl Ledger {
     }
     /// The key items held, a bit each: what two moments are compared by.
     pub(crate) fn key_bits(&self) -> [u8; KEY_BYTES] {
-        self.keys
+        let mut out = [0u8; KEY_BYTES];
+        // Lent by a quest, unless another has taken it since.
+        for quest in lent() {
+            let done = match self.status(quest.log, quest.id) {
+                Status::Available => continue,
+                Status::Completed => usize::MAX,
+                Status::Accepted => match chain(quest.log, quest.id) {
+                    Some(c) => self.steps_done(c),
+                    None => continue,
+                },
+            };
+            for (key, held) in quest.after(done) {
+                let taken = held
+                    && lent().iter().any(|other| {
+                        (other.log, other.id) != (quest.log, quest.id)
+                            && !other.gives(key)
+                            && self.status(other.log, other.id) == Status::Completed
+                            && other.rows.iter().any(|(_, _, k)| *k == key)
+                    });
+                if held && !taken {
+                    out[usize::from(key / 8)] |= 1 << (key % 8);
+                }
+            }
+        }
+        for (o, own) in out.iter_mut().zip(self.keys) {
+            *o |= own;
+        }
+        out
     }
-    /// The key items held (LandSandBoat numbers).
-    pub fn keys(&self) -> impl Iterator<Item = u16> + '_ {
-        (0..=MAX_KEY_ITEM).filter(|k| self.has_key(*k))
+    /// The key items held (LandSandBoat numbers): those of its own record and
+    /// those its quests have lent it. The quests' follow from how far each
+    /// has come, so a save made before they were counted has them too.
+    pub fn keys(&self) -> impl Iterator<Item = u16> {
+        let bits = self.key_bits();
+        (0..=MAX_KEY_ITEM).filter(move |k| bits[usize::from(k / 8)] >> (k % 8) & 1 == 1)
     }
     /// How many of pouch item `item` are held.
     pub fn pouch(&self, item: u16) -> u16 {
@@ -2861,6 +2979,50 @@ impl Ledger {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A quest lends its key items as it goes and takes them back; the ones
+    /// it leaves stay, and a save from before they were counted has them.
+    #[test]
+    fn quests_lend_key_items_and_take_them_back() {
+        const OLD_POCKET_WATCH: u16 = 197;
+        const OLD_BOOTS: u16 = 198;
+        const CRAWLER_BLOOD: u16 = 201;
+        assert!(lent().len() > 200, "{}", lent().len());
+        let quest = chain(0, 85).expect("Enveloped in Darkness");
+        let mut l = Ledger::default();
+        let held = |l: &Ledger| l.keys().collect::<Vec<_>>();
+        assert!(held(&l).is_empty());
+        let mut after = Vec::new();
+        for _ in &quest.steps {
+            l.advance(quest);
+            after.push(held(&l));
+        }
+        assert_eq!(l.status(0, 85), Status::Completed);
+        assert_eq!(
+            after,
+            [
+                vec![OLD_POCKET_WATCH],
+                vec![OLD_BOOTS],
+                vec![OLD_BOOTS, CRAWLER_BLOOD],
+                vec![],
+                vec![]
+            ]
+        );
+    }
+
+    #[test]
+    fn a_damaged_quest_key_item_table_is_refused() {
+        for bad in [
+            "0\t85\t0\tgain",
+            "0\t85\t9\tgain\t197",
+            "0\t85\t0\tlend\t197",
+            "0\t85\t0\tgain\t5000",
+            "0\t85\t2\tgain\t201\n0\t85\t1\tgain\t198",
+            "99\t85\t0\tgain\t197",
+        ] {
+            assert!(parse_lent(bad).is_err(), "{bad}");
+        }
+    }
 
     /// docs/STATUS.md's quest count, computed from the tables: the full
     /// quests and the minimal ones (an accepting scene and an item trade at

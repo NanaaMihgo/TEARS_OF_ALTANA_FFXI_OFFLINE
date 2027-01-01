@@ -11,7 +11,7 @@
 //! LandSandBoat's `xi.trust.canCast`: the spell is learned, the area admits
 //! alter egos (the zone table's `trust` flag), nothing has enmity on you, a
 //! party holds at most six, three alter egos at most (four with Rhapsodies
-//! of Vana'diel's Rhapsody in White, five with Rhapsody in Crimson too:
+//! of Vana'diel's Rhapsody in White, five with Rhapsody in Umber:
 //! [`call_limit`]), the same Trust once; it
 //! costs no MP, casts for the spell's own time and recasts for its own
 //! time. Alter egos leave when you change areas, when they fall, or when you
@@ -88,16 +88,17 @@ pub const SPELLS: u16 = 128;
 /// Three alter egos at once (four and five need the Rhapsody key items).
 pub const MAX_CALLED: usize = 3;
 /// The most alter egos a record may hold called: five, with Rhapsodies of
-/// Vana'diel's Rhapsody in White and Rhapsody in Crimson ([`call_limit`]).
+/// Vana'diel's Rhapsody in Umber ([`call_limit`]).
 pub const MAX_CALLED_ROV: usize = 5;
 /// How many alter egos may be out at once (LandSandBoat's `xi.trust.canCast`):
-/// three; four with the key item Rhapsody in White; five with Rhapsody in
-/// Crimson as well.
-pub fn call_limit(white: bool, crimson: bool) -> usize {
-    match (white, crimson) {
-        (false, _) => MAX_CALLED,
+/// three; four with the key item Rhapsody in White. ENGINE: the fifth comes
+/// with Rhapsody in Umber (mission 1-11), where LandSandBoat waits for
+/// Rhapsody in Crimson, much later in the story.
+pub fn call_limit(white: bool, umber: bool) -> usize {
+    match (white, umber) {
+        (_, true) => MAX_CALLED_ROV,
         (true, false) => MAX_CALLED + 1,
-        (true, true) => MAX_CALLED_ROV,
+        (false, false) => MAX_CALLED,
     }
 }
 pub const RECORD_SIZE: usize = 208;

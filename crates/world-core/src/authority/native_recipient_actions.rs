@@ -316,12 +316,12 @@ pub(super) fn fountain_event(
                 .into_iter()
                 .filter(|r| {
                     position(s, *r)
-                        .is_some_and(|p| pet_actions::reaches(s, center, p, fountain::RADIUS))
+                        .is_some_and(|p| super::area_targets::within(center, p, fountain::RADIUS))
                 })
                 .collect();
             for recipient in targets {
                 if !position(s, recipient)
-                    .is_some_and(|p| pet_actions::reaches(s, center, p, fountain::RADIUS))
+                    .is_some_and(|p| super::area_targets::within(center, p, fountain::RADIUS))
                 {
                     continue;
                 }

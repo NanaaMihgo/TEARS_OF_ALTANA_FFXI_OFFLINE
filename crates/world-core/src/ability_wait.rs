@@ -157,25 +157,15 @@ where
     }
 }
 
-/// One tick of the player's spell recasts under worn haste and Fast Cast
-/// (`State::spell_wait`). ENGINE: they run down faster by what is worn now,
-/// where the original shortens the recast once by what was worn at the cast.
-/// A spell being cast keeps the clock that proves its payment.
-pub(crate) fn tick_spells(state: &mut crate::authority::State) {
-    let now = state.clock.ticks();
-    let extra = extra(state.spell_wait(), now);
-    if extra == 0 {
-        return;
+/// One tick of Reprisal's recast under worn haste and Fast Cast
+/// (`State::spell_wait`). ENGINE: its clock proves its spikes, so it runs
+/// down faster once they end; every other spell's recast is shortened once,
+/// as the cast completes (`authority/spell_recast_actions.rs`).
+pub(crate) fn tick_reprisal(state: &mut crate::authority::State) {
+    let extra = extra(state.spell_wait(), state.clock.ticks());
+    if extra > 0 {
+        state.paladin.hasten_reprisal(extra);
     }
-    state.real_magic.hasten(extra);
-    state.dark_magic.hasten(extra);
-    state.paladin.hasten_spells(extra);
-    state.ninja_runtime.hasten_spells(extra);
-    state.blue_book.hasten_spells(extra);
-    state.bard_runtime.hasten_spells(extra);
-    state.summoner.hasten_spells(extra);
-    state.scholar_state.hasten_spells(extra);
-    state.expansion.hasten_spells(extra, now);
 }
 
 /// One tick of the session's ability wait.

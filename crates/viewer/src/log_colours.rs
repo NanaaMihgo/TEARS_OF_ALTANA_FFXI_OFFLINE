@@ -158,9 +158,9 @@ impl Tone {
 }
 
 /// How a line that names a key item obtained begins.
-const KEY_ITEM: &str = "Obtained Key Item: ";
+const KEY_ITEM: &str = "Received Key Item: ";
 /// `line` with every key item it says was obtained on a line of its own, as
-/// "Obtained Key Item: Zeruhn Report."; what else it says keeps its order.
+/// "Received Key Item: Zeruhn Report" (the testers' wording); what else it says keeps its order.
 pub fn key_item_lines(line: String) -> Vec<String> {
     const SAID: [&str; 5] = [
         "Obtained key item: ",
@@ -191,7 +191,7 @@ pub fn key_item_lines(line: String) -> Vec<String> {
             .map(|(i, _)| i)
             .find(|i| name[i + 1..].is_empty() || name[i + 1..].starts_with(' '))
             .unwrap_or(name.len());
-        out.push(format!("{KEY_ITEM}{}.", name[..end].trim()));
+        out.push(format!("{KEY_ITEM}{}", name[..end].trim()));
         rest = name[end..].trim_start_matches('.').trim_start();
     }
     if out.is_empty() {
@@ -346,17 +346,17 @@ mod tests {
         assert_eq!(split("A hit."), ["A hit."]);
         assert_eq!(
             split("Obtained key item: Zeruhn Report."),
-            ["Obtained Key Item: Zeruhn Report."]
+            ["Received Key Item: Zeruhn Report"]
         );
         assert_eq!(
             split("Mission done. Key item obtained: Annals of Truth. Return to the throne."),
             [
                 "Mission done.",
-                "Obtained Key Item: Annals of Truth.",
+                "Received Key Item: Annals of Truth",
                 "Return to the throne."
             ]
         );
-        assert!(is_key_item("Obtained Key Item: Zeruhn Report."));
+        assert!(is_key_item("Received Key Item: Zeruhn Report"));
     }
     #[test]
     fn blows_take_their_kind_and_the_players_colour() {

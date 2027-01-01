@@ -208,6 +208,15 @@ impl Magic {
         self.target = target;
         true
     }
+    /// The MP set aside for the cast in progress (`crate::mp_refund`).
+    pub(crate) fn set_aside(&self) -> u16 {
+        match (self.casting, self.paid.get()) {
+            (None, _) => 0,
+            // A cast continued from a save knows its spell, not its price.
+            (_, 0) if !self.free_cast => self.spell.cost(),
+            (_, paid) => paid,
+        }
+    }
     /// MP to give back at the next settlement (an interrupted cast's).
     pub(crate) fn owe(&mut self, mp: u16) {
         self.owed.add(mp);

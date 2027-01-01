@@ -239,6 +239,7 @@ pub(crate) mod tests {
             ],
             rows: (0..17)
                 .map(|id| ServiceChoice {
+                    item: None,
                     id,
                     label: format!("Material {id}: Bronze Ingot (12 held)"),
                     blocker: (id == 9).then(|| "Choose the materials".into()),

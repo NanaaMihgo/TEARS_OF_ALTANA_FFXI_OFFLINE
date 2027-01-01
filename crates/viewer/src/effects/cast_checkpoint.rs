@@ -791,6 +791,7 @@ mod tests {
             let bones = vec![glam::Mat4::IDENTITY; 256];
             let poses = vec![ActorPose {
                 semantics: None,
+                body_points: None,
                 authored_stone_ordinary: false,
                 reaction_state: None,
                 reaction_control_holds: None,

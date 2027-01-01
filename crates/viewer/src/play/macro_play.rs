@@ -385,6 +385,7 @@ impl Macros {
         let w = self.window.as_ref()?;
         let (b, s) = self.place();
         let row = |id: u8, label: String| ServiceChoice {
+            item: None,
             id,
             label,
             blocker: None,

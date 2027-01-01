@@ -29,6 +29,9 @@ pub struct Navigator {
     /// ([`Self::gets_nowhere`]), and that place.
     pub(crate) lost: u16,
     lost_at: Vec3,
+    /// An alter ego on its way through an object: where it went in and the
+    /// far side it comes out at (`trust_movement::far_side`).
+    pub(crate) through: Option<(Vec3, Vec3)>,
     /// Ticks the walker has been on its way home (`area_motion`).
     pub(crate) returning: u16,
     /// The world clock this tick (`area_motion` times a pursuer's looks by
@@ -253,6 +256,7 @@ impl Navigator {
             held: 0,
             lost: 0,
             lost_at: home,
+            through: None,
             returning: 0,
             clock: None,
         }

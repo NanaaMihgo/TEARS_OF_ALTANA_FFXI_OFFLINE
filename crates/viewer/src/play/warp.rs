@@ -24,11 +24,17 @@ impl PlayState {
                 .as_ref()
                 .is_some_and(|a| a.actor(menu.site).is_some())
     }
-    fn warp_rows(menu: &Menu) -> Vec<ServiceChoice> {
+    fn warp_rows(&self, menu: &Menu) -> Vec<ServiceChoice> {
+        // What a row sells: its icon stands in the row, its card beside it.
+        let item = |choice| match choice {
+            Choice::Eminence(row) => self.eminence_item(row).map(|i| i as u32),
+            _ => None,
+        };
         menu.entries
             .iter()
             .enumerate()
             .map(|(i, e)| ServiceChoice {
+                item: item(e.choice),
                 id: i.min(255) as u8,
                 label: e.label.clone(),
                 blocker: e.blocker.clone(),
@@ -37,9 +43,10 @@ impl PlayState {
     }
     pub(super) fn warp_modal(&self) -> Option<Modal> {
         let menu = self.site_rows()?;
-        let mut rows = Self::warp_rows(&menu);
+        let mut rows = self.warp_rows(&menu);
         if self.serves_its_area(&menu) {
             rows.push(ServiceChoice {
+                item: None,
                 id: rows.len().min(255) as u8,
                 label: "Field practice and supplies".into(),
                 blocker: None,

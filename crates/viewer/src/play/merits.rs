@@ -106,6 +106,7 @@ impl PlayState {
         match menu.page {
             MeritPage::Categories => {
                 let mode = ServiceChoice {
+                    item: None,
                     id: 0,
                     label: format!("Limit mode: {}", if l.limit_mode() { "on" } else { "off" }),
                     blocker: if l.limit_mode() {
@@ -123,6 +124,7 @@ impl PlayState {
                             _ => "",
                         };
                         ServiceChoice {
+                            item: None,
                             id: (n + 1).min(255) as u8,
                             label: format!(
                                 "{}{group}  {}/{}",
@@ -143,6 +145,7 @@ impl PlayState {
                         .next_cost(i)
                         .map_or_else(|| "max".to_string(), |c| format!("next {c}"));
                     ServiceChoice {
+                        item: None,
                         id: n.min(255) as u8,
                         label: format!(
                             "{}  {}/{}  ({next})",

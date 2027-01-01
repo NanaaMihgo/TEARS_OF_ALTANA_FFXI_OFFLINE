@@ -375,6 +375,11 @@ impl GameHud {
             Some((close, Hit::PassageClose)),
             lines,
         );
+        // The chosen row's item: its icon and owned help panel.
+        let item = selected.and_then(|i| rows.get(i)).and_then(|r| r.item);
+        if let (Some(item), Some(art)) = (item, self.field_art.clone()) {
+            self.item_panel(&art, item, screen);
+        }
     }
 }
 

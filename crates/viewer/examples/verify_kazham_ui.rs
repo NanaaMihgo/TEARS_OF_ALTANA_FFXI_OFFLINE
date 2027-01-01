@@ -51,6 +51,7 @@ fn main() -> Result<(), String> {
         chat: vec![],
     };
     let choice = |id, label: &str, reason: Option<&str>| ServiceChoice {
+        item: None,
         id,
         label: label.into(),
         blocker: reason.map(str::to_owned),

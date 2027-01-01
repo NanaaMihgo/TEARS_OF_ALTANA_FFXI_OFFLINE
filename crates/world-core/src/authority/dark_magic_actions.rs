@@ -205,9 +205,7 @@ impl Authority {
         staged.thf.break_hide();
         staged.battle.push(
             staged.clock.ticks(),
-            crate::battle::Kind::LimitBreakEvent(
-                "Dark magic begins casting. MP and recast are paid.",
-            ),
+            crate::battle::Kind::LimitBreakEvent("Dark magic begins casting."),
         );
         self.state = staged;
         if let Some(target) = target {

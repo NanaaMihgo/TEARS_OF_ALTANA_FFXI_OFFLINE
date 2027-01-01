@@ -262,6 +262,7 @@ fn page_modal(which: u8) -> Modal {
                     enemy: None,
                     rows,
                     friends: vec![ServiceChoice {
+                        item: None,
                         id: 1,
                         label: "Companion One".into(),
                         blocker: None,
@@ -431,6 +432,7 @@ fn warp_modal(n: u8) -> Modal {
         ],
         rows: (0..n)
             .map(|id| ui::game::ServiceChoice {
+                item: None,
                 id,
                 label: format!("Destination {}", id + 1),
                 blocker: (id == 1).then(|| "Not yet registered".into()),
@@ -1035,6 +1037,7 @@ fn main() -> Result<(), String> {
         .into_iter()
         .enumerate()
         .map(|(id, label)| ServiceChoice {
+            item: None,
             id: id as u8,
             label: label.into(),
             blocker: (id < 3 && !audio_available).then(|| "Audio unavailable".into()),
@@ -1186,11 +1189,13 @@ fn main() -> Result<(), String> {
                 ],
                 choices: vec![
                     ui::game::ServiceChoice {
+                        item: None,
                         id: 0,
                         label: "Board the ferry".into(),
                         blocker: None,
                     },
                     ui::game::ServiceChoice {
+                        item: None,
                         id: 1,
                         label: "Buy a ticket".into(),
                         blocker: Some("Not enough gil".into()),

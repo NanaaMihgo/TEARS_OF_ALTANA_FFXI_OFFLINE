@@ -273,11 +273,11 @@ impl State {
         if self.career.party().members().count() >= crate::party::MAX_MEMBERS {
             return Some("Your party is full");
         }
-        // Four with Rhapsody in White, five with Rhapsody in Crimson too
+        // Four with Rhapsody in White, five with Rhapsody in Umber
         // (Rhapsodies of Vana'diel's key items, kept in the quest log).
         let limit = trust::call_limit(
             crate::rhapsodies::white(&self.quest_log),
-            self.quest_log.has_key(crate::rov::RHAPSODY_IN_CRIMSON),
+            self.quest_log.has_key(crate::rov::RHAPSODY_IN_UMBER),
         );
         if self.trust.called() >= limit {
             return Some(match limit {
@@ -796,6 +796,20 @@ pub(super) fn release(state: &mut State, m: crate::party::Member, fell: bool) ->
 }
 
 impl Authority {
+    /// A character who left the game comes back alone: the alter egos that
+    /// were out when it was saved (by itself, on the way out, or before the
+    /// game was closed) are dismissed, without a line in the log. Returns how
+    /// many.
+    pub fn dismiss_alter_egos(&mut self) -> usize {
+        let state = self.state.as_mut();
+        let out = state.trust.called();
+        if out > 0 {
+            let log = state.battle.clone();
+            release_all(state);
+            state.battle = log;
+        }
+        out
+    }
     /// re851: before a save (and so before Return to Title or an exit), the
     /// companion seats are brought to what their occupants allow: a
     /// defeated alter ego the tick has not yet released leaves, and a seat
@@ -1753,13 +1767,8 @@ fn area_move(
     let mut hit = vec![main];
     for mut round in state.combat_rounds().into_iter().flatten() {
         let id = round.opponent.npc_id();
-        let near = super::control_position(state, id).is_some_and(|at| {
-            at.distance(from) <= radius
-                && state
-                    .collision
-                    .segment_hit(from + Vec3::Y, at + Vec3::Y)
-                    .is_none()
-        });
+        let near = super::control_position(state, id)
+            .is_some_and(|at| super::area_targets::within(from, at, radius));
         if id == main || !round.active() || !near {
             continue;
         }
@@ -2659,13 +2668,12 @@ mod tests {
         assert!(!talk(h.state.as_mut(), abquhbah), "held");
     }
 
-    /// The Rhapsodies key items raise the alter-ego limit (LandSandBoat's
-    /// `xi.trust.canCast`): three, four with Rhapsody in White, five with
-    /// Rhapsody in Crimson too.
+    /// The Rhapsodies key items raise the alter-ego limit: three, four with
+    /// Rhapsody in White, five with Rhapsody in Umber.
     #[test]
     fn rhapsody_key_items_allow_a_fourth_and_fifth_alter_ego() {
         assert_eq!(trust::call_limit(false, false), 3);
-        assert_eq!(trust::call_limit(false, true), 3);
+        assert_eq!(trust::call_limit(false, true), 5);
         assert_eq!(trust::call_limit(true, false), 4);
         assert_eq!(trust::call_limit(true, true), 5);
         let mut h = crate::steal::tests::authority_fixture();
@@ -2706,11 +2714,11 @@ mod tests {
             .quest_log
             .give_key(crate::rov::RHAPSODY_IN_WHITE);
         assert!(call(&mut h, 898), "{:?}", lines(&h));
-        assert!(!call(&mut h, 901), "a fifth needs Rhapsody in Crimson");
+        assert!(!call(&mut h, 901), "a fifth needs Rhapsody in Umber");
         h.state
             .as_mut()
             .quest_log
-            .give_key(crate::rov::RHAPSODY_IN_CRIMSON);
+            .give_key(crate::rov::RHAPSODY_IN_UMBER);
         assert!(call(&mut h, 901), "{:?}", lines(&h));
         assert_eq!(h.state().trust.called(), 5);
         assert!(h.state().trust.validate().is_ok());

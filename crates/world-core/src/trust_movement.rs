@@ -228,6 +228,39 @@ pub fn formation(position: Vec3, leader: Vec3, first: bool) -> Option<Vec3> {
     }
 }
 
+/// ENGINE-AUTHORED (testers' wish): how thick an object or a wall an alter
+/// ego walks through. LandSandBoat's Trusts path with its wall pass too
+/// (`PATHFLAG_WALLHACK`).
+pub const THROUGH: f32 = 6.;
+/// How many ticks one that gets nowhere tries before it is placed beside its
+/// master.
+pub const LOST: u16 = 180;
+
+/// The far side of what stands between `from` and `toward`: the nearest spot
+/// on that line, within [`THROUGH`], where an alter ego can stand, about as
+/// high as the line there. `blocked`: whether someone stands on a spot.
+pub fn far_side(
+    world: &crate::collision::CollisionWorld,
+    from: Vec3,
+    toward: Vec3,
+    blocked: impl Fn(Vec3) -> bool,
+) -> Option<Vec3> {
+    const STEP: f32 = 0.25;
+    const RISE: f32 = 1.5;
+    let way = (toward - from).xz();
+    let length = way.length();
+    let steps = (length.min(THROUGH) / STEP) as usize;
+    (2..=steps).find_map(|n| {
+        let d = n as f32 * STEP;
+        let at = from.xz() + way / length * d;
+        let level = from.y + (toward.y - from.y) * d / length;
+        let floor = world.ground(at, level + RISE)?.height;
+        let spot = Vec3::new(at.x, floor, at.y);
+        ((floor - level).abs() <= RISE && world.can_stand(spot, 0.3) && !blocked(spot))
+            .then_some(spot)
+    })
+}
+
 /// re834: LandSandBoat's declump: an engaged alter ego holding within 1.5
 /// of another alter ego that stands still sidesteps a yalm round the
 /// target, on the side away from it (`peers`: the other alter egos'

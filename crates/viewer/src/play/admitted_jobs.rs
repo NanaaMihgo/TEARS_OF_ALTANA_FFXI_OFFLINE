@@ -784,7 +784,7 @@ impl PlayState {
         format!(
             "Ready in {}s | MP {} | Indi {indi} | Luopan {luopan} | Runes {} | {}",
             ready.div_ceil(60),
-            self.magic.mana,
+            self.mana(),
             if runes.is_empty() {
                 "none".into()
             } else {
@@ -935,7 +935,7 @@ impl PlayState {
                         ),
                         _ => format!(
                             "MP {} | Earned merit points {}",
-                            self.magic.mana,
+                            self.mana(),
                             self.merits.points()
                         ),
                     }

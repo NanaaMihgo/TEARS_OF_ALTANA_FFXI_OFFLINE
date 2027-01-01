@@ -3045,7 +3045,7 @@ impl PlayState {
                 )
             }),
             hp: (self.shown_player_hp(), caps.hp),
-            mp: (self.magic.mana, caps.mp),
+            mp: (self.mana(), caps.mp),
             tp: self.tactical.amount(),
             exp: progress.and_then(|p| p.next_level_xp.map(|next| (p.level_xp, next))),
             status: if self.projectile.busy() && !self.paused {
@@ -3603,8 +3603,8 @@ impl PlayState {
                             format!(
                                 "MP {} | Cast {:.1}s | Recast {:.1}s",
                                 def.mp,
-                                f32::from(def.casting_ticks) / 60.,
-                                f32::from(def.recast_ticks) / 60.
+                                f32::from(self.spell_times(spell).0) / 60.,
+                                f32::from(self.spell_times(spell).1) / 60.
                             ),
                             if world_core::complete_magic::contains(spell) {
                                 world_core::complete_magic::describe(spell)
@@ -3737,10 +3737,10 @@ impl PlayState {
                             else { Some("Connection unavailable".into()) },
                         cast_blocker: if self.online() { self.dark_magic_cast_blocker(spell).map(str::to_owned) }
                             else { Some("Connection unavailable".into()) },
-                        cancel_blocker: Some("Move to interrupt; payment retained".into()),
+                        cancel_blocker: Some("Move to interrupt".into()),
                         details: vec![
                             format!("Dark Knight {} | MP {} | Cast {:.1}s | Recast {:.1}s", d.level, d.mp,
-                                f32::from(d.cast_ticks) / 60., f32::from(d.recast_ticks) / 60.),
+                                f32::from(self.dark_spell_times(spell).0) / 60., f32::from(self.dark_spell_times(spell).1) / 60.),
                             format!("Cooldown {:.1}s | Endracion {} gil | B buy | Enter learn | C cast",
                                 self.effective_master_recast(
                                     world_core::bard_tempo::Channel::Dark(spell),
@@ -5182,7 +5182,7 @@ impl PlayState {
                 "HP {}/{} | MP {}/{} | Job change: {}",
                 self.health.hp,
                 self.resource_caps().hp,
-                self.magic.mana,
+                self.mana(),
                 self.resource_caps().mp,
                 self.job_selection_blocker().unwrap_or("Ready")
             ),
@@ -7231,8 +7231,8 @@ impl PlayState {
     fn magic_line(&self) -> String {
         if let Some(cast) = self.summoner.summon() {
             return format!(
-                "MP {}/{} | Summoning {} {:.1}/{:.1}s | Move to interrupt; payment retained",
-                self.magic.mana,
+                "MP {}/{} | Summoning {} {:.1}/{:.1}s | Move to interrupt",
+                self.mana(),
                 self.resource_caps().mp,
                 cast.summon.label(),
                 f32::from(cast.windup - cast.remaining) / 60.,
@@ -7241,8 +7241,8 @@ impl PlayState {
         }
         if let Some(cast) = self.dark_magic.cast() {
             return format!(
-                "MP {}/{} | {} casting {:.1}/{:.1}s | Move to interrupt; payment retained",
-                self.magic.mana,
+                "MP {}/{} | {} casting {:.1}/{:.1}s | Move to interrupt",
+                self.mana(),
                 self.resource_caps().mp,
                 cast.spell.label(),
                 f32::from(cast.spell.definition().cast_ticks - cast.remaining) / 60.,
@@ -7288,7 +7288,7 @@ impl PlayState {
             };
             let mut line = format!(
                 "MP {}/{} | {state} | Cure CD {:.1}s | Stone CD {:.1}s",
-                self.magic.mana,
+                self.mana(),
                 self.resource_caps().mp,
                 f32::from(self.effective_spell_recast(Spell::Cure)) / 60.,
                 f32::from(self.effective_spell_recast(Spell::Stone)) / 60.
@@ -7314,7 +7314,7 @@ impl PlayState {
         if self.role == world_core::roles::Role::Guard {
             format!(
                 "MP {}/40 | Guard +5 | 3 Brace {:.2}s | CD {:.1}s | Restore needs Medic",
-                self.magic.mana,
+                self.mana(),
                 f32::from(self.brace.active) / 60.,
                 f32::from(self.brace.cooldown) / 60.
             )
@@ -10847,7 +10847,8 @@ mod tests {
         assert!(!play.modal_input(&shown, Hit::CancelStoneskin));
         assert_eq!(play.party_battle.absorption.at(0).capacity, 0);
         assert_eq!(play.magic.mana, paid);
-        assert_eq!(play.real_magic.remaining(Spell::Stoneskin), 1380);
+        // The recast starts as the cast ends.
+        assert_eq!(play.real_magic.remaining(Spell::Stoneskin), 1800);
         play.key(KeyCode::KeyK, false);
         play.key(KeyCode::F8, false);
         let stats = play.game_modal().unwrap();
@@ -13721,7 +13722,7 @@ mod tests {
         assert_eq!(resumed.real_magic.event(), Event::Healed);
         assert_eq!(resumed.health.hp, 100);
         assert_eq!(resumed.magic.mana, 32);
-        assert!(resumed.magic_line().contains("Cure CD 3.0s"));
+        assert!(resumed.magic_line().contains("Cure CD 5.0s"));
         assert!(resumed.career_line().contains("White Mage Lv 1"));
         resumed.key(KeyCode::KeyK, false);
         for _ in 0..3 {

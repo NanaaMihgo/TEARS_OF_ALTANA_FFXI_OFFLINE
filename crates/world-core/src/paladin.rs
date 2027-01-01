@@ -451,8 +451,8 @@ impl State {
             self.reprisal_remaining = 0;
         }
     }
-    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
-    pub(crate) fn hasten_spells(&mut self, extra: u32) {
+    /// Worn haste and Fast Cast (`crate::ability_wait::tick_reprisal`).
+    pub(crate) fn hasten_reprisal(&mut self, extra: u32) {
         // The spikes' clock proves their payment while they stand.
         if self.reprisal_cast == 0 && self.reprisal_remaining == 0 {
             crate::ability_wait::cut(&mut self.reprisal_recast, extra);

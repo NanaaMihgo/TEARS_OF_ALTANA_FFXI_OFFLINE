@@ -574,6 +574,19 @@ pub fn blocker(
     chain: Chain,
     piece: Piece,
 ) -> Option<&'static str> {
+    gate(career, bag, book, chain, piece, false)
+}
+
+/// The gates of a piece; those of its authored route (its own level and the
+/// chest key) are not asked of one its quest hands out (`by_quest`).
+fn gate(
+    career: Career,
+    bag: Bag,
+    book: Book,
+    chain: Chain,
+    piece: Piece,
+    by_quest: bool,
+) -> Option<&'static str> {
     let step = step(chain, piece);
     if book.claimed(chain, piece) {
         return Some("This artifact piece is already earned");
@@ -584,7 +597,7 @@ pub fn blocker(
     if career.main() != Some(chain.job()) || !career.equipment_enabled() {
         return Some("Artifact chains require their own main job");
     }
-    if crate::melee_skills::career_level(career) < step.level {
+    if !by_quest && crate::melee_skills::career_level(career) < step.level {
         return Some("Main job level is below this artifact piece");
     }
     if !bag.expanded() {
@@ -596,13 +609,11 @@ pub fn blocker(
     if bag.count(step.item) != 0 {
         return Some("This artifact piece is already owned");
     }
-    if step.key.is_some_and(|key| bag.count(key) == 0) {
-        return Some(NO_KEY);
+    if !by_quest && step.key.is_some_and(|key| bag.count(key) == 0) {
+        return Some("The authored chest key is not owned");
     }
     None
 }
-
-const NO_KEY: &str = "The authored chest key is not owned";
 
 /// Why this live world evidence cannot earn this piece, without mutating.
 pub fn live_blocker(step: &Step, live: Live<'_>) -> Option<&'static str> {
@@ -669,7 +680,9 @@ pub fn claim(
 
 /// Why an original artifact quest cannot hand `piece` out yet: every gate of
 /// [`blocker`] but the authored chest key (the quest stands in for the
-/// coffer).
+/// coffer) and the piece's own level. Who could accept the quest can finish
+/// it, as in the original: the level 52 boots of a level 50 quest wait in the
+/// bag.
 pub fn quest_blocker(
     career: Career,
     bag: Bag,
@@ -677,16 +690,15 @@ pub fn quest_blocker(
     chain: Chain,
     piece: Piece,
 ) -> Option<&'static str> {
-    blocker(career, bag, book, chain, piece).filter(|r| *r != NO_KEY)
+    gate(career, bag, book, chain, piece, true)
 }
 
 /// A chain's piece earned by its job's original artifact quest
 /// (`crate::quest_log`, a quest of several steps with an `artifact` row):
 /// the one other way a piece is earned. It keeps the gates of [`blocker`]
-/// (the chain's own main job, the piece's level, the campaign pack, the
-/// expanded inventory, the weapon first, once only) and replaces only the
-/// authored route's place and chest key: the quest's last step is the
-/// evidence.
+/// (the chain's own main job, the campaign pack, the expanded inventory, the
+/// weapon first, once only) but the piece's level, and replaces the authored
+/// route's place and chest key: the quest's last step is the evidence.
 pub fn claim_by_quest(
     career: Career,
     bag: &mut Bag,
@@ -975,16 +987,12 @@ mod tests {
     fn the_quest_route_earns_the_weapon_once_under_the_same_gates() {
         for chain in [Chain::Warrior, Chain::Monk, Chain::RedMage] {
             let weapon = step(chain, Piece::Weapon);
-            // Below the piece's level, or on another job: refused, unchanged.
-            for career in [
-                earned_career(chain.job(), weapon.level - 1),
-                earned_career(Job::WhiteMage, 75),
-            ] {
-                let (mut bag, mut book) = (owned_bag(career), Book::default());
-                let before = (bag, book);
-                assert!(claim_by_quest(career, &mut bag, &mut book, chain, Piece::Weapon).is_err());
-                assert_eq!((bag, book), before);
-            }
+            // On another job: refused, unchanged.
+            let career = earned_career(Job::WhiteMage, 75);
+            let (mut bag, mut book) = (owned_bag(career), Book::default());
+            let before = (bag, book);
+            assert!(claim_by_quest(career, &mut bag, &mut book, chain, Piece::Weapon).is_err());
+            assert_eq!((bag, book), before);
             let career = earned_career(chain.job(), weapon.level);
             let (mut bag, mut book) = (owned_bag(career), Book::default());
             assert_eq!(
@@ -999,10 +1007,14 @@ mod tests {
                 None
             );
             assert_eq!((bag, book), before);
-            // An armor piece by quest: after the weapon, at its own level,
-            // without its coffer's key.
+            // An armor piece by quest: after the weapon, below its own level
+            // (its level 50 quest gives level 52 boots), without its
+            // coffer's key. The authored route still asks for the level.
             let feet = step(chain, Piece::Feet);
-            let career = earned_career(chain.job(), feet.level.max(weapon.level));
+            let career = earned_career(chain.job(), feet.level - 1);
+            assert!(
+                blocker(career, bag, book, chain, Piece::Feet).is_some_and(|r| r.contains("level"))
+            );
             let none = Book::default();
             let mut fresh = owned_bag(career);
             assert!(

@@ -494,6 +494,7 @@ impl PlayState {
     }
     pub(super) fn quest_guide_modal(&self) -> Option<Modal> {
         let choice = |id: usize, label: String| ServiceChoice {
+            item: None,
             id: id as u8,
             label,
             blocker: None,
@@ -603,6 +604,7 @@ impl PlayState {
                                 None => String::new(),
                             };
                             ServiceChoice {
+                                item: None,
                                 id: i as u8,
                                 label: format!("{}{}{state}", o.name, o.often.label()),
                                 blocker: l

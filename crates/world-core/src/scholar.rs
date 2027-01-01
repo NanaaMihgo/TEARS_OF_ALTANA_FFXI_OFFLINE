@@ -427,6 +427,12 @@ impl State {
         self.helix_recast = HELIX_RECAST;
         true
     }
+    /// The completed Helix's recast starts, unless it was interrupted.
+    pub(crate) fn start_helix_recast(&mut self, left: u16) {
+        if self.helix_recast > 0 {
+            self.helix_recast = left;
+        }
+    }
     pub fn interrupt_helix(&mut self) -> bool {
         let interrupted = self.helix_pending.take().is_some();
         if interrupted {
@@ -559,12 +565,6 @@ impl State {
         self.armed = None;
         self.helix_pending = None;
         self.tabula = 0;
-    }
-    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
-    pub(crate) fn hasten_spells(&mut self, extra: u32) {
-        if self.helix_pending.is_none() {
-            crate::ability_wait::cut(&mut self.helix_recast, extra);
-        }
     }
     pub fn tick(&mut self) {
         self.recast = self.recast.saturating_sub(1);

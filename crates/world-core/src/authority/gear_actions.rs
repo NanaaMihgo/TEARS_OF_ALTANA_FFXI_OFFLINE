@@ -589,45 +589,46 @@ impl State {
     /// The percent of its casting time the spell being cast takes, under Fast
     /// Cast, Elemental Celerity, gear and the Scholar's arts.
     pub(crate) fn real_cast_percent(&self) -> u16 {
-        let cast = self.real_magic.cast();
-        let gear = cast.map_or(0, |cast| {
-            super::scholar_actions::gear_grimoire(self, cast.spell)
-                + self.gear_cure_cast(cast.spell)
-        }) + self.gear(Mod::FastCast);
+        self.real_magic
+            .cast()
+            .map_or(100, |c| self.cast_percent_of(c.spell, c.friendly()))
+    }
+    /// The same for `spell` if it were cast now.
+    pub(super) fn cast_percent_of(&self, spell: crate::spellbook::Spell, friendly: bool) -> u16 {
+        let native = spell as u16;
+        let gear = super::scholar_actions::gear_grimoire(self, spell)
+            + self.gear_cure_cast(spell)
+            + self.gear(Mod::FastCast);
         let percent = if self.party_battle.traits_extra.enabled() {
-            cast.map_or(100, |cast| {
-                // The Fast Cast (RDM), Healing Magic Cast Time (WHM) and
-                // Elemental Celerity (BLM) gifts add their percent to the
-                // traits' (main job at 99).
-                let gift = |m| self.merits.job_points.gift_bonus(m, self.career);
-                let fast = self
-                    .fast_cast_gifts()
-                    .saturating_add(if cast.spell.healing() {
-                        gift(crate::job_points::modifier::CURE_CAST_TIME)
-                    } else {
-                        0
-                    });
-                let celerity = if !cast.friendly() && !cast.spell.healing() {
-                    self.trait_value(crate::trait_book::id::ELEMENTAL_CELERITY)
-                        .saturating_add(gift(crate::job_points::modifier::ELEMENTAL_CELERITY))
-                } else {
-                    0
-                };
-                // Divine Benison: the status cures. ENGINE: its lower enmity
-                // has no rule, for such a cast draws none here.
-                let benison = if matches!(cast.spell as u16, 14..=20 | 143) {
-                    self.trait_value(crate::trait_book::id::DIVINE_BENISON)
-                } else {
-                    0
-                };
-                let fast = gear_mods::add(fast.max(celerity).saturating_add(benison).min(80), gear);
-                100u16.saturating_sub(fast).max(1)
-            })
+            // The Fast Cast (RDM), Healing Magic Cast Time (WHM) and
+            // Elemental Celerity (BLM) gifts add their percent to the
+            // traits' (main job at 99).
+            let gift = |m| self.merits.job_points.gift_bonus(m, self.career);
+            let fast = self.fast_cast_gifts().saturating_add(if spell.healing() {
+                gift(crate::job_points::modifier::CURE_CAST_TIME)
+            } else {
+                0
+            });
+            let celerity = if !friendly && !spell.healing() {
+                self.trait_value(crate::trait_book::id::ELEMENTAL_CELERITY)
+                    .saturating_add(gift(crate::job_points::modifier::ELEMENTAL_CELERITY))
+            } else {
+                0
+            };
+            // Divine Benison: the status cures. ENGINE: its lower enmity
+            // has no rule, for such a cast draws none here.
+            let benison = if matches!(native, 14..=20 | 143) {
+                self.trait_value(crate::trait_book::id::DIVINE_BENISON)
+            } else {
+                0
+            };
+            let fast = gear_mods::add(fast.max(celerity).saturating_add(benison).min(80), gear);
+            100u16.saturating_sub(fast).max(1)
         } else {
             100u16.saturating_sub(gear.clamp(0, 99) as u16)
         };
         let percent = crate::equipment_mods::apply_cast_percent(percent, self.inventory);
-        super::scholar_kit_actions::cast_percent(self, percent)
+        super::scholar_kit_actions::cast_percent(self, native, percent)
     }
     /// The ticks the spell being cast takes in all, as the host counts them:
     /// what a cast bar runs to.
@@ -638,10 +639,8 @@ impl State {
             self.real_cast_percent(),
         ))
     }
-    /// The percent of a spell's recast left under worn haste and Fast Cast:
-    /// half the Fast Cast, at most 40 %, then gear haste, at most 25 %
-    /// (LandSandBoat's order). Haste magic and March shorten recasts through
-    /// `crate::bard_tempo`. ENGINE: gear that slows does not lengthen it.
+    /// The percent of Reprisal's recast left under worn haste and Fast Cast,
+    /// as `recast_after` works out every other spell's.
     pub(crate) fn spell_wait(&self) -> u8 {
         let gifts = if self.party_battle.traits_extra.enabled() {
             i32::from(self.fast_cast_gifts())

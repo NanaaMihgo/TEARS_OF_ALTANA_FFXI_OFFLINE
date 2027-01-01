@@ -762,6 +762,7 @@ impl PlayState {
     // ---- the Fishing menu
     fn fishing_rows(&self, menu: &FishingMenu) -> Vec<ServiceChoice> {
         let row = |id: usize, label: String, blocker: Option<String>| ServiceChoice {
+            item: None,
             id: id as u8,
             label,
             blocker,

@@ -389,6 +389,13 @@ impl State {
             entries,
         })
     }
+    /// What row `row` of the open Sparks category sells.
+    pub fn eminence_item(&self, row: u8) -> Option<crate::inventory::Item> {
+        roe::category(self.sparks_category)
+            .nth(usize::from(row))
+            .filter(|_| self.sparks_category != 0 && row < roe::OPEN)
+            .map(|o| o.item)
+    }
     /// Why a sparks row cannot be taken now.
     pub fn eminence_blocker(&self, site: &wn::Site, choice: wn::Choice) -> Option<String> {
         if let Some(reason) = self.lifecycle_blocker(true) {

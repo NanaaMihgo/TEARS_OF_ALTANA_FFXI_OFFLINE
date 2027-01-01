@@ -57,12 +57,7 @@ fn friendly(state: &mut State, s: Spell, cast_friend: Option<crate::party::Membe
         let Some(p) = state.friendly_position(m) else {
             continue;
         };
-        if p.distance(center) > reach
-            || state
-                .collision
-                .segment_hit(center + Vec3::Y, p + Vec3::Y)
-                .is_some()
-        {
+        if !super::area_targets::within(center, p, reach) {
             continue;
         }
         if state.real_magic.effects.apply_expansion(actor, s) {
@@ -170,12 +165,7 @@ fn poison(state: &mut State, cast: crate::real_magic::Cast) -> Result<bool, Stri
             let Some(p) = control_position(state, id) else {
                 continue;
             };
-            if p.distance(center) > 10.
-                || state
-                    .collision
-                    .segment_hit(center + Vec3::Y, p + Vec3::Y)
-                    .is_some()
-            {
+            if !super::area_targets::within(center, p, 10.) {
                 continue;
             }
         }

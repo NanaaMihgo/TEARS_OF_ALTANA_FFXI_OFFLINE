@@ -11,6 +11,117 @@ pub struct OverlayRenderer {
     size: (u32, u32),
     origin: (f32, f32),
     alpha: f32,
+    tint: Tint,
+}
+
+/// A factor over everything drawn before the overlay (a cutscene's fades and
+/// tints), applied by the blend unit: 2 x source x target a pass.
+struct Tint {
+    pipeline: wgpu::RenderPipeline,
+    uniform: wgpu::Buffer,
+    group: wgpu::BindGroup,
+    /// The target blends in linear light, the factor is for displayed values.
+    srgb: bool,
+    factor: [f32; 3],
+}
+
+/// The factor for each of the passes that together multiply by `factor`
+/// (displayed values): a pass can at most double the target.
+fn tint_passes(factor: [f32; 3], srgb: bool) -> Option<([f32; 3], u32)> {
+    if factor == [1.; 3] {
+        return None;
+    }
+    let linear = factor.map(|f| {
+        let f = f.clamp(0., 2.);
+        if srgb {
+            f.powf(2.2)
+        } else {
+            f
+        }
+    });
+    let most = linear.into_iter().fold(0f32, f32::max);
+    let passes = (1..3).find(|n| most <= 2f32.powi(*n)).unwrap_or(3);
+    Some((linear.map(|f| f.powf(1. / passes as f32)), passes as u32))
+}
+
+impl Tint {
+    fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Self {
+        let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("tint layout"),
+            entries: &[wgpu::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: wgpu::BufferSize::new(16),
+                },
+                count: None,
+            }],
+        });
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("tint shader"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("../shaders/tint.wgsl").into()),
+        });
+        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("tint pipeline layout"),
+            bind_group_layouts: &[Some(&layout)],
+            immediate_size: 0,
+        });
+        let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("tint pipeline"),
+            layout: Some(&pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vs_main"),
+                compilation_options: Default::default(),
+                buffers: &[],
+            },
+            primitive: Default::default(),
+            depth_stencil: None,
+            multisample: Default::default(),
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: Some("fs_main"),
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format,
+                    blend: Some(wgpu::BlendState {
+                        color: wgpu::BlendComponent {
+                            src_factor: wgpu::BlendFactor::Dst,
+                            dst_factor: wgpu::BlendFactor::Src,
+                            operation: wgpu::BlendOperation::Add,
+                        },
+                        alpha: wgpu::BlendComponent::OVER,
+                    }),
+                    write_mask: wgpu::ColorWrites::COLOR,
+                })],
+            }),
+            multiview_mask: None,
+            cache: None,
+        });
+        let uniform = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("tint factor"),
+            size: 16,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("tint group"),
+            layout: &layout,
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: uniform.as_entire_binding(),
+            }],
+        });
+        Self {
+            pipeline,
+            uniform,
+            group,
+            srgb: format.is_srgb(),
+            factor: [1.; 3],
+        }
+    }
 }
 
 impl OverlayRenderer {
@@ -101,7 +212,18 @@ impl OverlayRenderer {
             size: (1, 1),
             origin: (0., 0.),
             alpha: 1.,
+            tint: Tint::new(device, format),
         }
+    }
+
+    /// Multiply what is drawn before this overlay by `factor` (of displayed
+    /// values, 1 = as drawn, at most 2); the overlay itself is not touched.
+    pub fn set_tint(&mut self, factor: [f32; 3]) {
+        self.tint.factor = if factor.iter().all(|f| f.is_finite()) {
+            factor
+        } else {
+            [1.; 3]
+        };
     }
 
     /// Opacity applied to the uploaded pixels (1 = as uploaded).
@@ -280,6 +402,10 @@ impl OverlayRenderer {
                 0.,
             ]),
         );
+        let tint = tint_passes(self.tint.factor, self.tint.srgb);
+        if let Some(([r, g, b], _)) = tint {
+            queue.write_buffer(&self.tint.uniform, 0, bytemuck::cast_slice(&[r, g, b, 1.]));
+        }
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("overlay pass"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -296,6 +422,13 @@ impl OverlayRenderer {
             occlusion_query_set: None,
             multiview_mask: None,
         });
+        if let Some((_, passes)) = tint {
+            pass.set_pipeline(&self.tint.pipeline);
+            pass.set_bind_group(0, &self.tint.group, &[]);
+            for _ in 0..passes {
+                pass.draw(0..3, 0..1);
+            }
+        }
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &self.group, &[]);
         pass.draw(0..6, 0..1);
@@ -369,6 +502,52 @@ mod tests {
         );
         assert_eq!(clipped.pixel(1, 1), [255, 0, 0, 255]);
         assert_eq!(clipped.pixel(13, 5), base.pixel(13, 5));
+    }
+    #[test]
+    fn a_tint_multiplies_the_scene_and_leaves_the_overlay() {
+        let Some(gpu) = Headless::new() else {
+            return;
+        };
+        let format = wgpu::TextureFormat::Rgba8UnormSrgb;
+        let mut world = MeshRenderer::new(&gpu.device, format);
+        let base =
+            world.render_offscreen(&gpu.device, &gpu.queue, Mat4::IDENTITY, Vec3::ZERO, 96, 64);
+        let scene = base.pixel(50, 40);
+        let mut hud = OverlayRenderer::new(&gpu.device, format);
+        hud.upload(
+            &gpu.device,
+            &gpu.queue,
+            (16, 8),
+            &[200, 100, 50, 255].repeat(128),
+        )
+        .unwrap();
+        let mut draw = |hud: &OverlayRenderer| {
+            let frame = world.render_offscreen_with_overlays(
+                &gpu.device,
+                &gpu.queue,
+                (Mat4::IDENTITY, Vec3::ZERO),
+                (96, 64),
+                &mut [],
+                &[hud],
+            );
+            assert_eq!(frame.pixel(4, 4), [200, 100, 50, 255], "the HUD is tinted");
+            frame.pixel(50, 40)
+        };
+        assert_eq!(draw(&hud), scene);
+        for factor in [[0.; 3], [0.7, 1., 1.], [0.5, 1.5, 2.]] {
+            hud.set_tint(factor);
+            let drawn = draw(&hud);
+            for i in 0..3 {
+                let want = (f32::from(scene[i]) * factor[i]).min(255.);
+                let off = (f32::from(drawn[i]) - want).abs();
+                assert!(
+                    off <= 4. + want * 0.06,
+                    "{factor:?} {i}: {drawn:?} of {scene:?}"
+                );
+            }
+        }
+        hud.set_tint([1.; 3]);
+        assert_eq!(draw(&hud), scene);
     }
     #[test]
     fn overlay_preserves_background_and_composites_alpha_at_pixel_size() {

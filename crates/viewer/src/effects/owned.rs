@@ -40,6 +40,10 @@ pub struct ActorPose {
     /// Bound once against the actual selected rig, independently of race and
     /// action-cache source points. None retains the preexisting adapter.
     pub semantics: Option<SemanticBinding>,
+    /// The effect points of a monster's own model, out of its baked melee
+    /// routines ([`super::battle::BattleEffects::place_points`]): a spell
+    /// lands on its body. Without them it lands on its root, on the ground.
+    pub body_points: Option<std::sync::Arc<Vec<px::Point>>>,
     /// Explicit engine-authored ordinary creature contract, never native state
     /// bytes. Requires the opt-in Stone policy and a living, own-bank recipient.
     pub authored_stone_ordinary: bool,
@@ -73,7 +77,7 @@ fn points_for_pose<'a>(
         return &binding.points;
     }
     if pose.race == 0 {
-        return root;
+        return pose.body_points.as_ref().map_or(root, |p| p.as_slice());
     }
     cache
         .entry(Key {
@@ -3361,6 +3365,7 @@ mod tests {
         };
         let mut pose = ActorPose {
             semantics: None,
+            body_points: None,
             authored_stone_ordinary: false,
             reaction_state: None,
             reaction_control_holds: None,
@@ -3639,6 +3644,7 @@ mod tests {
         };
         let pose = |id, generation| ActorPose {
             semantics: None,
+            body_points: None,
             authored_stone_ordinary: false,
             reaction_state: None,
             reaction_control_holds: None,
@@ -3826,6 +3832,7 @@ mod tests {
         assert!(!binding.sounds.is_empty(), "must rebake owned PCM cache");
         let pose = ActorPose {
             semantics: None,
+            body_points: None,
             authored_stone_ordinary: false,
             reaction_state: None,
             reaction_control_holds: None,
@@ -4441,6 +4448,7 @@ mod tests {
         let mut owned = Owned::load().unwrap();
         let pose = |id, race, world| ActorPose {
             semantics: None,
+            body_points: None,
             authored_stone_ordinary: false,
             reaction_state: None,
             reaction_control_holds: None,
@@ -4575,6 +4583,7 @@ mod tests {
         let mut owned = Owned::load().unwrap();
         let pose = |id, world, bones| ActorPose {
             semantics: None,
+            body_points: None,
             authored_stone_ordinary: false,
             reaction_state: None,
             reaction_control_holds: None,
@@ -4757,6 +4766,7 @@ mod tests {
             * Mat4::look_at_rh(eye, at + Vec3::Y, Vec3::Y);
         let poses = vec![ActorPose {
             semantics: None,
+            body_points: None,
             authored_stone_ordinary: false,
             reaction_state: None,
             reaction_control_holds: None,

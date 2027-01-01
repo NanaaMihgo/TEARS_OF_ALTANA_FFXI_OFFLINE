@@ -800,6 +800,7 @@ fn collect_action_poses(
                         points,
                     }
                 }),
+                body_points: None,
                 authored_stone_ordinary: false,
                 reaction_state: None,
                 reaction_control_holds: playback.event_controls(),
@@ -829,6 +830,7 @@ fn collect_action_poses(
                                 points,
                             }
                         }),
+                        body_points: None,
                         authored_stone_ordinary: false,
                         reaction_state: None,
                         reaction_control_holds: p.event_controls(),
@@ -854,6 +856,7 @@ fn collect_action_poses(
                     let p = state.party_battle.actor(*member);
                     action_poses.push(effects::ActorPose {
                         semantics: None,
+                        body_points: None,
                         authored_stone_ordinary: false,
                         reaction_state: None,
                         reaction_control_holds: None,
@@ -884,6 +887,7 @@ fn collect_action_poses(
                                 points,
                             }
                         }),
+                        body_points: None,
                         authored_stone_ordinary: false,
                         reaction_state: None,
                         reaction_control_holds: playback.event_controls(),
@@ -915,6 +919,7 @@ fn collect_action_poses(
                                 points,
                             }
                         }),
+                        body_points: None,
                         authored_stone_ordinary: npc
                             .animation
                             .authored_stone_ordinary(state, npc.id),
@@ -939,6 +944,40 @@ fn collect_action_poses(
     action_poses
 }
 
+/// Give the poses of monsters, pets and the alter egos standing on a
+/// creature's rig the effect points of their own model, so a spell lands on
+/// the body and not at its feet.
+fn place_monster_points(
+    fx: &mut Option<effects::battle::BattleEffects>,
+    poses: &mut [effects::ActorPose],
+    npcs: &[SceneNpc],
+    pets: &[ScenePet; 2],
+) {
+    let Some(fx) = fx else {
+        return;
+    };
+    fx.place_points(poses, &|pose| match pose.id {
+        effects::ActorId::Player => None,
+        effects::ActorId::Npc(id) => pets
+            .iter()
+            .zip(0..)
+            .find(|(_, slot)| pet_body::entity(*slot) == id)
+            .and_then(|(p, _)| p.body.playback.model())
+            .or_else(|| {
+                let npc = npcs.iter().find(|n| n.id == id)?;
+                battle_creature_model(npc.animation.creature_rig()?.0)
+            }),
+        effects::ActorId::Companion(member) => npcs.iter().find_map(|n| match &n.animation {
+            npc_animation::Playback::Companion {
+                member: m,
+                rig: Some(seat),
+                ..
+            } if *m == member => battle_creature_model(&seat.rig),
+            _ => None,
+        }),
+    });
+}
+
 /// re704: the drawn bodies the battle routines place their endpoints on,
 /// by battle entity: every action pose, plus a root-placed pose (no bone
 /// frames) for the player or a creature with no original skeleton pose.
@@ -958,6 +997,7 @@ fn battle_poses(
         .collect();
     let root = |id, world| effects::ActorPose {
         semantics: None,
+        body_points: None,
         authored_stone_ordinary: false,
         reaction_state: None,
         reaction_control_holds: None,
@@ -7149,6 +7189,7 @@ impl App {
             let hold_poses = if effects.has_owned_action_cache() {
                 let mut poses = collect_action_poses(state, animation.as_deref(), npcs);
                 poses.extend(pet_poses(pets));
+                place_monster_points(&mut self.battle_fx, &mut poses, npcs, pets);
                 poses
             } else {
                 Vec::new()
@@ -10910,12 +10951,10 @@ impl ApplicationHandler for App {
                             } else {
                                 hud.update_lines(session.lines(), size, dpi)
                             };
-                            // Gate E1: the event's screen fade, composed
-                            // under the HUD.
-                            let canvas = match self.cutscene.as_mut() {
-                                Some(cut) => cut.compose(canvas),
-                                None => canvas,
-                            };
+                            // Gate E1: the event's fade or tint, over the
+                            // scene and under the HUD.
+                            overlay
+                                .set_tint(self.cutscene.as_ref().map_or([1.; 3], |cut| cut.fade()));
                             if let Some(canvas) = canvas {
                                 if let Err(error) = overlay.upload(
                                     &ctx.device,
@@ -11011,6 +11050,12 @@ impl ApplicationHandler for App {
                                 if !room_drawn {
                                     poses.extend(pet_poses(pets));
                                 }
+                                place_monster_points(
+                                    &mut self.battle_fx,
+                                    &mut poses,
+                                    present,
+                                    pets,
+                                );
                                 poses
                             } else {
                                 Vec::new()
@@ -12805,7 +12850,8 @@ fn verify_event(
             .player
             .dialogue()
             .map(|d| (d.speaker.map(str::to_string), d.text.to_string()));
-        let fade = cut.fade()[3];
+        // How dark the event's fade makes the picture (1 = black).
+        let fade = 1. - cut.fade().into_iter().fold(0f32, f32::max).min(1.);
         let key = format!("{dialogue:?}");
         if key != page {
             page = key;
@@ -12964,7 +13010,8 @@ fn verify_event(
             }
             hud.set_field(field);
             let fresh = hud.update_game(model, (width, height), 1.);
-            if let Some(canvas) = cut.compose(fresh) {
+            overlay.set_tint(cut.fade());
+            if let Some(canvas) = fresh {
                 overlay
                     .upload(
                         &gpu.device,
@@ -15374,6 +15421,7 @@ mod tests {
             let (head_model, ranged) = p.action_effect_resources();
             effects::ActorPose {
                 semantics: None,
+                body_points: None,
                 authored_stone_ordinary: false,
                 reaction_state: None,
                 reaction_control_holds: None,

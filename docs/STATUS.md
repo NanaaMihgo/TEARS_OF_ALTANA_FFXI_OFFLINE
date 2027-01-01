@@ -137,7 +137,9 @@ units) and fade in and out at its edge.
 Chests and coffers are drawn by their own models, in 38 zones. After an
 opening one is gone for three minutes and comes back at another of its
 places. Its key, which the zone's monsters drop, opens it for certain and
-gives gil or an item (or the map a few coffers hold). A main job Thief can
+gives gil or an item (or the map a few coffers hold). Keys stack to 99 and
+may be stored: the original's Rare rule does not apply to them
+(ENGINE-AUTHORED, `world_core::inventory::treasure_key`). A main job Thief can
 use Thief's Tools, a Living Key or a Skeleton Key instead, which may fail,
 set off a trap (Weakness) or, at a coffer, meet a mimic; a mimic drops the
 zone's coffer key. A chest whose loot was taken not long ago is an illusion.
@@ -224,7 +226,10 @@ you walk into melee reach (your swing first) or something of yours reaches
 it. A spell, song or shot reaches it when it lands, resisted or not; while
 it is under way the monster does not know, and an interrupted one leaves it
 at peace (a save made during the cast forgets this, and the monster fights).
-Alter egos wait for your fight to begin. Monsters notice only the player, never an alter ego or a companion (ENGINE);
+Alter egos wait for your fight to begin. One that an object, a fence or a wall
+up to 6 yalms thick holds up walks through it, and one that gets nowhere for
+three seconds is placed beside you (ENGINE). They are out only while you play:
+a character that continues a save comes back alone. Monsters notice only the player, never an alter ego or a companion (ENGINE);
 one that notices you attacks as before. A fight
 still begins only within 50 m of the monster (battlefield opponents keep
 their home range), and a held target is not saved. A weapon skill
@@ -350,8 +355,9 @@ silent. Not seen or heard in play yet.
 Party companions, Trust alter egos (unlocked through the
 original Trust quests and ciphers) and your other characters as
 companions, which you can equip from the Party window. Three alter egos
-at once; four with Rhapsody in White and five with Rhapsody in Crimson
-(Rhapsodies of Vana'diel's key items), as LandSandBoat counts them.
+at once; four with Rhapsody in White and five with Rhapsody in Umber
+(Rhapsodies of Vana'diel's key items; ENGINE: LandSandBoat gives the fifth
+with Rhapsody in Crimson).
 Ciphers come from San d'Oria 2-3 (Halver, Semih Lafihna), Rhapsodies of
 Vana'diel (Lion II at 1-11, Zeid II at 1-17, Tenzen II at 2-2, Prishe II
 at 2-3, Nashmeira II at 2-7, Lilisette II at 2-16), Abquhbah in
@@ -1565,9 +1571,11 @@ ENGINE: a hasted swing takes the nearest interval the engine's rounds know,
 and a hasted swing under way is saved as finished. Fast Cast shortens
 the cast of every kind of magic, songs, Ninjutsu, Blue Magic and the calling of
 avatars among them, and the cast bar, the casting pose and the effects follow
-the shortened time. ENGINE: haste and Fast Cast
-make the recasts of spells run down faster by what is worn at the moment (the
-original decides it at the cast). HP and MP above the character's own maximum
+the shortened time. A spell's recast is worked out once, as it completes: half
+the Fast Cast off (at most 40 %), then haste, never below a fifth; what is worn
+afterwards changes nothing, and the spell list shows the times as they would be
+now. ENGINE: Reprisal's runs down faster by what is worn at the moment instead,
+and gear that slows lengthens no recast. HP and MP above the character's own maximum
 under a condition (a day, the moon, a companion's job) are not saved. Tested
 by the engine's tests; not played.
 
@@ -2000,9 +2008,11 @@ the save in `<file>.mgs` (`world_host::magic_skills`); a character from
 before starts at four fifths of the caps its job levels give, a level 1 one at
 0 (the first candidate gave the full caps, which left nothing to train; its
 sidecars are regraded when read).
-An interrupted cast returns its MP and its recast
-(`world_core::mp_refund`, ENGINE-AUTHORED), and so does one whose target is
-gone when it ends; a ninjutsu tool stays spent. Checked by tests; not
+A spell's MP is spent when the cast ends, as in the original: until then the
+MP shown is the MP before it (`State::mana`, `real_magic::set_aside`), for the
+player and the party's members alike. An interrupted cast costs no MP and no
+recast (`world_core::mp_refund`, ENGINE-AUTHORED), and so does one whose target
+is gone when it ends; a ninjutsu tool stays spent. Checked by tests; not
 played.
 
 ### Monster checks
@@ -4372,9 +4382,10 @@ starts with what its next mission and the one after it need. San d'Oria's repeat
 none. A Telepoint and the refinery of the Palborough Mines answer with
 engine wording, and the Sword Offering, Dull Sword and Kindred Crest of the
 two orders of Bastok and Windurst 2-3 are mission progress, not key items.
-Stand-ins that remain in the missions of ranks 1 to 3: Bastok 3-1's twenty
-Copper Quadav fall in the Palborough Mines, any monster of the Gusgen Mines
-yields 3-2's Glocolite, and Windurst 2-1, 3-1 and (without the engine's
+Bastok 3-1 is the original's: entering Beadeaux from Pashhow Marshlands plays
+its scene, and its twenty Copper Quadav fall in Beadeaux. Stand-ins that remain
+in the missions of ranks 1 to 3: any monster of the Gusgen Mines yields 3-2's
+Glocolite, and Windurst 2-1, 3-1 and (without the engine's
 experiment and charge objectives) 1-1 and 1-2 have a step completed by arriving.
 
 ### Trust

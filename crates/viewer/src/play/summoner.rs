@@ -207,7 +207,7 @@ impl PlayState {
                     } else {
                         format!(
                             "Master MP {} | Cost {} | Cast {}s",
-                            self.magic.mana,
+                            self.mana(),
                             s.mp(),
                             u32::from(s.casting_ticks(self.summoner_rewards.merits())).div_ceil(60)
                         )
@@ -293,8 +293,8 @@ impl PlayState {
                                 ),
                                 format!(
                                     "Master MP {} | Cost {} | {}",
-                                    self.magic.mana,
-                                    if d.flow { self.magic.mana } else { d.mp },
+                                    self.mana(),
+                                    if d.flow { self.mana() } else { d.mp },
                                     if d.area {
                                         "Nearby party or enemy area"
                                     } else {

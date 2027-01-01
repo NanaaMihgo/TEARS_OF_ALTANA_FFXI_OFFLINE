@@ -132,12 +132,11 @@ pub(super) fn quick_gear(s: &State, native: u16) -> u16 {
     s.gear(crate::gear_mods::Mod::QuickStratagem).clamp(0, 40) as u16
 }
 /// The cast time percent with Celerity or Alacrity: half, less the gear's.
-pub(super) fn cast_percent(s: &State, percent: u16) -> u16 {
-    match s.real_magic.cast() {
-        Some(cast) if quick(s, cast.spell as u16) => {
-            (percent * (50 - quick_gear(s, cast.spell as u16)) / 100).max(1)
-        }
-        _ => percent,
+pub(super) fn cast_percent(s: &State, native: u16, percent: u16) -> u16 {
+    if quick(s, native) {
+        (percent * (50 - quick_gear(s, native)) / 100).max(1)
+    } else {
+        percent
     }
 }
 /// What the merit stratagems give the spell being cast: its accuracy, and
@@ -199,21 +198,23 @@ pub(super) fn spread_friendly(s: &mut State, cast: Cast, hit: bool) -> Result<bo
 }
 /// A finished cast: its recast by Celerity, Alacrity, Accession and Majesty,
 /// and the stratagems it spends.
-pub(super) fn finished(s: &mut State, spell: Spell) {
+pub(super) fn finished(s: &mut State, spell: Spell) -> Result<(), String> {
     let native = spell as u16;
+    let full = u32::from(s.real_magic.definition(spell).recast_ticks);
+    let mut left = s.recast_after(full);
     if spread(s, native).is_some() {
-        // LandSandBoat doubles the recast. ENGINE: a save holds one recast at
-        // most, so it starts again as the spell lands.
-        s.real_magic.restart_recast(spell);
+        // ENGINE: a save holds no more than the spell's own recast.
+        left = (left * 2).min(full);
     }
     if quick(s, native) {
-        s.real_magic.cut_recast(spell, 60);
-        s.real_magic.cut_recast(spell, 100 - quick_gear(s, native));
+        left = left * 60 / 100;
+        left = left * u32::from(100 - quick_gear(s, native)) / 100;
     }
     let white = school(native) == Some(Arts::Light);
     if white && s.job_kit.active(Effect::Majesty) {
-        s.real_magic.cut_recast(spell, 75);
+        left = left * 75 / 100;
     }
+    super::spell_recast_actions::start(s, spell, left)?;
     let spread = spread(s, native);
     let spent: &[Effect] = match school(native) {
         Some(Arts::Light) => &[
@@ -233,6 +234,7 @@ pub(super) fn finished(s: &mut State, spell: Spell) {
     for e in spent.iter().copied().chain(spread) {
         s.job_kit.end(0, e);
     }
+    Ok(())
 }
 /// The Arts changed: what belonged to the others ends.
 pub(super) fn arts_changed(s: &mut State) {

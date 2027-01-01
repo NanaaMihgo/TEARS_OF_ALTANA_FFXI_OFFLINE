@@ -153,10 +153,6 @@ pub struct Cutscene {
     posed_clock: f32,
     /// Event-only actors the engine spawned.
     pub spawned: Vec<crate::SceneNpc>,
-    /// The last HUD canvas, re-composited under fades.
-    canvas: Option<ui::hud::Canvas>,
-    out: Option<ui::hud::Canvas>,
-    composed: Option<[f32; 4]>,
     page: Option<(usize, String)>,
     /// The event changed the zone music.
     pub music_set: bool,
@@ -731,9 +727,6 @@ impl Cutscene {
             player,
             request,
             spawned,
-            canvas: None,
-            out: None,
-            composed: None,
             page: None,
             music_set: false,
             unrigged,
@@ -1712,6 +1705,7 @@ impl Cutscene {
                         .iter()
                         .enumerate()
                         .map(|(i, label)| ui::game::ServiceChoice {
+                            item: None,
                             id: i as u8,
                             label: if (i == 0) == yes {
                                 format!("> {label}")
@@ -1748,6 +1742,7 @@ impl Cutscene {
                     .iter()
                     .enumerate()
                     .map(|(i, label)| ui::game::ServiceChoice {
+                        item: None,
                         id: i as u8,
                         label: if i == c.selected {
                             format!("> {label}")
@@ -1868,34 +1863,19 @@ impl Cutscene {
         self.player
             .choice_move(if key == KeyCode::ArrowUp { -1 } else { 1 });
     }
-
-    /// The HUD canvas to upload this frame, with the screen fade composed
-    /// over it. `fresh` is the HUD's new canvas, if it changed.
-    pub fn compose(&mut self, fresh: Option<&ui::hud::Canvas>) -> Option<&ui::hud::Canvas> {
-        let fade = self.fade();
-        if let Some(c) = fresh {
-            self.canvas = Some(c.clone());
-        } else if self.composed == Some(fade) {
-            return None;
-        }
-        self.composed = Some(fade);
-        let mut out = self.canvas.clone()?;
-        fade_canvas(&mut out, fade);
-        self.out = Some(out);
-        self.out.as_ref()
-    }
 }
 
 impl Cutscene {
-    /// The screen fade, opaque while the scene is switched to an area the
+    /// The factor the scene picture is multiplied by (`Player::fade`),
+    /// black while the scene is switched to an area the
     /// viewer has not loaded (ops 0x34/0x35: the camera shots name that
     /// area's coordinates, so drawing this zone would show the wrong place).
-    pub fn fade(&self) -> [f32; 4] {
+    pub fn fade(&self) -> [f32; 3] {
         // re695: a skip presents nothing of the event, only black.
         if self.skip == skip::Skip::Running
             || self.player.area().is_some() && self.switched_area().is_none()
         {
-            [0., 0., 0., 1.]
+            [0.; 3]
         } else {
             self.player.fade()
         }
@@ -2228,27 +2208,6 @@ pub fn hour_lighting(hour: u8) -> (f32, f32) {
     let sun = (std::f32::consts::TAU * (phase - 0.25)).sin();
     let t = ((sun + 0.15) / 1.15).clamp(0., 1.);
     (phase, t * t * (3. - 2. * t))
-}
-
-/// Composite a straight-alpha fade colour over (under, in screen terms:
-/// the HUD canvas is drawn over the scene, so the fade fills the canvas'
-/// transparent pixels and blends over its opaque ones).
-pub fn fade_canvas(canvas: &mut ui::hud::Canvas, fade: [f32; 4]) {
-    let a = fade[3].clamp(0., 1.);
-    if a <= 0. {
-        return;
-    }
-    let colour = [fade[0], fade[1], fade[2]].map(|c| c.clamp(0., 1.) * 255.);
-    for px in canvas.pixels.as_chunks_mut::<4>().0 {
-        let pa = px[3] as f32 / 255.;
-        // The fade sits between the scene and the HUD: out = hud over fade.
-        let out_a = pa + a * (1. - pa);
-        for i in 0..3 {
-            let c = (px[i] as f32 * pa + colour[i] * a * (1. - pa)) / out_a.max(1e-6);
-            px[i] = c.round().clamp(0., 255.) as u8;
-        }
-        px[3] = (out_a * 255.).round() as u8;
-    }
 }
 
 /// `none`, or `N writes [actor op=value at tick T, …]; nameplates hidden
@@ -2874,25 +2833,6 @@ mod tests {
         assert!(!quiet.world(PLAYER_ACTOR));
     }
 
-    #[test]
-    fn fades_fill_transparent_pixels_and_keep_the_hud_over_them() {
-        let mut c = ui::hud::Canvas {
-            width: 2,
-            height: 1,
-            pixels: vec![0, 0, 0, 0, 255, 255, 255, 255],
-        };
-        fade_canvas(&mut c, [0., 0., 0., 1.]);
-        assert_eq!(c.pixels, [0, 0, 0, 255, 255, 255, 255, 255]);
-        let mut c = ui::hud::Canvas {
-            width: 1,
-            height: 1,
-            pixels: vec![10, 20, 30, 0],
-        };
-        fade_canvas(&mut c, [0., 0., 0., 0.]);
-        assert_eq!(c.pixels, [10, 20, 30, 0]);
-        fade_canvas(&mut c, [1., 1., 1., 0.5]);
-        assert_eq!(c.pixels, [255, 255, 255, 128]);
-    }
     fn result_player() -> Player {
         use formats::event::{script, text, PLAYER_ACTOR};
         let data = engine::event::ZoneData {

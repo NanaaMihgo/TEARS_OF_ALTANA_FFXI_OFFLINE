@@ -254,7 +254,7 @@ fn bard_hostile_actual_host_requiem_paid_pending_and_relative_pulse_cold_continu
         host.state()
             .bard_runtime
             .song_recast(Source::Player, requiem()),
-        quote.recast - quote.casting - 360
+        quote.recast - 360
     );
     training_and_draw(&host, 1, draws + 1);
     assert!(!host.state().bard_tempo.adopted());

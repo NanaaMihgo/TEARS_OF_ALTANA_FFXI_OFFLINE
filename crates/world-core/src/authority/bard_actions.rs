@@ -1049,9 +1049,7 @@ pub(super) fn tick(s: &mut State, native_wake: bool) -> Result<bool, String> {
             )?;
         }
         s.bard_runtime.take_ready(Source::Player)?;
-        // The worn gear's shorter song recast, from the song's end.
-        let less = s.gear_ticks(crate::gear_mods::Mod::SongRecast, 600);
-        s.bard_runtime.shorten_recast(q.song, less);
+        super::spell_recast_actions::song(s, q.song);
     }
     reconcile_resources(s)?;
     Ok(primary_fatal)
@@ -1585,7 +1583,6 @@ pub(super) mod tests {
             "Bard songs already own a captured BRU recast"
         );
         let paid = pending.quote.recast;
-        let windup = pending.remaining;
         step(&mut h, 11);
         h.restore(h.checkpoint()).unwrap();
         assert_eq!(
@@ -1596,7 +1593,7 @@ pub(super) mod tests {
         assert_eq!(h.state.bard_modifiers(Recipient::Player).haste, 0);
         assert_eq!(
             h.state.bard_runtime.song_recast(Source::Player, song(378)),
-            paid - windup
+            paid
         );
         assert_eq!(h.state.bard_knowledge.raw(Skill::Singing), 2);
         h.preflight_restore(h.checkpoint()).unwrap();

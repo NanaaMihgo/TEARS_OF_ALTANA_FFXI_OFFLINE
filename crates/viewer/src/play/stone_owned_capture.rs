@@ -88,6 +88,7 @@ fn authored_stone_result_policy_paid_host_gpu_capture() {
     assert!(effects.iter().all(Effects::has_owned_action_cache));
     let source_pose = ActorPose {
         semantics: None,
+        body_points: None,
         authored_stone_ordinary: false,
         reaction_state: None,
         reaction_control_holds: None,

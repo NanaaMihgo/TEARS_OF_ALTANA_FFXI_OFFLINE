@@ -69,7 +69,16 @@ impl Painter<'_> {
         let Some(e) = self.art.items.and_then(|a| a.get(id)).cloned() else {
             return false;
         };
-        let values = stated_values(&e.description);
+        let gear = matches!(
+            e.kind,
+            crate::items::ItemKind::Armor | crate::items::ItemKind::Weapon
+        );
+        // Another item's numbers are part of its sentence.
+        let values = if gear {
+            stated_values(&e.description)
+        } else {
+            Vec::new()
+        };
         let before = current
             .filter(|c| *c != id)
             .and_then(|c| self.art.items.and_then(|a| a.get(c)))
@@ -78,20 +87,20 @@ impl Painter<'_> {
             .description
             .split('\n')
             .map(str::trim)
-            .filter(|l| !l.is_empty() && stated_values(l).is_empty())
+            .filter(|l| !l.is_empty() && (!gear || stated_values(l).is_empty()))
             .map(str::to_string)
             .collect();
         let wrapped: Vec<String> = text_lines
             .iter()
             .flat_map(|l| self.wrap(l, 12., w - 28.))
-            .take(4)
+            .take(if gear { 4 } else { 9 })
             .collect();
         let cells = values.len().max(before.as_ref().map_or(0, |b| b.len()));
         let grid_rows = cells.div_ceil(2);
         let h = 98.
             + grid_rows as f32 * 40.
             + wrapped.len() as f32 * 16.
-            + if cells == 0 { 18. } else { 0. };
+            + if cells == 0 && gear { 18. } else { 0. };
         let r = self.r(x, y, w, h);
         let s = self.s;
         panel(self.canvas(), r, s);
@@ -110,18 +119,15 @@ impl Painter<'_> {
         let name = self.fit(&e.name, 16., false, w - 76.);
         self.text(&name, x + 62., y + 30., 16., TEXT_GEAR, false);
         let mut tx = x + 62.;
-        for (on, tag) in [(e.rare, "Rare"), (e.ex, "Ex")] {
+        for (on, tag, (top, bottom)) in [
+            (e.rare, "Rare", super::panels::RARE_BADGE),
+            (e.ex, "Ex", super::panels::EX_BADGE),
+        ] {
             if on {
                 let tw = self.width(tag, 10., true) + 10.;
                 let tr = self.r(tx, y + 37., tw, 15.);
-                fill_round(
-                    self.canvas(),
-                    tr,
-                    3. * s,
-                    [92, 70, 34, 230],
-                    [60, 44, 20, 230],
-                );
-                self.text(tag, tx + 5., y + 48., 10., TEXT_GOLD, true);
+                fill_round(self.canvas(), tr, 5. * s, top, bottom);
+                self.text(tag, tx + 5., y + 48., 10., [255, 255, 236], false);
                 tx += tw + 4.;
             }
         }
@@ -163,19 +169,21 @@ impl Painter<'_> {
             let v = get(&values, n);
             self.text_right(&stat_text(n, v), cx + cw - 8., cy + 29., 17., TEXT, false);
             if let Some(b) = &before {
-                let d = v - get(b, n);
-                if d != 0 {
-                    let (t, rgb) = if d > 0 {
-                        (format!("\u{25b2}{d}"), [140, 226, 132])
-                    } else {
-                        (format!("\u{25bc}{}", -d), [236, 120, 110])
+                let was = get(b, n);
+                if v != was {
+                    let mark = if v > was { '\u{25b2}' } else { '\u{25bc}' };
+                    let t = format!("{mark}{}", (v - was).abs());
+                    let rgb = match super::panels::improves(n, was, v) {
+                        Some(true) => super::panels::BETTER,
+                        Some(false) => super::panels::WORSE,
+                        None => TEXT_DIM,
                     };
                     self.text(&t, cx + 8., cy + 29., 11., rgb, false);
                 }
             }
         }
         let mut ty = y + 102. + grid_rows as f32 * 40. + 12.;
-        if cells == 0 {
+        if cells == 0 && gear {
             self.text("No stated values.", x + 12., ty + 4., 12., TEXT_DIM, true);
             ty += 18.;
         }

@@ -396,6 +396,7 @@ impl Presenter {
             .ok()?;
         Some(crate::effects::ActorPose {
             semantics: None,
+            body_points: None,
             authored_stone_ordinary: false,
             reaction_state: None,
             reaction_control_holds: None,

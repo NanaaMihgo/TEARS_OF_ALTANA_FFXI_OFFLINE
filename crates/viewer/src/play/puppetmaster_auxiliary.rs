@@ -146,7 +146,7 @@ impl PlayState {
             details.push(format!(
                 "MP quote{} | Your MP{} / {} | Actual room{}",
                 quote,
-                self.magic.mana,
+                self.mana(),
                 self.resource_caps().mp,
                 self.puppetmaster_auxiliary_mp_room()
             ));

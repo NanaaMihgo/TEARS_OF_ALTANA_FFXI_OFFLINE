@@ -80,11 +80,13 @@ impl PlayState {
         let kinds = menu.offer.iter().filter(|(i, _)| *i != 0).count();
         let mut rows = vec![
             ServiceChoice {
+                item: None,
                 id: OFFER_ROW as u8,
                 label: format!("Offer ({kinds} of {TRADE_KINDS} kinds chosen)"),
                 blocker: (kinds == 0).then(|| "Choose what to offer first".to_string()),
             },
             ServiceChoice {
+                item: None,
                 id: CLEAR_ROW as u8,
                 label: "Clear the offer".into(),
                 blocker: None,
@@ -101,6 +103,7 @@ impl PlayState {
                         .find(|(o, _)| *o == id)
                         .map_or(0, |(_, c)| *c);
                     ServiceChoice {
+                        item: None,
                         id: (FIRST_ITEM + i) as u8,
                         label: if offered > 0 {
                             format!("{name} x{held}  [offering {offered}]")

@@ -15,7 +15,8 @@
 //!
 //! Gate F1: `trace` as a fifth argument also prints the event camera (eye,
 //! target) once a second and every actor pose a script sets, so authored
-//! placements can be derived from where the camera looks.
+//! placements can be derived from where the camera looks, and the screen
+//! fade (a factor per colour) whenever it has come to rest on another colour.
 //!
 //! Gate N1: keyword arguments after the positional ones: `params=a,b,…`
 //! (the eight event parameters, zone work 0x1002..; default: the opening's
@@ -174,6 +175,7 @@ fn main() -> Result<(), String> {
     let mut visible = std::collections::BTreeSet::new();
     let trace = a.get(4).is_some_and(|s| s == "trace");
     let mut poses = std::collections::BTreeMap::new();
+    let (mut fade_before, mut fade_told) = ([1f32; 3], [1f32; 3]);
     let mut player = Player::start(z.data.clone(), event, setup)?;
     // A battlefield scene's cast, where the viewer puts it.
     for (actor, position, heading) in world_core::arenas::cast(zone as u16, event) {
@@ -348,6 +350,12 @@ fn main() -> Result<(), String> {
                 );
             }
         }
+        let fade = player.fade();
+        if trace && fade == fade_before && fade != fade_told {
+            println!("[{t:7.2}s] fade {fade:.2?}");
+            fade_told = fade;
+        }
+        fade_before = fade;
         for a in player.actors().collect::<Vec<_>>() {
             if trace {
                 let pose = (

@@ -9,7 +9,7 @@ use crate::{
 };
 
 /// A nation career with `main` at `level` and `support` at its own level.
-fn career(main: Job, level: u8, support: Option<(Job, u8)>) -> Career {
+pub(super) fn career(main: Job, level: u8, support: Option<(Job, u8)>) -> Career {
     let context = crate::jobs::ChangeContext {
         at_job_change_location: true,
         alive: true,
@@ -130,6 +130,60 @@ fn a_black_mage_with_a_red_mage_support_has_both_jobs_traits_and_elemental_seal(
         .state
         .support_ability_blocker(Ability::Composure)
         .is_some());
+}
+
+/// Tester: "with fast cast job trait rank 2, my gravity recast should be
+/// 55.5": a Red Mage of 50 casts Gravity in 15 % less time, and its 60 s
+/// recast starts at 55.5 s as the spell completes. What the list shows is
+/// what it takes. The whole MP must be there to begin.
+#[test]
+fn fast_cast_two_shortens_gravitys_cast_and_recast() {
+    use crate::spellbook::{Scroll, Spell};
+    let mut h = re796_tests::expansion_at(Job::RedMage, 50, None).with_automatic_packs(true);
+    h.state.party_abilities_available = true;
+    h.advance(1. / 60.).unwrap();
+    assert_eq!(h.state.gear(Mod::FastCast), 15);
+    re801_tests::learn(&mut h, Scroll::Gravity);
+    re796_tests::engage(&mut h);
+    let d = h.state.real_magic.definition(Spell::Gravity);
+    assert_eq!(d.recast_ticks, 60 * 60);
+    let (cast, recast) = h.state.spell_times(Spell::Gravity);
+    assert_eq!(recast, 3330, "55.5 s");
+    assert_eq!(cast, crate::real_magic::shortened(d.casting_ticks, 85));
+    h.state.magic.mana = d.mp - 1;
+    assert_eq!(
+        h.state.real_spell_blocker(Spell::Gravity),
+        Some("Not enough MP")
+    );
+    assert!(!send(&mut h, Command::CastReal(Spell::Gravity)));
+    h.state.magic.mana = d.mp;
+    let blocker = h.state.real_spell_blocker(Spell::Gravity);
+    assert!(
+        send(&mut h, Command::CastReal(Spell::Gravity)),
+        "{blocker:?}"
+    );
+    let mut ticks = 0;
+    while h.state.real_magic.cast().is_some() {
+        // A cast under way shows the recast it will have.
+        assert_eq!(h.state.effective_spell_recast(Spell::Gravity), recast);
+        h.advance(1. / 60.).unwrap();
+        ticks += 1;
+        assert!(ticks <= cast);
+    }
+    assert_eq!(ticks, cast);
+    assert_eq!(h.state.effective_spell_recast(Spell::Gravity), recast);
+    for left in (recast - 120..recast).rev() {
+        h.advance(1. / 60.).unwrap();
+        assert_eq!(h.state.effective_spell_recast(Spell::Gravity), left);
+    }
+    // A save keeps it.
+    let saved = h.checkpoint();
+    let mut resumed = h.clone();
+    resumed.restore(saved).unwrap();
+    assert_eq!(
+        resumed.state.effective_spell_recast(Spell::Gravity),
+        recast - 120
+    );
 }
 
 /// A new level or job shows its traits the next frame, and a fight only

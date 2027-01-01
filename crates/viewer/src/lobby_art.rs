@@ -240,7 +240,10 @@ pub fn item_art(items: &asset_cache::ui_items::Items) -> Result<ui::items::ItemA
                         },
                         name: e.name.clone(),
                         description: e.description.clone(),
-                        rare: e.flags & formats::item_record::RARE != 0,
+                        // Chest and coffer keys stack here, so they are not shown
+                        // as Rare.
+                        rare: e.flags & formats::item_record::RARE != 0
+                            && !world_core::inventory::treasure_key(e.item),
                         ex: e.flags & formats::item_record::EX != 0,
                         stack: e.stack,
                         level: e.level,

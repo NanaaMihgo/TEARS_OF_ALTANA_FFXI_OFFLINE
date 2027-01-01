@@ -8,6 +8,8 @@ use crate::{
     spellbook::{Cooldowns, Spell},
 };
 pub const RECORD_SIZE: usize = 32;
+/// The recorded payment of a cast whose MP was given back at once.
+const WAIVED: u16 = u16::MAX;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[repr(u8)]
 pub enum Event {
@@ -1876,17 +1878,6 @@ impl State {
         self.set_recast(spell, 0);
         self.validate()
     }
-    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
-    pub(crate) fn hasten(&mut self, extra: u32) {
-        let casting = self.elapsed.and(self.spell);
-        for (i, n) in self.cooldowns.remaining.iter_mut().enumerate() {
-            if casting.is_none_or(|s| s.expansion() || s.additional() || s.index() != i) {
-                crate::ability_wait::cut(n, extra);
-            }
-        }
-        self.additional.hasten(extra, casting);
-        self.expansion.hasten(extra, casting);
-    }
     pub(crate) fn advance_recasts(&mut self) {
         self.cooldowns.advance_tick();
         self.additional.tick();
@@ -1918,15 +1909,34 @@ impl State {
         }
         Ok(None)
     }
-    /// Owe the cast in progress its MP back. One continued from a save has no
+    /// What the cast in progress cost. One continued from a save has no
     /// recorded payment: its spell's own cost.
-    pub(crate) fn return_payment(&mut self) {
-        let paid = match self.paid.take() {
+    fn price(&self, spell: Option<Spell>) -> u16 {
+        match self.paid.get() {
+            WAIVED => 0,
             0 if self.free => 0,
-            0 => self.spell.map_or(0, |s| self.definition(s).mp),
+            0 => spell.map_or(0, |s| self.definition(s).mp),
             paid => paid,
-        };
-        self.owed.add(paid);
+        }
+    }
+    /// The MP set aside for the cast in progress (`crate::mp_refund`).
+    pub(crate) fn set_aside(&self) -> u16 {
+        if self.elapsed.is_some() {
+            self.price(self.spell)
+        } else {
+            0
+        }
+    }
+    /// The MP of the cast in progress was given back at once (Manawell): an
+    /// interruption owes nothing more.
+    pub(crate) fn waive_payment(&mut self) {
+        self.paid.set(WAIVED);
+    }
+    /// Owe the cast in progress its MP back.
+    pub(crate) fn return_payment(&mut self) {
+        let price = self.price(self.spell);
+        self.paid.take();
+        self.owed.add(price);
     }
     pub(crate) fn take_owed(&mut self) -> u16 {
         self.owed.take()
@@ -1948,14 +1958,9 @@ impl State {
     pub(crate) fn return_recast(&mut self, spell: Spell) {
         self.set_recast(spell, 0);
     }
-    /// A finished cast's recast starts again.
-    pub(crate) fn restart_recast(&mut self, spell: Spell) {
-        self.set_recast(spell, self.definition(spell).recast_ticks);
-    }
-    /// Keep `percent` of a finished cast's recast.
-    pub(crate) fn cut_recast(&mut self, spell: Spell, percent: u16) {
-        let left = u32::from(self.remaining(spell)) * u32::from(percent) / 100;
-        self.set_recast(spell, left as u16);
+    /// A finished cast's recast starts.
+    pub(crate) fn start_recast(&mut self, spell: Spell, left: u16) {
+        self.set_recast(spell, left.min(self.definition(spell).recast_ticks));
     }
     /// Records resolution only; host separately applies validated effect amounts.
     pub fn resolve(&mut self, hit: bool) -> Result<bool, String> {

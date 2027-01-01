@@ -99,6 +99,7 @@ impl PlayState {
                 .map(|member| {
                     let actor = self.party_battle.actor(member);
                     ServiceChoice {
+                        item: None,
                         id: member as u8,
                         label: format!(
                             "{} {}HP | {}",

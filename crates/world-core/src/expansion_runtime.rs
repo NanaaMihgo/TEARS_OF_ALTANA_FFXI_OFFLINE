@@ -636,14 +636,6 @@ impl Runtime {
             *at = at.saturating_sub(less.into()).max(now + 1);
         }
     }
-    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
-    pub(crate) fn hasten_spells(&mut self, extra: u32, now: u64) {
-        for at in &mut self.spell_ready {
-            if *at > now + 1 {
-                *at = at.saturating_sub(u64::from(extra)).max(now + 1);
-            }
-        }
-    }
     pub fn spend_ability(&mut self, a: Ability, now: u64) {
         self.ability_ready[a.slot()] = now + u64::from(a.row().recast) * SECOND;
     }
@@ -652,12 +644,12 @@ impl Runtime {
             .get(usize::from(index))
             .map_or(0, |t| t.saturating_sub(now))
     }
-    pub fn spend_spell(&mut self, index: u8, now: u64) {
-        let spell = geomancy::spell(index).expect("validated spell");
+    /// The completed spell's recast of `ticks` starts.
+    pub fn spend_spell(&mut self, index: u8, now: u64, ticks: u64) {
         if self.spell_ready.len() < geomancy::spells().len() {
             self.spell_ready.resize(geomancy::spells().len(), 0);
         }
-        self.spell_ready[usize::from(index)] = now + spell.recast_ticks();
+        self.spell_ready[usize::from(index)] = now + ticks;
     }
     /// The runes held now, oldest first.
     pub fn runes(&self, now: u64) -> Vec<HeldRune> {

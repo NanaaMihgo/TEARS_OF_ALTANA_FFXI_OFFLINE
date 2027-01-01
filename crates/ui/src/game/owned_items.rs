@@ -151,6 +151,42 @@ impl GameHud {
         )
     }
 
+    /// The Rare and Ex badges of `item` in a list row, ending at `right` on
+    /// the text line `y`; how wide they are. ENGINE: a row is narrow, so Rare
+    /// is the letter R in the original icon's colour.
+    pub(super) fn rare_ex(
+        &mut self,
+        art: &FieldArt,
+        t: crate::layout::Transform,
+        item: Option<u32>,
+        (right, y): (i32, i32),
+    ) -> i32 {
+        use crate::modern::{draw, panels};
+        let Some((rare, ex)) = item.and_then(|id| {
+            let art = self.item_art.as_ref()?;
+            art.get(id).map(|e| (e.rare, e.ex))
+        }) else {
+            return 0;
+        };
+        let mut left = right;
+        for (on, tag, (top, bottom)) in [
+            (ex, "Ex", panels::EX_BADGE),
+            (rare, "R", panels::RARE_BADGE),
+        ] {
+            if !on {
+                continue;
+            }
+            let w = art.text_width(tag) + 6;
+            left -= w;
+            let (px, py) = t.point(left as f32, y as f32);
+            let r = draw::R::new(px, py, w as f32 * t.sx, 13. * t.sy);
+            draw::fill_round(&mut self.canvas, r, 4. * t.sy, top, bottom);
+            art.paint_text(&mut self.canvas, t, tag, (left + 3, y), WHITE, w);
+            left -= 2;
+        }
+        right - left
+    }
+
     pub(super) fn item_name(&self, item: Option<u32>, label: &str) -> String {
         match (item, &self.item_art) {
             (Some(id), Some(art)) => art.name(id, label).to_string(),
@@ -226,7 +262,8 @@ impl GameHud {
             }
             let count = (row.count > 1).then(|| row.count.to_string());
             let count_w = count.as_ref().map_or(0, |c| art.text_width(c) + 4);
-            let name = art.fit_ellipsis(&name, ROW_COUNT_RIGHT - ROW_NAME_X - count_w);
+            let tags = self.rare_ex(art, t, row.item, (rx + ROW_COUNT_RIGHT - count_w, ry + 1));
+            let name = art.fit_ellipsis(&name, ROW_COUNT_RIGHT - ROW_NAME_X - count_w - tags);
             self.owned_text(art, t, &name, (rx + ROW_NAME_X, ry + 1), tint, 160);
             if let Some(c) = count {
                 let w = art.text_width(&c);

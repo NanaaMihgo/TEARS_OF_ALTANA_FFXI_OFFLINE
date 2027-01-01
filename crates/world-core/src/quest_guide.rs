@@ -272,6 +272,10 @@ fn nation(state: &State) -> Option<Hint> {
             Trigger::Arrive(zone) | Trigger::Geyser(zone) => {
                 (vec![zone], Who::Holding(String::new()))
             }
+            Trigger::Scene(talks) => (
+                talks.iter().map(|t| t.npc.zone).collect(),
+                Who::Holding(String::new()),
+            ),
             Trigger::Defeat { zone, name } => (vec![zone], Who::Holding(name.into())),
             Trigger::Collect { zones, name, .. } => (
                 zones.to_vec(),

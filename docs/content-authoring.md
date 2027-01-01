@@ -83,6 +83,11 @@ Add quests at the end or anywhere: a save keeps a quest by its log and id, not
 by its place. Do not change the order or the number of steps of a quest that
 has been released: a save keeps how many steps are done.
 
+`content/lsb/quest-key-items.tsv` names the key items a quest lends and takes
+back: log, quest, step (from 0, or `end`), `gain` or `lose`, key item. What a
+character holds of them follows from the steps done, so nothing more is saved
+and a changed row also applies to quests under way.
+
 ## Data copied from LandSandBoat
 
 Tables from LandSandBoat (https://github.com/LandSandBoat/server) are

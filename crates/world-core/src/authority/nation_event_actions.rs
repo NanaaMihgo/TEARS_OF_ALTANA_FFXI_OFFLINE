@@ -368,15 +368,57 @@ pub(super) fn arrive(state: &mut State) -> bool {
     ) else {
         return false;
     };
-    ne::arrival(
+    let Some(step) = ne::arrival(
         line.nation,
         line.rank,
         progress.active(),
         progress.stage(),
         zone,
-    )
-    .is_some()
-        && perform(state, line.nation)
+    ) else {
+        return false;
+    };
+    let scene = line
+        .step(step)
+        .and_then(|s| Some((s.trigger.events().first()?, s.params)));
+    if !perform(state, line.nation) {
+        return false;
+    }
+    if let Some((scene, params)) = scene {
+        play(state, scene, params);
+    }
+    true
+}
+
+/// The arrival scene `scene` of the loaded area, for presentation.
+fn play(state: &mut State, scene: &ne::Talk, params: [i32; 8]) {
+    let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
+    let params = scene.params.unwrap_or(params);
+    state.maw_event = Some((
+        scene.npc.zone,
+        scene.event,
+        serial,
+        (params != [0; 8]).then_some(params),
+    ));
+}
+
+impl Authority {
+    /// The character entered this area from area `from` (the host's travel):
+    /// a mission's scene that only reminds.
+    pub fn mission_arrival(&mut self, from: Option<u16>) -> bool {
+        let state = self.state.as_mut();
+        let (Some((line, p)), Some(from), Some(zone)) = (
+            state.other_nations.line(),
+            from,
+            state.area.as_ref().map(|a| a.binding().area_ordinal),
+        ) else {
+            return false;
+        };
+        let scene = ne::arrival_reminder(line.nation, line.rank, p.active(), p.stage(), from, zone);
+        if let Some(scene) = &scene {
+            play(state, scene, [0; 8]);
+        }
+        scene.is_some()
+    }
 }
 
 /// A geyser under the player's feet throws them up its ledge

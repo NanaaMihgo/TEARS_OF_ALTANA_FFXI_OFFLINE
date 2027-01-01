@@ -62,6 +62,8 @@ struct Run {
     target: u32,
     start: f32,
     last_command: u16,
+    /// The age this run was last advanced to; `None` before its first frame.
+    advanced: Option<u32>,
     tracks: Vec<Track>,
     /// The source's and target's own semantic points when they differ from
     /// the entry's (an action visual's endpoints); `None` uses the entry's.
@@ -168,11 +170,21 @@ fn track_transfers(evaluation: &vm::Evaluation, track: &vm::Track) -> Vec<px::Ac
     out.sort_by_key(|t| t.at);
     out
 }
+/// How long (ticks) after its last command a run may still get its first
+/// frame: a slow frame, not a scene that was hidden for a while (ENGINE).
+const LATE: u32 = 60;
 /// A run retires once its commands are done and no particle is alive, or at
-/// the entry's window, whichever comes first.
+/// the entry's window, whichever comes first. A hit's sparks and sounds are
+/// all due at its first tick, and a frame seldom falls on that tick: until
+/// the run has been advanced past its last command nothing of it was shown
+/// or heard, so it stays (unless it comes more than [`LATE`] too late).
 fn retired(run: &Run, entry: &asset_cache::action_effects::Entry, age: u32) -> bool {
+    let last = u32::from(run.last_command);
+    if run.advanced.is_none_or(|advanced| advanced < last) {
+        return age > last.max(u32::from(entry.window)) + LATE;
+    }
     age > u32::from(entry.window)
-        || (age > u32::from(run.last_command)
+        || (age > last
             && run
                 .tracks
                 .iter()
@@ -457,6 +469,7 @@ impl EventActorEffects {
             target,
             start: tick,
             last_command,
+            advanced: None,
             tracks,
             points: [None, None],
             root: [false; 2],
@@ -617,6 +630,7 @@ impl EventActorEffects {
             if retired(run, entry, age) {
                 return true;
             }
+            run.advanced = Some(age);
             for (index, track) in run.tracks.iter_mut().enumerate() {
                 let (s, t) = if track.swapped {
                     (target, source)
@@ -1002,6 +1016,71 @@ mod tests {
         // No audio stream here: due but not played.
         effects.service_audio(Vec3::ZERO, None);
         assert_eq!(effects.voices(), (0, 1));
+    }
+    /// A hit whose sound is due at its first tick still plays it when the
+    /// first frame comes some ticks later (any frame rate below the host's),
+    /// once; a run first seen long after that is dropped unheard.
+    #[test]
+    fn a_hit_first_drawn_late_still_plays_its_sounds() {
+        let key = key(EVENT_BANK_CATEGORY);
+        let set = set(0x60, Some(7));
+        let entry = asset_cache::action_effects::Entry {
+            fire_provenance: None,
+            trails: Vec::new(),
+            actor_resources: None,
+            cast: None,
+            sounds: Vec::new(),
+            key,
+            animation: 1,
+            slot: 1,
+            source: 1,
+            window: 3600,
+            tracks: Vec::new(),
+            program: Some(set.clone()),
+            particles: Default::default(),
+            points: Vec::new(),
+        };
+        let evaluation = vm::Evaluation {
+            sounds: vec![vm::Sound {
+                at: 0,
+                wave: 7,
+                swapped: false,
+                target: 0,
+                anchor: vm::SoundAnchor::SchedulerTarget,
+            }],
+            ..Default::default()
+        };
+        let pose = EventActorPose {
+            entity: 1,
+            world: Mat4::IDENTITY,
+            bones: Vec::new(),
+            size: 1.,
+        };
+        // Ticks between the hit and its first frame, and the sounds heard.
+        let window = 3600 + LATE;
+        for (late, heard) in [(0, 1), (1, 1), (2, 1), (5, 1), (window + 1, 0)] {
+            let mut effects = EventActorEffects::new(Cache {
+                entries: vec![entry.clone()],
+            })
+            .unwrap();
+            assert_eq!(
+                effects.start(key, &set, &evaluation, 1, 1, 100., 7),
+                Ok(true)
+            );
+            for frame in 0..4 {
+                let tick = 100 + late + frame * 2;
+                effects
+                    .service(tick as f32, std::slice::from_ref(&pose), None)
+                    .unwrap();
+            }
+            assert_eq!(effects.pending_starts.len(), heard, "{late} ticks late");
+            // No audio stream: the sound ends at once and the run with it.
+            effects.service_audio(Vec3::ZERO, None);
+            effects
+                .service((200 + late) as f32, std::slice::from_ref(&pose), None)
+                .unwrap();
+            assert_eq!(effects.active(), 0);
+        }
     }
     /// An owned player bank (file 5117, Hume): `main` evaluated as the event
     /// host does, its particles simulated on the event clock.

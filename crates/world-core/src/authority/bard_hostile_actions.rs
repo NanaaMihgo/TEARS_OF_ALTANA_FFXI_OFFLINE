@@ -290,11 +290,7 @@ fn release_horde(s: &mut State, p: crate::bard_runtime::Pending) -> Result<bool,
         let Some(pos) = control_position(s, id) else {
             continue;
         };
-        if pos.distance_squared(center) > radius * radius
-            || s.collision
-                .segment_hit(center + Vec3::Y, pos + Vec3::Y)
-                .is_some()
-        {
+        if !super::area_targets::within(center, pos, radius) {
             continue;
         }
         match s.round_for_actor(id) {

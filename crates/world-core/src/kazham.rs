@@ -343,13 +343,7 @@ impl Book {
     /// Only the authority's already-attributed, one-time victory edge calls
     /// this. No past kills are scanned on adoption or Continue. Three bounded
     /// overflow claims are independent of the legacy ten-entry material pool.
-    pub(crate) fn award(
-        &mut self,
-        actor: u32,
-        roll: u8,
-        bag: &mut Bag,
-        storage: Storage,
-    ) -> Option<Delivery> {
+    pub(crate) fn award(&mut self, actor: u32, roll: u8, bag: &mut Bag) -> Option<Delivery> {
         if !self.enabled || self.has_pass() || roll >= 25 {
             return None;
         }
@@ -360,11 +354,11 @@ impl Book {
             _ => return None,
         };
         let key = KEYS[i];
-        if bag.count(key) > 0 || storage.count(key) > 0 || self.pending(key) {
-            return None;
-        }
+        // Keys stack (`Item::treasure_key`): one held does not stop another.
         if bag.add(key, 1) {
             Some(Delivery::Inventory(key))
+        } else if self.pending(key) {
+            None
         } else {
             self.pending |= 1 << i;
             Some(Delivery::Pending(key))
@@ -458,13 +452,6 @@ impl Book {
     ) -> Result<(), String> {
         self.record_valid()?;
         for key in KEYS {
-            if u32::from(bag.count(key))
-                + u32::from(storage.count(key))
-                + u32::from(self.pending(key))
-                > 1
-            {
-                return Err("Duplicate Kazham passage key; preserve save".into());
-            }
             if !self.enabled && (bag.count(key) > 0 || storage.count(key) > 0) {
                 return Err(
                     "Kazham keys require their explicit content record; preserve save".into(),
@@ -632,7 +619,7 @@ mod tests {
         assert!(!p.purchase(&mut poor));
     }
     #[test]
-    fn kazham_key_claims_have_bounded_lossless_overflow_and_no_duplicates() {
+    fn kazham_key_claims_have_bounded_lossless_overflow_and_keys_stack() {
         let (mut b, c, w) = fixture();
         let mut bag = Bag::default();
         for item in [
@@ -651,14 +638,11 @@ mod tests {
         }
         assert!(!bag.add(KEYS[0], 1));
         let storage = Storage::default();
-        assert_eq!(b.award(0x0108d071, 25, &mut bag, storage), None);
-        assert_eq!(b.award(0x0108d072, 0, &mut bag, storage), None);
+        assert_eq!(b.award(0x0108d071, 25, &mut bag), None);
+        assert_eq!(b.award(0x0108d072, 0, &mut bag), None);
         for (actor, key) in [0x0108d071, 0x0108f134, 0x01091191].into_iter().zip(KEYS) {
-            assert_eq!(
-                b.award(actor, 24, &mut bag, storage),
-                Some(Delivery::Pending(key))
-            );
-            assert_eq!(b.award(actor, 0, &mut bag, storage), None);
+            assert_eq!(b.award(actor, 24, &mut bag), Some(Delivery::Pending(key)));
+            assert_eq!(b.award(actor, 0, &mut bag), None);
         }
         assert_eq!(b.pending_count(), 3);
         assert_eq!(b.collect(&mut bag), 0);
@@ -669,19 +653,19 @@ mod tests {
         assert_eq!(restored.collect(&mut bag), 3);
         assert_eq!(restored.pending_count(), 0);
         assert_eq!(restored.collect(&mut bag), 0);
-        assert_eq!(restored.award(0x0108d071, 0, &mut bag, storage), None);
-        assert!(!bag.add(KEYS[0], 1));
-        restored
-            .validate(c, bag, storage, w, crate::clock::WorldClock::default())
-            .unwrap();
-        // A separately stored copy also blocks a fresh kill reward.
+        // Another drop joins the one held, and one in storage stops nothing:
+        // a save with several keys opens.
+        let another = Some(Delivery::Inventory(KEYS[0]));
+        assert_eq!(restored.award(0x0108d071, 0, &mut bag), another);
+        assert_eq!(bag.count(KEYS[0]), 2);
         let mut stored = Storage::default();
-        assert!(stored.transfer(&mut bag, KEYS[0], 1, 1, true));
-        assert_eq!(restored.award(0x0108d071, 0, &mut bag, stored), None);
-        assert!(bag.add(KEYS[0], 1)); // direct fixture corruption, not a valid host transaction
-        assert!(restored
-            .validate(c, bag, stored, w, crate::clock::WorldClock::default())
-            .is_err());
+        assert!(stored.transfer(&mut bag, KEYS[0], 1, 2, true));
+        assert_eq!(restored.award(0x0108d071, 0, &mut bag), another);
+        for storage in [storage, stored] {
+            restored
+                .validate(c, bag, storage, w, crate::clock::WorldClock::default())
+                .unwrap();
+        }
     }
     #[test]
     fn kazham_reference_departures_wait_and_flight_survive_restart_and_charge_once() {

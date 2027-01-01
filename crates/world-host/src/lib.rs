@@ -2513,6 +2513,7 @@ impl Host {
         let snapshot =
             windurst_experiment::prepare_character(&mut self.authority, &mut character, snapshot)?;
         let camera = self.apply_snapshot_for_profile(snapshot, Some(profile))?;
+        self.authority.dismiss_alter_egos();
         // Existing profile entry is infallible after the preconditions above.
         entry.enter(String::new())?;
         let capsule = character.presentation_checkpoint();
@@ -2723,6 +2724,8 @@ impl Host {
         // re800: WotG mission 3's arrival event (Southern San d'Oria [S]
         // from East Ronfaure [S]).
         destination.wings_arrival(left);
+        // A nation mission's reminder on the way out (Bastok 3-1).
+        destination.mission_arrival(left);
         // re806: the Crystal War quests' arrival (must-zone marks, Jugner
         // Forest [S] and North Gustaberg [S] arrival events).
         destination.crystal_war_arrival(left);

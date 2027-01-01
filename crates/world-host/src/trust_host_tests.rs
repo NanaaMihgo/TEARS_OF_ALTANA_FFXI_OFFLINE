@@ -218,18 +218,14 @@ fn trust_san_doria_permit_calls_companions_saves_and_leaves_with_the_area() {
     assert_eq!(s.trust.first[0], 2, "cast in Ronfaure");
     // The same alter ego once; the recast holds after a release.
     assert!(!send(&mut host, Command::Trust(TrustIntent::Call(899))));
-    // Save/Continue: save166 in journal148, Excenmille still out.
+    // Save and load: save166 in journal148, Excenmille still out.
     host.save(&store(100), camera()).unwrap();
     let path = host.character_save_path().unwrap().to_owned();
     assert_eq!(fs::read(&path).unwrap()[8..12], 148u32.to_le_bytes());
     let record = host.state().trust;
     let before = host.state().party_battle.actor(Member::SanDoriaGuardian);
     assert!(before.mp > 0, "a Paladin alter ego has MP");
-    drop(host);
-    drop(entry);
-    let mut entry = CharacterEntry::load(&root);
-    let mut host = Host::new(field(100), entry.gate(), store(100));
-    host.continue_character(&mut entry).unwrap();
+    host.load(&store(100)).unwrap();
     assert_eq!(host.state().trust, record);
     assert_eq!(
         host.state().party_battle.seat_job(Member::SanDoriaGuardian),
@@ -240,6 +236,26 @@ fn trust_san_doria_permit_calls_companions_saves_and_leaves_with_the_area() {
     assert_eq!((after.hp, after.mp), (before.hp, before.mp));
     host.advance(1. / 60.).unwrap();
     assert_eq!(host.state().trust.called(), 1, "same area: still out");
+    // Who leaves the game and comes back (a tester's wish) comes back alone,
+    // and can call and save again.
+    let alone = |s: &world_core::authority::State| {
+        assert_eq!(s.trust.called(), 0);
+        assert!(!s.career.party().is_active(Member::SanDoriaGuardian));
+        assert!(!s.party_battle.used());
+        assert!(s.trust.learned(899));
+    };
+    drop(host);
+    drop(entry);
+    let mut entry = CharacterEntry::load(&root);
+    let mut host = Host::new(field(100), entry.gate(), store(100));
+    host.continue_character(&mut entry).unwrap();
+    alone(host.state());
+    host.advance(1. / 60.).unwrap();
+    host.save(&store(100), camera()).unwrap();
+    let mut cp = host.checkpoint();
+    cp.data_mut().trust = cp.trust.with_recasts([]);
+    host.restore(cp).unwrap();
+    assert!(call(&mut host, TrustIntent::Call(899)));
     // Another area: every alter ego leaves.
     host.travel(town(231, "Excenmille"), store(231), camera())
         .unwrap();

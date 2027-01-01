@@ -454,8 +454,8 @@ fn the_worn_modifiers_reach_their_rules() {
     assert!(gain(&[r.item as u32]) > gain(&[]));
 }
 
-/// Worn haste and Fast Cast run a spell's recast down faster, never one of a
-/// spell being cast, and the record stays readable at every tick.
+/// Worn haste and Fast Cast shorten a spell's recast as it completes and run
+/// Reprisal's down faster, and the record stays readable at every tick.
 #[test]
 fn haste_and_fast_cast_shorten_a_recast() {
     assert_eq!(bare(Job::WhiteMage).state.spell_wait(), 100);

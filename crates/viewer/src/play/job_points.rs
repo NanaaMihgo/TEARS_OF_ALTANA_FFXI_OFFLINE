@@ -153,6 +153,7 @@ impl PlayState {
                 .map(|n| {
                     let j = job(n);
                     ServiceChoice {
+                        item: None,
                         id: n as u8,
                         label: format!(
                             "{}  JP {}  CP {}  spent {}",
@@ -174,6 +175,7 @@ impl PlayState {
                         (None, None) => "max".to_string(),
                     };
                     ServiceChoice {
+                        item: None,
                         id: i as u8,
                         label: format!(
                             "{}  {}/{}  ({next})",
@@ -188,6 +190,7 @@ impl PlayState {
                     }
                 })
                 .chain(std::iter::once(ServiceChoice {
+                    item: None,
                     id: GIFTS_ROW as u8,
                     label: format!(
                         "Gifts  {} of {} unlocked",
@@ -203,6 +206,7 @@ impl PlayState {
                     .into_iter()
                     .enumerate()
                     .map(|(n, (i, g))| ServiceChoice {
+                        item: None,
                         id: n.min(255) as u8,
                         label: format!("{:>4} JP  {}", g.spent, gift_name(i, g)),
                         blocker: (g.spent > spent)

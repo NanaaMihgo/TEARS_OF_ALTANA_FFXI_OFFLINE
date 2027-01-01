@@ -61,8 +61,9 @@ pub fn records(bytes: &[u8]) -> FormatResult<Vec<Record>> {
 pub enum Action {
     /// 0x04: run the named camera path for the command's duration.
     Camera([u8; 4]),
-    /// 0x0F: fade the screen to the colour word (0xAABBGGRR, 0x80 = 1.0)
-    /// over the duration.
+    /// 0x0F: run the factor the finished scene picture is multiplied by to
+    /// the colour word (0xAABBGGRR, 0x80 = 1.0, the alpha unused) over the
+    /// duration.
     Fade(u32),
     /// 0x10: the overlay form of `ovl1` (meaning unknown).
     Overlay,

@@ -192,6 +192,72 @@ pub(super) fn settle_started(s: &mut State, opponent: crate::practice::Opponent)
     }
 }
 
+/// Whether `target` is an enemy other than the one being fought that an
+/// action of the player's may be turned on ([`turn_to`]): an ordinary field
+/// monster, whether it fights already or not.
+pub(super) fn second_target_blocker(s: &State, target: u32) -> Option<&'static str> {
+    if let Some(reason) = s.spell_target_blocker() {
+        if s.selected_hostile_pet.is_some() || !applies(s, target) {
+            return Some(reason);
+        }
+    }
+    if s.round_for_actor(target).is_some_and(|r| r.active()) {
+        return None;
+    }
+    if s.mixed.owners.used() || ambient_actions::native_entry(s, target) {
+        ambient_actions::native_admission_blocker(s, target)
+    } else {
+        ambient_actions::admission_blocker(s, target)
+    }
+}
+
+/// Make `opponent` what the player acts on while they fight another: it joins
+/// the fight, and a player engaged on the other stays so. That engagement is
+/// held as a pending one, which [`tick`] takes up again after the action.
+/// Staged: `s` changes only on success.
+pub(super) fn turn_to(s: &mut State, opponent: crate::practice::Opponent) -> bool {
+    if second_target_blocker(s, opponent.npc_id()).is_some() {
+        return false;
+    }
+    let mut next = s.clone();
+    let held = next.auto_attack.filter(|o| *o != opponent);
+    next.engage_pending = held;
+    if let Some(round) = &mut next.practice {
+        // The action takes the swing's place.
+        round.player_swing = None;
+    }
+    if start_encounter_state(&mut next, opponent).is_err()
+        || !next
+            .practice
+            .is_some_and(|r| r.active() && r.opponent == opponent)
+    {
+        return false;
+    }
+    next.auto_attack = held.or(next.auto_attack);
+    next.engage_pending = held;
+    *s = next;
+    true
+}
+
+/// The state to retry an action refused only because its target is not the
+/// enemy being fought: that target taken into the fight ([`turn_to`]). A
+/// melee weapon skill stays with the enemy engaged.
+pub(super) fn turned(before: &Authority, command: Command) -> Option<Authority> {
+    let s = &before.state;
+    let fought = s.practice.filter(|r| r.active())?.opponent;
+    let melee = matches!(
+        command,
+        Command::FastBlade | Command::HeavySwing | Command::WaspSting | Command::Combo
+    ) || matches!(command, Command::UseWeaponSkill(id)
+        if !crate::ranged_weapon_skills::is_ranged(id));
+    if melee || !provoking(command) || !free(s) {
+        return None;
+    }
+    let opponent = s.attack_opponent().filter(|o| *o != fought)?;
+    let mut next = before.clone();
+    turn_to(&mut next.state, opponent).then_some(next)
+}
+
 /// Whether a refused `command` may be retried with the pending target's
 /// fight begun: an action other than movement, targeting, engaging and the
 /// melee swing (melee provokes by reach, [`tick`]).

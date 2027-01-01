@@ -8739,9 +8739,6 @@ impl Item {
                     | Self::JalzahnsRing
                     | Self::GloryCrown
                     | Self::PrelateKey
-                    | Self::GhelsbaChestKey
-                    | Self::PalboroughChestKey
-                    | Self::GiddeusChestKey
             )
     }
 
@@ -9004,7 +9001,16 @@ impl Item {
     }
     /// Whether only one copy may be held: the original's RARE items and the
     /// pieces a quest or mission counts.
+    /// A Treasure Chest or Coffer key. ENGINE-AUTHORED (the project's wish):
+    /// where the original allows one of each, they are not RARE here and
+    /// stack as other items do.
+    pub fn treasure_key(self) -> bool {
+        treasure_key(self as u32)
+    }
     pub(crate) fn single_owned(self) -> bool {
+        if self.treasure_key() {
+            return false;
+        }
         // The Assault, Vigil and similar RARE rewards stand together in
         // [`Item::BESIDE`].
         let kept = |i: Item| Self::BESIDE.iter().position(|b| *b == i);
@@ -11852,6 +11858,10 @@ impl Default for Bag {
         bag
     }
 }
+/// [`Item::treasure_key`] by its number: Ghelsba's to Pso'Xja's.
+pub fn treasure_key(id: u32) -> bool {
+    (1024..=1064).contains(&id)
+}
 /// Whether pieces of `item` share one place of a bag. Equipment does not, as
 /// in the original; what is worn as ammunition (arrows, bolts, bullets,
 /// thrown ammunition, jugs, bait) does.
@@ -11877,8 +11887,8 @@ pub fn places_of(stacks: &[Stack]) -> usize {
 ///
 /// ENGINE-AUTHORED: everything but equipment ([`shares_place`]) stacks to 99,
 /// scrolls and medicines included, where the original stacks to 1, 12 or 99.
-/// What the original allows only one of (RARE) and the pieces a quest counts
-/// stay single, and the mission's Parana Shield stays a pair.
+/// What the original allows only one of (RARE; but see
+/// [`Item::treasure_key`]) and the pieces a quest counts stay single, and the mission's Parana Shield stays a pair.
 pub fn stack_limit(item: Item) -> u16 {
     if item == Item::ParanaShield {
         2
@@ -12628,6 +12638,20 @@ mod tests {
             crate::campaign::Campaign::SanDoria,
         )
         .unwrap()
+    }
+    /// The project's wish: chest and coffer keys are not RARE and stack.
+    #[test]
+    fn treasure_keys_stack() {
+        let keys: Vec<Item> = (1024..=1064).filter_map(|i| Item::decode(i).ok()).collect();
+        assert!(keys.contains(&Item::GhelsbaChestKey) && keys.contains(&Item::DavoiCofferKey));
+        for key in keys {
+            let mut bag = Bag::default();
+            assert!(!key.stars_rare() && !key.single_owned(), "{key:?}");
+            assert!(!crate::mog_house::safe_refuses(key), "{key:?}");
+            let used = bag.used();
+            assert!(bag.add(key, 1) && bag.add(key, 11), "{key:?}");
+            assert_eq!((bag.count(key), bag.used()), (12, used + 1));
+        }
     }
     #[test]
     fn ranged_payment_clears_only_last_ammo_and_failed_debits_are_atomic() {

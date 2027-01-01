@@ -23,6 +23,7 @@ impl PlayState {
             .iter()
             .enumerate()
             .map(|(i, h)| ServiceChoice {
+                item: None,
                 id: i as u8,
                 label: format!("{}   {}", h.item.label(), left(h.until.saturating_sub(now))),
                 blocker: None,

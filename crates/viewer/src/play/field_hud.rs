@@ -268,7 +268,7 @@ pub(crate) fn append_field_companions(
                     level: (party_battle.level() / 2).max(1),
                 }),
                 hp: (u32::from(actor.hp), u32::from(cap.hp)),
-                mp: (u32::from(actor.mp), u32::from(cap.mp)),
+                mp: (u32::from(party_battle.member_mana(m)), u32::from(cap.mp)),
                 tp: u32::from(actor.tp),
                 statuses: Vec::new(),
             });
@@ -1277,7 +1277,7 @@ impl PlayState {
             }),
             sub,
             hp: (u32::from(self.shown_player_hp()), u32::from(caps.hp)),
-            mp: (u32::from(self.magic.mana), u32::from(caps.mp)),
+            mp: (u32::from(self.mana()), u32::from(caps.mp)),
             tp: u32::from(self.tactical.amount()),
             statuses: Vec::new(),
         }];

@@ -251,6 +251,7 @@ impl PlayState {
     }
     fn synthesis_rows(&self, menu: &SynthesisMenu) -> Vec<ServiceChoice> {
         let row = |id: usize, label: String, blocker: Option<String>| ServiceChoice {
+            item: None,
             id: id as u8,
             label,
             // The row is small: the reason alone.

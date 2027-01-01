@@ -227,6 +227,7 @@ fn pose() -> effects::ActorPose {
             rig: asset_cache::action_effects::semantic::RigIdentity::Pc([1; 32]),
             points: std::sync::Arc::new(asset_cache::original_emote_particle::Point::root_table()),
         }),
+        body_points: None,
         authored_stone_ordinary: false,
         reaction_state: None,
         reaction_control_holds: None,

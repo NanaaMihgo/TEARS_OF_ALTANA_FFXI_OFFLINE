@@ -529,6 +529,10 @@ impl State {
             }
         }
     }
+    /// The completed summoning's recast starts.
+    pub(crate) fn start_recast(&mut self, s: Summon, left: u32) {
+        self.recasts[s as usize] = left.min(s.recast_ticks());
+    }
     pub fn take_ready_summon(&mut self) -> Option<SummonPayment> {
         let p = self.summon.filter(|p| p.remaining == 0)?;
         self.summon = None;
@@ -699,15 +703,6 @@ impl State {
         let before = self.skill;
         self.skill = self.skill.saturating_add(gain).min(cap);
         self.skill - before
-    }
-    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
-    pub(crate) fn hasten_spells(&mut self, extra: u32) {
-        let calling = self.summon.map(|p| p.summon as usize);
-        for (i, n) in self.recasts.iter_mut().enumerate() {
-            if calling != Some(i) {
-                crate::ability_wait::cut(n, extra);
-            }
-        }
     }
     pub fn tick(&mut self) {
         for n in &mut self.recasts {

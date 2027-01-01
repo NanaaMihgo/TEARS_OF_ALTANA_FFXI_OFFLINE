@@ -58,6 +58,7 @@ fn owned_hud_graphical_magic_cancel_payment_and_cast() {
     let at = play.player.position;
     let pose = crate::effects::ActorPose {
         semantics: None,
+        body_points: None,
         authored_stone_ordinary: false,
         reaction_state: None,
         reaction_control_holds: None,

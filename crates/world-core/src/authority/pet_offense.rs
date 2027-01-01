@@ -959,6 +959,7 @@ pub(super) fn resolve_pending_pet_spell(
     };
     let master = super::master_completion::pending(s);
     if s.real_magic.resolve(hit)? {
+        super::scholar_kit_actions::finished(s, cast.spell)?;
         if let Some(action) = master {
             super::wyvern_actions::master_completed(s, action)?;
         }
@@ -1728,11 +1729,7 @@ fn apply_area_native(s: &mut State, center: Vec3, spell: Spell) -> Result<bool, 
         let Some(position) = control_position(s, id) else {
             continue;
         };
-        if position.distance_squared(center) > 100.
-            || s.collision
-                .segment_hit(center + Vec3::Y, position + Vec3::Y)
-                .is_some()
-        {
+        if !super::area_targets::within(center, position, 10.) {
             continue;
         }
         let merit = if effect.enfeebling_control() {

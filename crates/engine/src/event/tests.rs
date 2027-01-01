@@ -902,26 +902,29 @@ fn heading_conversion_round_trips() {
         assert!((heading_to_world(heading_to_client(h)) - h).abs() < 1e-5);
     }
     assert!((lens_fov(192.) - std::f32::consts::FRAC_PI_2).abs() < 1e-5);
-    assert_eq!(fade_colour(0x8000_0000), [0., 0., 0., 1.]);
-    assert_eq!(fade_colour(0x0080_8080), [1., 1., 1., 0.]);
+    assert_eq!(fade_colour(0x8000_0000), [0., 0., 0.]);
+    // Both neutral words: a scene that ends its tint is not left white.
+    assert_eq!(fade_colour(0x0080_8080), [1., 1., 1.]);
+    assert_eq!(fade_colour(0x8080_8080), [1., 1., 1.]);
+    // A tint above 0x80 brightens.
+    assert_eq!(fade_colour(0x80C0_8040), [0.5, 1., 1.5]);
 }
 
 #[test]
-fn fades_darken_through_premultiplied_colour() {
+fn a_fade_runs_each_colour_straight_to_its_factor() {
     let player = block(PLAYER_ACTOR, &[(0, 0xFFFF), (1, 9)], &[], &[0x00, 0x26]);
     let mut p = Player::start(data(vec![player]), 9, setup()).unwrap();
+    assert_eq!(p.fade(), [1.; 3], "a scene starts as drawn");
     p.fade = Fade {
-        from: [1., 1., 1., 0.],
-        to: [0., 0., 0., 1.],
+        from: [1.; 3],
+        to: [0., 0.5, 1.5],
         start: 0.,
         duration: 60.,
     };
     p.clock = 30.;
-    let mid = p.fade();
-    assert!((mid[3] - 0.5).abs() < 1e-5);
-    assert_eq!(&mid[..3], &[0., 0., 0.]);
+    assert_eq!(p.fade(), [0.5, 0.75, 1.25]);
     p.clock = 60.;
-    assert_eq!(p.fade(), [0., 0., 0., 1.]);
+    assert_eq!(p.fade(), [0., 0.5, 1.5]);
 }
 
 #[test]

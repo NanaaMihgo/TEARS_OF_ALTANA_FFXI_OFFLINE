@@ -923,6 +923,17 @@ fn walk_owned_line(
                 *carried = host.state().other_nations;
                 drop(root);
             }
+            Trigger::Scene(talks) => {
+                let t = &talks[0];
+                let (root, _entry, host, _store) = mission_zone_host(t.npc.zone, *carried, None);
+                assert_eq!(
+                    host.state().maw_event.map(|(z, e, _, _)| (z, e)),
+                    Some((t.npc.zone, t.event)),
+                    "step {i}: the scene plays on arriving"
+                );
+                *carried = host.state().other_nations;
+                drop(root);
+            }
             Trigger::Arrive(zone) => {
                 let (root, _entry, host, _store) = mission_zone_host(zone, *carried, None);
                 *carried = host.state().other_nations;

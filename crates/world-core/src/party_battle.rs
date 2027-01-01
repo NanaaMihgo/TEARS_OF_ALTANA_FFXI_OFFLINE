@@ -2180,15 +2180,35 @@ impl State {
         true
     }
     pub fn cancel_actions(&mut self) {
-        for a in &mut self.actors {
-            a.swing = NONE;
-            a.cast = NONE;
-            a.spell = 0;
-            a.heal_target = 0;
+        for m in Member::ALL {
+            self.interrupt_spell(m);
+            self.actors[index(m)].swing = NONE;
         }
     }
+    /// The MP the spell `m` is casting has set aside: it is spent when the
+    /// spell completes and given back when it is interrupted
+    /// (`crate::mp_refund`).
+    fn set_aside(&self, m: Member) -> u16 {
+        let a = self.actors[index(m)];
+        match Spell::decode(a.spell) {
+            Ok(spell) if a.cast != NONE => companion_spell(self.shared_spells, spell).mp,
+            _ => 0,
+        }
+    }
+    /// A companion's MP as it is shown, with what its cast has set aside.
+    pub fn member_mana(&self, m: Member) -> u16 {
+        let mp = self.actors[index(m)].mp;
+        mp.saturating_add(self.set_aside(m))
+            .min(self.member_caps(m).mp.max(mp))
+    }
     pub(crate) fn interrupt_spell(&mut self, m: Member) {
+        let mp = if self.actors[index(m)].hp > 0 {
+            self.member_mana(m)
+        } else {
+            self.actors[index(m)].mp
+        };
         let a = &mut self.actors[index(m)];
+        a.mp = mp;
         a.cast = NONE;
         a.spell = 0;
         a.heal_target = 0;
@@ -2196,11 +2216,9 @@ impl State {
     pub(crate) fn sleep_member(&mut self, m: Member) {
         self.trust_fx.interrupt(index(m));
         self.trust_fx.interrupt_song(index(m));
+        self.interrupt_spell(m);
         let a = &mut self.actors[index(m)];
         a.swing = NONE;
-        a.cast = NONE;
-        a.spell = 0;
-        a.heal_target = 0;
         a.moving = false;
     }
     pub fn reset_encounter(&mut self, target: u32) {
@@ -2213,12 +2231,11 @@ impl State {
             for a in &mut self.actors {
                 a.threat = 0;
             }
-            for a in &mut self.actors {
+            for m in Member::ALL {
+                let a = &mut self.actors[index(m)];
                 a.swing = NONE;
                 if !Spell::decode(a.spell).is_ok_and(|s| s.friendly()) {
-                    a.cast = NONE;
-                    a.spell = 0;
-                    a.heal_target = 0;
+                    self.interrupt_spell(m);
                 }
             }
         }
@@ -4308,11 +4325,20 @@ impl State {
             // re833: an alter ego left far behind (stuck, or the master
             // warped) is placed beside the master again, as LandSandBoat
             // warps a Trust past its warp distance.
+            // So is one that has got nowhere for a while, unless it is nearer
+            // to the enemy than the master.
             let bound = self.seats[i].bound();
+            let lost = navigation
+                .get(&(m as u8))
+                .is_some_and(|e| e.1.lost >= crate::trust_movement::LOST)
+                && a.position.distance(owner) > 3.
+                && enemy
+                    .filter(|_| self.order == Order::Assist && engaged)
+                    .is_none_or(|at| owner.distance(at) < a.position.distance(at));
             let warp = bound
                 && a.placed
                 && a.hp > 0
-                && a.position.distance(owner) > crate::trust_movement::WARP_DISTANCE;
+                && (lost || a.position.distance(owner) > crate::trust_movement::WARP_DISTANCE);
             if !a.placed || warp {
                 let desired = owner + offsets[i];
                 let candidates = std::iter::once(desired).chain((0..32).map(|n| {
@@ -4334,6 +4360,10 @@ impl State {
                     a.position = position;
                     a.route_home = position;
                     a.placed = true;
+                    if let Some((_, navigator)) = navigation.get_mut(&(m as u8)) {
+                        navigator.arrives();
+                        navigator.through = None;
+                    }
                 } else if !warp {
                     continue;
                 }
@@ -4348,6 +4378,29 @@ impl State {
             }
             if a.hp == 0 || self.order == Order::Hold || a.cast != NONE || a.swing != NONE {
                 continue;
+            }
+            // One inside an object goes on to the far side of it first.
+            if let Some((_, navigator)) = navigation.get_mut(&(m as u8)).filter(|_| bound) {
+                if let Some((from, to)) = navigator.through {
+                    const STEP: f32 = crate::collision::RUN_SPEED / 60.;
+                    let whole = (to - from).xz().length().max(STEP);
+                    let left = (to - a.position).xz();
+                    if left.length() <= STEP || left.length() > whole + 1. {
+                        if left.length() <= STEP {
+                            a.position = to;
+                        }
+                        navigator.through = None;
+                        navigator.arrives();
+                    } else {
+                        let at = a.position.xz() + left.normalize() * STEP;
+                        let gone = 1. - (left.length() - STEP) / whole;
+                        a.position =
+                            Vec3::new(at.x, from.y + (to.y - from.y) * gone.clamp(0., 1.), at.y);
+                        a.heading = (-left.x).atan2(-left.y);
+                    }
+                    a.moving = true;
+                    continue;
+                }
             }
             // re833: an alter ego moves by its Trust's movement type
             // (`crate::trust_movement`); the authored companions keep theirs.
@@ -4385,6 +4438,9 @@ impl State {
                                     let delta = at - a.position;
                                     if delta.length_squared() > 0.0001 {
                                         a.heading = delta.x.atan2(delta.z);
+                                    }
+                                    if let Some(e) = navigation.get_mut(&(m as u8)) {
+                                        e.1.arrives();
                                     }
                                     continue;
                                 }
@@ -4426,6 +4482,9 @@ impl State {
                             let delta = owner - a.position;
                             if self.order != Order::Assist && delta.length_squared() > 0.0001 {
                                 a.heading = delta.x.atan2(delta.z);
+                            }
+                            if let Some(e) = navigation.get_mut(&(m as u8)) {
+                                e.1.arrives();
                             }
                             continue;
                         }
@@ -4479,6 +4538,9 @@ impl State {
                 }
             }
             if a.position.xz().distance(goal.xz()) < 0.5 {
+                if let Some(e) = navigation.get_mut(&(m as u8)) {
+                    e.1.arrives();
+                }
                 continue;
             }
             let entry = navigation.entry(m as u8).or_insert_with(|| {
@@ -4562,6 +4624,17 @@ impl State {
                         entry.1.stalled = entry.1.stalled.saturating_add(1);
                     } else {
                         entry.1.stalled = 0;
+                    }
+                    entry.1.gets_nowhere(a.position);
+                    // Held up by an object or a thin wall, it walks through.
+                    if entry.1.stalled >= 6 && entry.1.stalled % 6 == 0 {
+                        let taken = |p: Vec3| obstacles.iter().any(|b| b.blocks(p));
+                        entry.1.through = [next, far_goal]
+                            .into_iter()
+                            .find_map(|to| {
+                                crate::trust_movement::far_side(world, a.position, to, taken)
+                            })
+                            .map(|to| (a.position, to));
                     }
                 }
             }
@@ -5862,8 +5935,8 @@ mod tests {
     /// close to melee range, Kupipi (no move) stops where she reaches the
     /// player and the monster, Joachim (mid range) holds 6 m off; when the
     /// monster moves the melee and ranged ones reposition and Kupipi stays
-    /// while she still reaches; nobody walks through the wall; they follow
-    /// the player again when the fight ends.
+    /// while she still reaches; they follow the player again when the fight
+    /// ends.
     #[test]
     fn alter_egos_engage_by_their_movement_types_around_a_wall() {
         use glam::Vec3;
@@ -5923,9 +5996,6 @@ mod tests {
         let mut nav = std::collections::BTreeMap::new();
         let mut owner = Vec3::new(-10., 0., 0.);
         let mut enemy_at = Vec3::new(3., 0., 0.);
-        let crossed = |from: Vec3, to: Vec3| {
-            (from.x < -3.) != (to.x < -3.) && (from.z.abs() < 5.3 || to.z.abs() < 5.3)
-        };
         let mut tick = |s: &mut State, owner: Vec3, enemy: Option<Vec3>| {
             let before: Vec<_> = Member::ALL.iter().map(|m| s.actor(*m).position).collect();
             s.move_members(
@@ -5942,11 +6012,12 @@ mod tests {
                 &[],
                 &mut nav,
             );
+            // They walk, through the wall too: nobody is placed anywhere.
             for (i, m) in Member::ALL.iter().enumerate() {
                 let a = s.actor(*m);
                 assert!(
-                    !a.placed || before[i] == Vec3::ZERO || !crossed(before[i], a.position),
-                    "{m:?} walked through the wall: {} -> {}",
+                    !a.placed || before[i] == Vec3::ZERO || before[i].distance(a.position) < 0.2,
+                    "{m:?} jumped: {} -> {}",
                     before[i],
                     a.position
                 );
@@ -6057,6 +6128,129 @@ mod tests {
             );
             leader = at(&s, m);
         }
+    }
+
+    /// Testers' report: alter egos stuck on objects. They walk through a
+    /// pillar, a fence and a thick wall, never stop inside one, and one
+    /// that cannot cross a gap is placed beside the player.
+    #[test]
+    fn alter_egos_walk_through_objects_in_their_way() {
+        use glam::Vec3;
+        let (c, mut s, _) = tiered_setup();
+        let ayame = Member::SanDoriaVanguard;
+        let t = crate::trust::get(900).unwrap();
+        let mut seats = [Seat::default(); 6];
+        seats[index(ayame)] = Seat {
+            job: Some(t.main),
+            sub: t.sub,
+            trust: Some(900),
+            role: crate::gambit::Role::default(),
+        };
+        s.bind_seats(seats);
+        let p = c.party();
+        // Floor 80 m square and a box of `x`, `z` on it, 5 m high.
+        let world = |x: [f32; 2], z: [f32; 2], open: bool| {
+            let quad = |a: [f32; 3], b: [f32; 3], c: [f32; 3], d: [f32; 3]| [[a, b, c], [a, c, d]];
+            let mut tris = Vec::new();
+            tris.extend(quad(
+                [-40., 0., -40.],
+                [-40., 0., 40.],
+                [40., 0., 40.],
+                [40., 0., -40.],
+            ));
+            let wall = |a: [f32; 2], b: [f32; 2]| {
+                quad(
+                    [a[0], 0., a[1]],
+                    [a[0], 5., a[1]],
+                    [b[0], 5., b[1]],
+                    [b[0], 0., b[1]],
+                )
+            };
+            tris.extend(wall([x[0], z[0]], [x[0], z[1]]));
+            tris.extend(wall([x[1], z[0]], [x[1], z[1]]));
+            if !open {
+                tris.extend(wall([x[0], z[0]], [x[1], z[0]]));
+                tris.extend(wall([x[0], z[1]], [x[1], z[1]]));
+            }
+            std::sync::Arc::new(crate::collision::CollisionWorld::new(tris))
+        };
+        s.scene = 7;
+        for (x, z, open) in [
+            ([4., 5.5], [-1., 1.], false),
+            ([4., 4.2], [-30., 30.], true),
+            ([3., 7.], [-30., 30.], true),
+        ] {
+            let world = world(x, z, open);
+            let a = &mut s.actors[index(ayame)];
+            *a = Actor {
+                hp: a.hp,
+                mp: a.mp,
+                position: Vec3::ZERO,
+                route_home: Vec3::ZERO,
+                placed: true,
+                ..Actor::default()
+            };
+            let owner = Vec3::new(12., 0., 0.);
+            let mut nav = std::collections::BTreeMap::new();
+            let mut arrived = None;
+            for n in 0..600 {
+                let before = s.actor(ayame).position;
+                s.move_members(
+                    &world,
+                    p,
+                    Movement {
+                        scene: 7,
+                        owner,
+                        enemy: None,
+                        enemy_reach: crate::monster_size::DEFAULT_REACH,
+                        asleep: [false; 6],
+                        engaged: false,
+                    },
+                    &[],
+                    &mut nav,
+                );
+                let at = s.actor(ayame).position;
+                assert!(before.distance(at) < 0.2, "{before} -> {at}");
+                if at.distance(owner) < 2.5 {
+                    arrived = arrived.or(Some(n));
+                }
+            }
+            // Twelve yalms are two and a half seconds' run.
+            assert!(arrived.is_some_and(|n| n < 300), "{x:?}: {arrived:?}");
+            assert!(world.can_stand(s.actor(ayame).position, 0.3));
+        }
+        // Over a gap it cannot cross, it is placed beside the player.
+        let floor = |x0: f32, x1: f32| {
+            [
+                [[x0, 0., -40.], [x0, 0., 40.], [x1, 0., 40.]],
+                [[x0, 0., -40.], [x1, 0., 40.], [x1, 0., -40.]],
+            ]
+        };
+        let shut = std::sync::Arc::new(crate::collision::CollisionWorld::new(
+            floor(-40., 0.).into_iter().chain(floor(8., 40.)),
+        ));
+        let owner = Vec3::new(12., 0., 0.);
+        let a = &mut s.actors[index(ayame)];
+        a.position = Vec3::new(-3., 0., 0.);
+        a.route_home = a.position;
+        let mut nav = std::collections::BTreeMap::new();
+        for _ in 0..600 {
+            s.move_members(
+                &shut,
+                p,
+                Movement {
+                    scene: 7,
+                    owner,
+                    enemy: None,
+                    enemy_reach: crate::monster_size::DEFAULT_REACH,
+                    asleep: [false; 6],
+                    engaged: false,
+                },
+                &[],
+                &mut nav,
+            );
+        }
+        assert!(s.actor(ayame).position.distance(owner) < 4.);
     }
 
     /// re833: a melee alter ego on a 6 m ledge above its target drops down
@@ -7099,7 +7293,7 @@ mod tests {
         assert_eq!(veil.s.actor(healer).mp, 12);
     }
     #[test]
-    fn companion_seal_paralysis_and_interruption_keep_spent_cooldown_and_resources() {
+    fn companion_seal_paralysis_and_interruption_keep_the_cooldown_and_return_mp() {
         use crate::{
             friendly_afflictions::{Action, Effect},
             job_abilities::Ability,
@@ -7147,7 +7341,7 @@ mod tests {
         interrupted.step();
         interrupted.field.apply(actor, Effect::Silence, 600);
         interrupted.step();
-        assert_eq!(interrupted.s.actor(healer).mp, 0);
+        assert_eq!(interrupted.s.actor(healer).mp, 24, "the MP comes back");
         assert!(interrupted.s.spell_recast(healer, Spell::CureII) > 0);
         assert_eq!(interrupted.hp, 100);
         assert_eq!(interrupted.abilities.sealed_spell(actor), None);
@@ -7158,7 +7352,7 @@ mod tests {
         assert!(interrupted.abilities.recast(actor, Ability::DivineSeal) > 0);
     }
     #[test]
-    fn friendly_silence_stops_companion_casts_without_refund_and_paralysis_spends_no_spell_cost() {
+    fn friendly_silence_stops_companion_casts_and_returns_mp_and_paralysis_spends_no_spell_cost() {
         use crate::friendly_afflictions::{Action, Effect, Field};
         let (c, mut state, mut round) = tiered_setup();
         let healer = Member::SanDoriaHealer;
@@ -7194,7 +7388,7 @@ mod tests {
         );
         let cast = Spell::decode(state.actor(healer).spell).unwrap();
         assert!(state.actor(healer).mp < mp);
-        let paid_mp = state.actor(healer).mp;
+        assert_eq!(state.member_mana(healer), mp, "shown until it completes");
         let paid_recast = state.spell_recast(healer, cast);
         field.apply(healer as u8, Effect::Silence, 600);
         state.tick_with_afflictions(
@@ -7207,7 +7401,7 @@ mod tests {
             Some((&mut field, &mut rng)),
         );
         assert!(state.casting_pose(healer).is_none());
-        assert_eq!(state.actor(healer).mp, paid_mp);
+        assert_eq!(state.actor(healer).mp, mp);
         assert_eq!(state.spell_recast(healer, cast), paid_recast - 1);
         assert_eq!(hp, 1);
         // Private ready-action fixture: only this healer can attempt an action.
@@ -7960,7 +8154,7 @@ mod tests {
         assert!(State::decode(&bad, c, Some(other)).is_err());
     }
     #[test]
-    fn guardian_takes_real_damage_healer_targets_it_and_orders_do_not_refund() {
+    fn guardian_takes_real_damage_healer_targets_it_and_orders_return_only_mp() {
         let (c, mut s, mut r) = setup();
         let mut hp = r.player_hp;
         let cap = hp;
@@ -7985,7 +8179,8 @@ mod tests {
         );
         assert!(events.contains(&Event::Cast(Member::SanDoriaHealer, Spell::Cure)));
         assert_eq!(s.actor(Member::SanDoriaHealer).heal_target, g as u8);
-        let mp = s.actor(Member::SanDoriaHealer).mp;
+        let mp = s.member_mana(Member::SanDoriaHealer);
+        assert!(mp > s.actor(Member::SanDoriaHealer).mp);
         let recast = s.actor(Member::SanDoriaHealer).cure_recast;
         assert!(s.set_order(Order::Hold));
         assert_eq!(s.actor(Member::SanDoriaHealer).mp, mp);
@@ -8164,7 +8359,7 @@ mod tests {
             Some((&mut f, &mut rng)),
         );
         assert!(s.casting_pose(healer).is_none());
-        assert_eq!(s.actor(healer).mp, mp - 36);
+        assert_eq!(s.actor(healer).mp, mp - 24);
         assert_eq!(s.spell_recast(healer, Spell::Paralyna), 299);
         assert!(f.remaining(target as u8, Effect::Paralyze) > 0);
         let before = s;

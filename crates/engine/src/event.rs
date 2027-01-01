@@ -767,8 +767,8 @@ struct Choice {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Fade {
-    from: [f32; 4],
-    to: [f32; 4],
+    from: [f32; 3],
+    to: [f32; 3],
     start: f32,
     duration: f32,
 }
@@ -1084,8 +1084,8 @@ impl Player {
             camera_start: setup.camera,
             schedules: Vec::new(),
             fade: Fade {
-                from: [0.; 4],
-                to: [0.; 4],
+                from: [1.; 3],
+                to: [1.; 3],
                 start: 0.,
                 duration: 0.,
             },
@@ -1554,8 +1554,9 @@ impl Player {
         self.camera_on.then_some(self.camera)
     }
 
-    /// Screen fade colour (straight RGBA, alpha 0 = clear).
-    pub fn fade(&self) -> [f32; 4] {
+    /// The factor the finished scene picture is multiplied by, per colour
+    /// (1 = as drawn, 0 = black, above 1 brighter). The HUD is not.
+    pub fn fade(&self) -> [f32; 3] {
         self.fade_at(self.clock)
     }
 
@@ -1938,7 +1939,7 @@ impl Player {
                     camera::Action::Fade(colour) => {
                         let to = fade_colour(colour);
                         let candidate = Fade {
-                            from: [0.; 4],
+                            from: [1.; 3],
                             to,
                             start: begin,
                             duration: command.duration as f32,
@@ -1968,33 +1969,23 @@ impl Player {
         self.schedules.retain(|s| clock < s.start + s.length + 1.);
     }
 
-    /// The fade at `clock`: interpolated with premultiplied colour, so a
-    /// fade from clear to black darkens without passing through the clear
-    /// colour's tint.
-    fn fade_at(&self, clock: f32) -> [f32; 4] {
+    /// The fade at `clock`: each colour runs straight from where it was.
+    fn fade_at(&self, clock: f32) -> [f32; 3] {
         let f = &self.fade;
         if f.duration <= 0. || clock >= f.start + f.duration {
             return f.to;
         }
         let t = ((clock - f.start) / f.duration).clamp(0., 1.);
-        let a = f.from[3] + (f.to[3] - f.from[3]) * t;
-        if a <= 1e-6 {
-            return [0.; 4];
-        }
-        let premul = |c: &[f32; 4], i: usize| c[i] * c[3];
-        let mut out = [0., 0., 0., a];
-        for (i, v) in out.iter_mut().take(3).enumerate() {
-            *v = ((premul(&f.from, i) + (premul(&f.to, i) - premul(&f.from, i)) * t) / a)
-                .clamp(0., 1.);
-        }
-        out
+        std::array::from_fn(|i| f.from[i] + (f.to[i] - f.from[i]) * t)
     }
 }
 
-/// Fade colour word 0xAABBGGRR (0x80 = 1.0) to straight RGBA.
-fn fade_colour(word: u32) -> [f32; 4] {
+/// Fade colour word 0xAABBGGRR as a factor per colour: 0x80 is 1. The
+/// client reads no alpha here: `0x80808080` and `0x00808080` both mean
+/// "as drawn" (scenes end a tint with either), `0x80000000` black.
+fn fade_colour(word: u32) -> [f32; 3] {
     let b = word.to_le_bytes();
-    std::array::from_fn(|i| (b[i] as f32 / 128.).min(1.))
+    std::array::from_fn(|i| f32::from(b[i]) / 128.)
 }
 
 #[cfg(test)]

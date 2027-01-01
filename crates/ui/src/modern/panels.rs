@@ -84,10 +84,27 @@ pub fn compare(current: &str, candidate: &str) -> Vec<(String, i32, i32)> {
         .collect()
 }
 
+/// The colour of an improvement and of a loss in a comparison.
+pub(super) const BETTER: [u8; 3] = [140, 226, 132];
+pub(super) const WORSE: [u8; 3] = [236, 120, 110];
+
+/// Whether the value `name` going from `before` to `after` makes the piece
+/// better: more is, but for a weapon's delay, where less is (and where one of
+/// the two has none there is nothing to compare).
+pub fn improves(name: &str, before: i32, after: i32) -> Option<bool> {
+    if name.eq_ignore_ascii_case("delay") {
+        return (before > 0 && after > 0 && before != after).then_some(after < before);
+    }
+    (before != after).then_some(after > before)
+}
+
 /// A shop's or storage's rows: how high one is and how many show at once.
 /// A choice's own item id: a row of the crafting satchel is marked above it.
 const ITEM_ID: u32 = 0xffff;
 const LIST_PITCH: f32 = 18.;
+/// The badges of [`Painter::rare_ex`], top and bottom colour.
+pub(crate) const RARE_BADGE: (Rgba, Rgba) = ([168, 176, 38, 245], [112, 118, 16, 245]);
+pub(crate) const EX_BADGE: (Rgba, Rgba) = ([40, 150, 84, 245], [18, 98, 52, 245]);
 const SHOP_ROWS: usize = 15;
 const STORAGE_ROWS: usize = 16;
 
@@ -183,6 +200,33 @@ impl Painter<'_> {
             alpha,
         );
         true
+    }
+
+    /// The Rare and Ex badges of item `id`, ending at `right` on the text line
+    /// `y`; how wide they are. ENGINE: drawn in the original icons' colours.
+    pub(super) fn rare_ex(&mut self, id: u32, right: f32, y: f32) -> f32 {
+        let Some((rare, ex)) = self
+            .art
+            .items
+            .and_then(|a| a.get(id))
+            .map(|e| (e.rare, e.ex))
+        else {
+            return 0.;
+        };
+        let s = self.s;
+        let mut left = right;
+        for (on, tag, (top, bottom)) in [(ex, "Ex", EX_BADGE), (rare, "Rare", RARE_BADGE)] {
+            if !on {
+                continue;
+            }
+            let w = self.width(tag, 9.5, false) + 8.;
+            left -= w;
+            let r = self.r(left, y - 11., w, 13.);
+            fill_round(self.canvas(), r, 5. * s, top, bottom);
+            self.text(tag, left + 4., y - 1.5, 9.5, [255, 255, 236], false);
+            left -= 3.;
+        }
+        right - left
     }
 
     /// An owned status icon (the HUD cache's, as Classic draws them).
@@ -552,7 +596,11 @@ impl Painter<'_> {
                 None => "(remove)".into(),
             };
             let rgb = if row.dim { TEXT_DIM } else { TEXT_GEAR };
-            let label = self.fit(&label, 13., false, w - 120.);
+            let worn = if row.equipped { 60. } else { 0. };
+            let tags = row
+                .item
+                .map_or(0., |id| self.rare_ex(id, x + w - 18. - worn, ry + 14.));
+            let label = self.fit(&label, 13., false, w - 120. - tags);
             self.text(&label, x + 53., ry + 14., 13., rgb, false);
             if row.equipped {
                 self.text_right("Equipped", x + w - 18., ry + 14., 10., TEXT_GOLD, true);
@@ -584,14 +632,15 @@ impl Painter<'_> {
             let ly = cy + 22. + line * 22.;
             self.text(name, lx, ly, 13., TEXT_GOLD, true);
             let delta = b - a;
-            let (t, rgb) = match delta.cmp(&0) {
-                std::cmp::Ordering::Greater => {
-                    (format!("{a} \u{2192} {b} (+{delta})"), [140, 226, 132])
-                }
-                std::cmp::Ordering::Less => {
-                    (format!("{a} \u{2192} {b} ({delta})"), [236, 120, 110])
-                }
-                std::cmp::Ordering::Equal => (format!("{a} \u{2192} {b}"), TEXT),
+            let t = if delta == 0 {
+                format!("{a} \u{2192} {b}")
+            } else {
+                format!("{a} \u{2192} {b} ({delta:+})")
+            };
+            let rgb = match improves(name, *a, *b) {
+                Some(true) => BETTER,
+                Some(false) => WORSE,
+                None => TEXT,
             };
             self.text_right(&t, lx + (w - 32.) / 2. - 12., ly, 13., rgb, false);
         }
@@ -965,7 +1014,9 @@ impl Painter<'_> {
         });
         let name = self.item_name(id, label);
         let rw = self.width(right, 12., false);
-        let name = self.fit(&name, 13., false, w - 62. - rw);
+        let gap = if right.is_empty() { 0. } else { 8. };
+        let tags = self.rare_ex(id, x + w - 8. - rw - gap, y + 13.);
+        let name = self.fit(&name, 13., false, w - 62. - rw - tags);
         self.text(
             &name,
             x + 48.,
@@ -2122,7 +2173,13 @@ impl Painter<'_> {
             .min(5);
         let head = 52. + wrapped as f32 * 12.5 * 1.35 + 4.;
         let h = head + shown as f32 * 32. + 52.;
-        let (x, y, w) = self.place(620., h);
+        let (mut x, y, w) = self.place(620., h);
+        // A list of goods keeps room at its right for the item's card.
+        const CARD: f32 = 280.;
+        let goods = rows.iter().any(|r| r.item.is_some());
+        if goods {
+            x = ((self.w - w - 8. - CARD) / 2.).clamp(4., x.max(4.));
+        }
         self.window(x, y, w, h, title);
         self.paragraph(&text, x + 18., y + 52., w - 36., 12.5, TEXT, 5);
         let selected = usize::from(*selected).min(rows.len().saturating_sub(1));
@@ -2142,8 +2199,17 @@ impl Painter<'_> {
             };
             // The room at the right is a refusal's; without one the row has it.
             let room = if row.blocker.is_some() { 260. } else { 66. };
-            let label = self.fit(&row.label, 15., false, w - room);
-            self.text(&label, x + 42., ry + 20., 15., rgb, false);
+            let mut left = x + 42.;
+            let mut tags = 0.;
+            if let Some(id) = row.item {
+                let alpha = if row.blocker.is_none() { 1. } else { 0.5 };
+                self.item_icon(id, left - 4., ry + 3., 23., alpha);
+                left += 24.;
+                let right = if row.blocker.is_some() { 232. } else { 26. };
+                tags = self.rare_ex(id, x + w - right, ry + 20.);
+            }
+            let label = self.fit(&row.label, 15., false, w - room - (left - x - 42.) - tags);
+            self.text(&label, left, ry + 20., 15., rgb, false);
             if let Some(b) = &row.blocker {
                 let b = self.fit(b, 11.5, true, 200.);
                 self.text_right(&b, x + w - 22., ry + 19., 11.5, TEXT_DIM, true);
@@ -2189,6 +2255,14 @@ impl Painter<'_> {
             Some(Hit::PassageClose),
             false,
         );
+        // The card of the item under the pointer, else of the chosen row.
+        let pointed = rows
+            .iter()
+            .find(|r| r.item.is_some() && self.hover == Some(Hit::PassageAction(r.id)));
+        if let Some(id) = pointed.or(rows.get(selected)).and_then(|r| r.item) {
+            let card = (x + w + 8.).min(self.w - CARD - 4.);
+            self.stats_card(id, None, card, y, CARD);
+        }
     }
 
     /// The Synthesis menu (`Modal::Synthesis`): [`Self::warp`] in small
@@ -2588,6 +2662,13 @@ mod tests {
             ]
         );
         assert!(stated_values("A plain wing.").is_empty());
+        // Less delay is better; less of anything else is not.
+        assert_eq!(improves("Delay", 240, 224), Some(true));
+        assert_eq!(improves("Delay", 224, 240), Some(false));
+        assert_eq!(improves("Delay", 0, 240), None);
+        assert_eq!(improves("DMG", 10, 12), Some(true));
+        assert_eq!(improves("HP", 5, 0), Some(false));
+        assert_eq!(improves("DEF", 3, 3), None);
         let rows = compare("DEF:10 HP+5", "DEF:12 MP+3");
         assert_eq!(
             rows,

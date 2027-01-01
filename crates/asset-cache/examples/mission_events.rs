@@ -12,7 +12,7 @@ use engine::event::{Actor, CameraView, Player, Setup};
 use formats::event::PLAYER_ACTOR;
 use glam::Vec3;
 use std::path::Path;
-use world_core::nation_events::{self as ne, Talk, Trigger};
+use world_core::nation_events::{self as ne, Talk};
 
 fn run(cache: &events::Events, t: &Talk, params: [i32; 8], limit: f32) -> Result<String, String> {
     let zone = u32::from(t.npc.zone);
@@ -131,9 +131,7 @@ fn main() -> Result<(), String> {
                 .map(|(i, s)| (ne::FORK_STAGE + i, s)),
         ) {
             let mut cues: Vec<(Talk, bool)> = Vec::new();
-            if let Trigger::Talk(talks) = step.trigger {
-                cues.extend(talks.iter().map(|t| (*t, true)));
-            }
+            cues.extend(step.trigger.events().iter().map(|t| (*t, true)));
             cues.extend(step.reminders.iter().map(|t| (*t, false)));
             for (t, advances) in cues {
                 // Gate N2: a talk may carry its own parameters.

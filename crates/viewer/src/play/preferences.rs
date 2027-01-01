@@ -346,6 +346,7 @@ impl PlayState {
         .into_iter()
         .enumerate()
         .map(|(i, label)| ServiceChoice {
+            item: None,
             id: i as u8,
             label,
             blocker: if i < 3 { audio.clone() } else { None },

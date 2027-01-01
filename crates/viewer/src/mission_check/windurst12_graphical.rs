@@ -392,13 +392,15 @@ impl Picture {
             self.hud.set_field(f);
             model.modal = None;
             let fresh = self.hud.update_game(model, SCREEN, 1.);
-            if let Some(c) = c.compose(fresh) {
+            self.overlay.set_tint(c.fade());
+            if let Some(c) = fresh {
                 self.overlay
                     .upload(&g.device, &g.queue, (c.width, c.height), &c.pixels)?;
             }
             c.camera(16. / 9.)
                 .unwrap_or_else(|| p.state.camera(16. / 9.))
         } else {
+            self.overlay.set_tint([1.; 3]);
             self.hud.set_field(p.state.field_hud(&name));
             if let Some(c) = self.hud.update_game(model, SCREEN, 1.) {
                 self.overlay

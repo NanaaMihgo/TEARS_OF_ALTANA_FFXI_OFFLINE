@@ -3109,6 +3109,7 @@ pub(super) mod tests {
                 status: "Audio 50%".into(),
                 rows: (0..7)
                     .map(|id| ServiceChoice {
+                        item: None,
                         id,
                         label: format!("Control {id}"),
                         blocker: (id == 1).then(|| "Audio unavailable".into()),

@@ -1,0 +1,881 @@
+# Tears of Altana Offline: the key items the quests of quest-chains.tsv lend, and where each goes again (world_core::quest_log).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): the key item numbers of
+# scripts/enum/key_item.lua, and the giveKeyItem / addKeyItem / delKeyItem places of
+# each quest under scripts/quests, scripts/zones and scripts/battlefields.
+# LICENSE: GPL-3.0-or-later.
+# Modified: 2027-01-01, matched to the engine's own steps (counted from 0); a key item
+# that an action the engine leaves out gives comes with the step before it, and one a
+# battlefield or another script takes goes with the quest's last step ("end").
+# log	quest	step	gain|lose	key item
+# Rosel the Armorer
+0	2	0	gain	119
+0	2	1	lose	119
+# The Dismayed Customer
+0	6	1	gain	129
+0	6	2	lose	129
+# Gates to Paradise
+0	18	0	gain	151
+0	18	1	lose	151
+0	18	1	gain	150
+0	18	2	lose	150
+# A Squires Test II
+0	19	2	gain	141
+0	19	3	lose	141
+0	19	3	gain	142
+# To Cure a Cough
+0	20	2	gain	153
+0	20	3	lose	153
+0	20	3	gain	154
+0	20	4	lose	154
+0	20	4	gain	155
+0	20	end	lose	155
+# A Purchase of Arms
+0	27	0	gain	97
+0	27	1	lose	97
+0	27	1	gain	98
+0	27	2	lose	98
+# A Knights Test
+0	29	0	gain	143
+0	29	1	gain	144
+0	29	2	gain	145
+0	29	3	gain	146
+0	29	4	lose	143
+0	29	4	lose	144
+0	29	4	lose	145
+0	29	4	lose	146
+0	29	4	gain	1744
+# The Medicine Woman
+0	30	1	gain	148
+0	30	2	lose	148
+0	30	2	gain	147
+0	30	3	lose	147
+# Trial by Ice
+0	59	0	gain	332
+0	59	1	gain	324
+0	59	2	lose	324
+0	59	2	gain	332
+# The Generals Secret
+0	60	0	gain	164
+0	60	1	lose	164
+0	60	1	gain	165
+0	60	2	lose	165
+# A Job for the Consortium
+0	67	2	lose	159
+0	67	2	gain	159
+0	67	3	lose	159
+# Trouble At the Sluice
+0	68	2	gain	166
+0	68	3	lose	166
+# Blackmail
+0	71	0	gain	161
+0	71	1	lose	161
+# Distant Loyalties
+0	74	0	gain	167
+0	74	1	lose	167
+0	74	3	gain	168
+0	74	4	lose	168
+# Healing the Land
+0	82	0	gain	177
+0	82	1	lose	177
+# Sorcery of the North
+0	83	1	gain	179
+0	83	2	lose	179
+# The Crimson Trial
+0	84	2	gain	196
+0	84	3	lose	196
+# Enveloped in Darkness
+0	85	0	gain	197
+0	85	1	lose	197
+0	85	1	gain	198
+0	85	2	gain	201
+0	85	3	lose	198
+0	85	3	lose	201
+# Sharpening the Sword
+0	90	2	gain	233
+0	90	3	lose	233
+# A Boys Dream
+0	91	5	gain	218
+0	91	8	lose	218
+# Under Oath
+0	92	3	gain	219
+0	92	4	lose	219
+0	92	5	gain	220
+0	92	6	lose	220
+0	92	6	gain	221
+0	92	9	lose	221
+# The Holy Crest
+0	93	6	lose	294
+0	93	6	gain	294
+0	93	end	lose	294
+# A Craftsmans Work
+0	94	2	gain	297
+0	94	3	lose	297
+# Chasing Quotas
+0	95	6	gain	299
+0	95	7	lose	299
+# Knight Stalker
+0	96	2	gain	298
+0	96	8	lose	298
+# Eco Warrior
+0	97	3	gain	472
+0	97	5	lose	472
+# Exit the Gambler
+0	101	2	gain	391
+# Signed in Blood
+0	108	3	gain	626
+0	108	5	lose	626
+# Tea with a Tonberry
+0	109	2	gain	627
+0	109	5	lose	627
+# Spice Gals
+0	110	1	gain	621
+0	110	2	lose	621
+# Over the Hills and Far Away
+0	112	1	gain	431
+# Lure of the Wildcat
+0	113	0	gain	743
+0	113	2	lose	743
+0	113	2	gain	753
+# Beauty and the Galka
+1	1	1	gain	2
+1	1	2	lose	2
+# Guest of Hauteur
+1	3	1	gain	11
+1	3	2	lose	11
+# Hearts of Mythril
+1	6	0	gain	23
+1	6	1	lose	23
+# The Elevenths Hour
+1	7	1	gain	24
+1	7	3	lose	24
+# A Foremans Best Friend
+1	9	1	gain	398
+# Stamp Hunt
+1	16	0	gain	102
+1	16	8	lose	102
+# Mom the Adventurer
+1	21	1	gain	107
+1	21	2	lose	107
+# The Signpost Marks the Spot
+1	22	1	gain	108
+1	22	2	lose	108
+# Past Perfect
+1	23	1	gain	109
+1	23	2	lose	109
+# Cids Secret
+1	26	2	gain	114
+1	26	3	lose	114
+# The Usual
+1	27	1	gain	127
+1	27	3	lose	127
+# Beadeaux Smog
+1	33	1	gain	140
+# The Curse Collector
+1	34	0	gain	139
+1	34	3	lose	139
+# Groceries
+1	37	0	gain	152
+1	37	1	lose	152
+# Love and Ice
+1	43	0	gain	163
+1	43	1	lose	163
+# Blade of Death
+1	47	0	gain	170
+1	47	3	lose	170
+# Altanas Sorrow
+1	49	1	gain	173
+1	49	2	lose	173
+1	49	2	gain	174
+1	49	3	lose	174
+# The First Meeting
+1	52	1	gain	191
+1	52	4	gain	192
+1	52	5	lose	191
+1	52	5	lose	192
+# The Doorman
+1	54	3	gain	208
+1	54	4	lose	208
+1	54	5	gain	209
+1	54	6	lose	209
+# Dark Legacy
+1	57	1	gain	234
+1	57	2	lose	234
+1	57	4	gain	235
+1	57	5	lose	235
+# Ayame and Kaede
+1	60	3	gain	257
+1	60	5	lose	257
+1	60	5	gain	258
+# Trial by Earth
+1	61	0	gain	329
+1	61	1	gain	321
+1	61	2	lose	321
+1	61	2	gain	329
+# A Test of True Love
+1	62	1	gain	339
+1	62	2	gain	340
+1	62	3	gain	341
+# Lovers in the Dusk
+1	63	0	gain	342
+1	63	1	lose	342
+# Eco Warrior
+1	65	4	gain	473
+1	65	6	lose	473
+# Faded Promises
+1	73	1	gain	493
+1	73	2	lose	493
+# Out of the Depths
+1	75	3	gain	597
+1	75	3	gain	598
+1	75	3	gain	599
+1	75	3	gain	600
+1	75	3	gain	601
+1	75	4	lose	597
+1	75	4	lose	598
+1	75	4	lose	599
+1	75	4	lose	600
+1	75	4	lose	601
+1	75	5	gain	597
+1	75	6	lose	597
+1	75	7	gain	597
+1	75	8	lose	597
+1	75	9	gain	597
+1	75	10	lose	597
+1	75	11	gain	597
+1	75	12	lose	597
+# A Question of Faith
+1	77	1	gain	610
+1	77	4	lose	610
+# Return to the Depths
+1	78	2	gain	628
+1	78	3	lose	628
+1	78	4	gain	629
+1	78	4	gain	630
+1	78	5	lose	625
+1	78	5	lose	629
+1	78	5	lose	630
+1	78	5	gain	625
+1	78	end	lose	625
+# Lure of the Wildcat
+1	84	0	gain	744
+1	84	2	lose	744
+1	84	2	gain	754
+# Hat in Hand
+2	0	0	gain	115
+2	0	9	lose	115
+# A Crisis in the Making
+2	2	1	gain	39
+2	2	2	lose	39
+# Making the Grade
+2	4	3	gain	125
+2	4	4	lose	125
+# Making Amens
+2	8	1	lose	120
+2	8	1	gain	128
+2	8	2	lose	128
+# The Moonlit Path
+2	9	1	lose	320
+2	9	1	lose	321
+2	9	1	lose	322
+2	9	1	lose	323
+2	9	1	lose	324
+2	9	1	lose	325
+2	9	1	lose	334
+2	9	1	gain	334
+2	9	2	gain	326
+2	9	3	lose	326
+2	9	end	lose	334
+# A Smudge On Ones Record
+2	12	1	gain	411
+# Chasing Tales
+2	13	1	gain	149
+2	13	2	gain	126
+2	13	3	lose	126
+2	13	3	lose	149
+# Overnight Delivery
+2	15	4	gain	99
+2	15	5	lose	99
+# Early Bird Catches the Bookworm
+2	20	1	gain	10
+2	20	3	gain	27
+2	20	5	lose	10
+# Rock Racketeer
+2	26	0	gain	122
+2	26	1	lose	122
+# Glyph Hanger
+2	30	0	gain	25
+2	30	1	lose	25
+2	30	1	gain	26
+2	30	2	lose	26
+2	30	2	gain	393
+# The Fanged One
+2	31	2	gain	117
+2	31	3	lose	117
+# Making Headlines
+2	37	1	gain	40
+2	37	1	gain	41
+2	37	1	gain	42
+2	37	1	gain	43
+2	37	2	lose	40
+2	37	2	lose	41
+2	37	2	lose	42
+2	37	2	lose	43
+# Inspectors Gadget
+2	41	3	gain	95
+# Onion Rings
+2	42	0	lose	130
+# In a Stew
+2	45	2	gain	100
+2	45	3	lose	100
+# Hoist the Jelly Roger
+2	51	1	gain	57
+2	51	end	lose	57
+# Curses Foiled a Golem
+2	63	1	gain	171
+2	63	2	lose	171
+# Acting in Good Faith
+2	64	0	gain	175
+2	64	1	lose	175
+2	64	2	gain	176
+2	64	3	lose	176
+# Recollections
+2	67	3	gain	181
+2	67	4	lose	181
+# The Root of the Problem
+2	68	7	gain	180
+2	68	8	lose	180
+# The Tenshodo Showdown
+2	69	0	gain	183
+2	69	1	lose	183
+2	69	1	gain	184
+2	69	4	lose	184
+2	69	4	gain	185
+2	69	5	lose	185
+# As Thick as Thieves
+2	70	0	gain	186
+2	70	0	gain	187
+2	70	0	gain	188
+2	70	2	lose	187
+2	70	2	gain	189
+2	70	6	lose	188
+2	70	6	gain	190
+2	70	7	lose	186
+2	70	7	lose	189
+2	70	7	lose	190
+# Hitting the Marquisate
+2	71	0	gain	202
+2	71	2	gain	193
+2	71	4	lose	193
+2	71	4	gain	193
+2	71	12	lose	202
+2	71	end	lose	193
+# Sin Hunting
+2	72	0	gain	203
+2	72	2	gain	194
+2	72	5	lose	194
+2	72	5	lose	203
+# Unbridled Passion
+2	74	1	gain	236
+2	74	8	lose	236
+# Wild Card
+2	77	3	gain	264
+2	77	4	lose	264
+# The Promise
+2	78	2	gain	271
+# Toraimarai Turmoil
+2	80	0	gain	267
+# Class Reunion
+2	82	0	gain	450
+2	82	1	lose	450
+# Carbuncle Debacle
+2	83	4	lose	448
+2	83	4	gain	448
+2	83	5	gain	331
+2	83	end	lose	448
+# Eco Warrior
+2	84	5	gain	474
+2	84	7	lose	474
+# Tuning In
+2	90	0	gain	484
+# One Good Deed
+2	92	2	gain	614
+2	92	4	gain	432
+# Lure of the Wildcat
+2	94	0	gain	745
+2	94	2	lose	745
+2	94	2	gain	755
+# Crest of Davoi
+3	0	1	gain	21
+# Save My Sister
+3	1	2	lose	48
+3	1	2	gain	48
+3	1	end	lose	48
+# A Clock Most Delicate
+3	2	1	lose	19
+# Chocobos Wounds
+3	4	6	gain	138
+# A Candlelight Vigil
+3	6	1	lose	50
+# The Wonder Magic Set
+3	7	1	lose	113
+# The Kind Cardian
+3	8	0	gain	58
+3	8	2	lose	58
+# Rubbish Day
+3	13	0	gain	120
+3	13	1	lose	120
+# Community Service
+3	15	12	lose	706
+3	15	12	gain	706
+# Cooks Pride
+3	16	2	gain	57
+3	16	3	lose	57
+# Tenshodo Membership
+3	17	1	gain	121
+3	17	2	lose	121
+3	17	2	gain	118
+# Path of the Beastmaster
+3	19	0	gain	1746
+# Path of the Bard
+3	20	0	gain	1747
+# Northward
+3	24	1	gain	412
+# Mysteries of Beadeaux I
+3	31	1	gain	46
+# Mysteries of Beadeaux II
+3	32	0	gain	47
+# Wings of Gold
+3	60	1	gain	232
+3	60	2	lose	232
+# Scattered into Shadow
+3	61	0	gain	229
+3	61	0	gain	230
+3	61	0	gain	231
+3	61	1	lose	230
+3	61	2	lose	229
+3	61	4	lose	231
+# A New Dawn
+3	62	2	gain	217
+3	62	4	lose	217
+# Painful Memory
+3	63	0	gain	228
+3	63	2	lose	228
+# The Requiem
+3	64	3	gain	225
+# The Circle of Time
+3	65	5	gain	227
+3	65	7	lose	225
+3	65	7	lose	227
+# A Chocobos Tale
+3	72	6	gain	611
+3	72	7	lose	611
+# Lure of the Wildcat
+3	90	0	gain	746
+3	90	2	lose	746
+3	90	2	gain	756
+# The Road to Aht Urhgan
+3	91	2	gain	781
+3	91	2	gain	1858
+# Lakeside Minuet
+3	95	4	gain	911
+3	95	5	lose	911
+3	95	5	gain	1756
+# The Unfinished Waltz
+3	96	4	gain	962
+# Comeback Queen
+3	98	0	gain	973
+3	98	3	lose	973
+# His Name is Valgeir
+4	3	0	gain	90
+4	3	1	lose	90
+4	3	2	gain	396
+# Expertise
+4	4	3	gain	91
+4	4	4	lose	91
+# The Basics
+4	6	0	gain	92
+4	6	1	lose	92
+# The Sand Charm
+4	8	4	gain	394
+# Under the Sea
+4	17	4	lose	93
+4	17	4	gain	93
+4	17	end	lose	93
+# An Explorers Footsteps
+4	19	18	gain	401
+# The Rescue
+4	23	1	gain	94
+4	23	2	lose	94
+4	23	2	gain	403
+# Trial by Lightning
+4	27	0	gain	333
+4	27	1	gain	325
+4	27	2	lose	325
+4	27	2	gain	333
+# Its Raining Mannequins
+4	29	1	gain	509
+4	29	2	gain	510
+# A Hard Days Knight
+4	64	0	gain	2506
+# A Bitter Past
+4	66	4	gain	602
+4	66	5	lose	602
+# The Call of the Sea
+4	67	3	gain	603
+4	67	4	lose	603
+# Paradise Salvation and Maps
+4	68	1	gain	605
+4	68	2	lose	605
+4	68	3	gain	442
+# Go Go Gobmuffin
+4	69	4	gain	443
+# Unforgiven
+4	72	1	gain	609
+4	72	2	lose	609
+4	72	3	gain	440
+# Secrets of Ovens Lost
+4	73	2	gain	622
+4	73	3	lose	622
+# Petals for Parelbriaux
+4	74	4	gain	679
+4	74	5	lose	679
+# Elderly Pursuits
+4	75	0	gain	680
+4	75	3	lose	680
+4	75	3	gain	681
+4	75	5	lose	681
+# Behind the Smile
+4	77	4	gain	704
+4	77	5	lose	704
+# Knocking on Forbidden Doors
+4	78	3	gain	709
+4	78	5	lose	709
+4	78	5	gain	713
+# Confessions of a Bellmaker
+4	79	0	gain	712
+4	79	5	lose	712
+# In Search of the Truth
+4	80	7	gain	718
+4	80	8	lose	718
+# For the Birds
+4	104	2	gain	632
+4	104	3	lose	632
+# Better the Demon You Know
+4	105	4	gain	634
+4	105	5	lose	634
+# A Question of Taste
+5	3	0	gain	213
+5	3	0	gain	214
+5	3	0	gain	259
+5	3	1	lose	213
+5	3	1	lose	214
+5	3	1	gain	215
+5	3	2	lose	259
+5	3	3	lose	215
+# You Call That a Knife
+5	6	3	gain	253
+5	6	4	lose	253
+# Missionary Man
+5	7	1	gain	255
+5	7	2	lose	255
+5	7	3	gain	254
+5	7	4	lose	254
+# Even More Gullibles Travels
+5	9	1	gain	256
+# Trial by Fire
+5	12	0	gain	328
+5	12	1	gain	320
+5	12	2	lose	320
+5	12	2	gain	328
+# Stop Your Whining
+5	132	0	gain	260
+5	132	1	lose	260
+5	132	1	gain	261
+5	132	2	lose	261
+# Trial by Water
+5	133	0	gain	330
+5	133	1	gain	322
+5	133	2	lose	322
+5	133	2	gain	330
+# Everyones Grudge
+5	134	1	gain	291
+# The Sahagins Stash
+5	136	1	gain	296
+5	136	2	lose	296
+# Its Not Your Vault
+5	137	1	gain	295
+5	137	2	lose	295
+# The Sacred Katana
+5	140	2	gain	453
+5	140	3	lose	453
+# Yomi Okuri
+5	141	1	gain	461
+5	141	3	lose	461
+5	141	4	gain	462
+5	141	5	lose	462
+5	141	6	gain	463
+5	141	10	lose	463
+5	141	10	gain	464
+5	141	11	lose	464
+# A Thief in Norg
+5	142	4	gain	454
+5	142	8	lose	454
+# Twenty in Pirate Years
+5	143	5	gain	460
+5	143	6	lose	460
+# Ill Take the Big Box
+5	144	4	gain	465
+5	144	5	lose	465
+# True Will
+5	145	4	gain	470
+5	145	6	lose	470
+5	145	7	gain	471
+5	145	8	lose	471
+# An Undying Pledge
+5	149	2	gain	715
+5	149	3	lose	715
+# Open Sesame
+5	165	1	gain	2051
+# The Missing Piece
+5	193	1	gain	274
+5	193	2	lose	274
+5	193	2	gain	277
+5	193	2	gain	278
+5	193	3	lose	277
+5	193	3	lose	278
+# Trial by Wind
+5	194	0	gain	331
+5	194	1	gain	323
+5	194	2	lose	323
+5	194	2	gain	331
+# Chasing Dreams
+5	199	3	gain	623
+5	199	4	gain	624
+5	199	5	lose	623
+5	199	5	lose	624
+5	199	5	gain	633
+5	199	6	lose	633
+# Olduum
+6	2	0	gain	767
+6	2	1	gain	768
+6	2	2	lose	767
+6	2	2	lose	768
+# Got It All
+6	3	3	gain	772
+6	3	4	lose	772
+# An Empty Vessel
+6	5	4	gain	771
+# Luck of the Draw
+6	6	3	gain	791
+6	6	4	lose	791
+6	6	4	gain	1754
+# No Strings Attached
+6	7	2	gain	798
+6	7	3	lose	798
+6	7	5	gain	1755
+# The Die Is Cast
+6	16	5	gain	790
+6	16	6	lose	790
+# What Friends Are For
+6	19	1	gain	796
+6	19	2	lose	796
+6	19	3	gain	1861
+# Rock Bottom
+6	20	2	gain	1860
+# Beginnings
+6	21	1	gain	829
+6	21	2	gain	832
+6	21	3	gain	830
+6	21	4	gain	833
+6	21	5	gain	831
+# Omens
+6	22	3	gain	835
+6	22	4	lose	835
+# Equipped for All Occasions
+6	24	2	gain	849
+6	24	3	lose	849
+# Against All Odds
+6	26	0	gain	848
+6	26	end	lose	848
+# Puppetmaster Blues
+6	29	1	gain	843
+6	29	2	gain	844
+6	29	3	lose	843
+6	29	3	lose	844
+# Saga of the Skyserpent
+6	43	1	gain	855
+6	43	3	lose	855
+# Ode to the Serpents
+6	44	0	gain	895
+6	44	1	lose	895
+# The Prankster
+6	60	3	gain	1859
+# Vanishing Act
+6	62	2	gain	776
+6	62	3	lose	776
+# Striking a Balance
+6	63	4	gain	805
+6	63	6	lose	805
+# Led Astray
+6	65	3	gain	853
+6	65	4	lose	853
+# Promotion Superior Private
+6	91	0	gain	789
+6	91	2	lose	783
+6	91	2	lose	789
+6	91	2	gain	784
+# Promotion Lance Corporal
+6	92	1	gain	814
+6	92	1	gain	815
+6	92	1	gain	816
+6	92	1	gain	817
+6	92	1	gain	818
+6	92	2	lose	814
+6	92	2	gain	819
+6	92	3	lose	815
+6	92	3	gain	820
+6	92	4	lose	816
+6	92	4	gain	821
+6	92	5	lose	817
+6	92	5	gain	822
+6	92	6	lose	818
+6	92	6	gain	823
+6	92	7	lose	819
+6	92	7	lose	820
+6	92	7	lose	821
+6	92	7	lose	822
+6	92	7	lose	823
+6	92	7	gain	823
+6	92	8	lose	784
+6	92	8	gain	794
+# Promotion Corporal
+6	93	0	gain	824
+6	93	1	lose	824
+6	93	2	lose	794
+6	93	2	gain	795
+# Promotion Sergeant
+6	94	5	lose	795
+6	94	5	gain	825
+# Promotion Sergeant Major
+6	95	3	lose	825
+6	95	3	gain	826
+# Promotion Chief Sergeant
+6	96	4	lose	876
+6	96	4	gain	876
+6	96	5	gain	827
+6	96	end	lose	876
+# Promotion Second Lieutenant
+6	97	1	gain	896
+6	97	5	lose	827
+6	97	5	gain	894
+# Promotion First Lieutenant
+6	98	5	lose	894
+6	98	5	gain	900
+# Lost in Translocation
+7	0	1	gain	912
+7	0	2	gain	913
+7	0	3	gain	914
+7	0	4	lose	912
+7	0	4	lose	913
+7	0	4	lose	914
+7	0	4	gain	1881
+# The Weekly Adventurer
+7	2	0	gain	948
+7	2	2	lose	948
+7	2	2	gain	1883
+# Redeeming Rocks
+7	4	3	gain	953
+# The Dawn of Delectability
+7	5	3	gain	954
+7	5	4	lose	954
+7	5	4	gain	955
+7	5	5	lose	955
+# A Little Knowledge
+7	6	6	gain	946
+# The Flipside of Things
+7	11	1	gain	949
+7	11	2	lose	949
+7	11	2	gain	1879
+# Evil at the Inlet
+7	21	0	gain	968
+7	21	1	lose	968
+# The Fumbling Friar
+7	22	1	gain	969
+7	22	2	lose	969
+# Requiem for the Departed
+7	23	1	gain	970
+7	23	2	lose	970
+# The Lost Book
+7	26	1	gain	971
+7	26	3	lose	971
+7	26	4	gain	972
+7	26	5	lose	972
+# On Sabbatical
+7	32	0	gain	975
+7	32	2	gain	976
+7	32	3	lose	975
+7	32	3	lose	976
+# Downward Helix
+7	33	4	gain	985
+# Say It with a Handbag
+7	41	2	gain	1052
+7	41	5	lose	1052
+7	41	6	gain	1053
+7	41	7	lose	1053
+# Bonds of Mythril
+7	59	3	gain	1270
+7	59	7	lose	1270
+# Face of the Future
+7	61	3	gain	1278
+# Her Memories Homecoming Queen
+7	64	0	gain	1604
+7	64	1	lose	1604
+7	64	1	gain	1606
+# Her Memories Operation Cupid
+7	68	2	gain	1603
+7	68	3	lose	1603
+7	68	4	gain	1612
+# Her Memories Carnelian Footfalls
+7	69	6	gain	1613
+# Her Memories Azure Footfalls
+7	70	5	gain	1613
+# Her Memories Of Malign Maladies
+7	72	4	gain	1607
+7	72	5	lose	1607
+7	72	5	gain	1608
+# An Eye for Revenge
+8	3	1	gain	1580
+8	3	2	lose	1563
+8	3	2	lose	1580
+8	3	2	gain	1430
+# Lost Memories
+8	9	1	gain	1563
+# Breaking the Ice
+9	54	1	gain	2461
+9	54	1	gain	2462
+# Im on a Boat
+9	55	1	gain	2167
+9	55	4	lose	2167
+9	55	4	gain	2205
+# Exotic Delicacies
+9	74	1	gain	2397
+# A Pioneers Best Imaginary Friend
+9	75	2	gain	2273
+# The Old Man and the Harpoon
+9	77	0	gain	2192
+9	77	1	lose	2192
+9	77	1	gain	2193
+9	77	2	lose	2193
+# A Certain Substitute Patrolman
+9	78	0	gain	2274
+9	78	8	lose	2274
+# Transporting
+9	82	0	gain	2275
+9	82	2	lose	2275
+# The Longest Way Round
+9	91	0	gain	2276
+9	91	8	lose	2276
+# Children of the Rune
+9	119	1	gain	2279
+9	119	2	lose	2279

@@ -7,14 +7,25 @@
 //! rewarded and answered like any other. LandSandBoat is the behavioural
 //! reference for the centre (the target's own place) and the radii.
 //!
+//! A wall between the centre and an enemy shelters nobody, as in the original:
+//! only the distance and the height count ([`within`]). The caster's own line
+//! of sight to the target is the cast's to judge.
+//!
 //! Left out are the bodies an ordinary attack could not reach either: people,
 //! hidden and scripted bodies, monsters on their way home, a charmed monster
 //! and, in a battlefield, whoever is not part of that battle.
 use super::*;
 
+/// How far above or below its centre an area action reaches (LandSandBoat).
+pub(super) const HEIGHT: f32 = 8.;
+
+/// Whether an area action of `radius` round `center` reaches `at`.
+pub(super) fn within(center: Vec3, at: Vec3, radius: f32) -> bool {
+    at.distance(center) <= radius && (at.y - center.y).abs() < HEIGHT
+}
+
 /// Bring every idle enemy `inside` holds into the fight, nearest first;
-/// `victim` (0 the player, 1-6 a companion) is who it turns on. Line of sight
-/// counts from `from`. A body a rule refuses stays out and is not struck.
+/// `victim` (0 the player, 1-6 a companion) is who it turns on. A body a rule refuses stays out and is not struck.
 pub(super) fn gather_where(
     s: &mut State,
     from: Vec3,
@@ -34,12 +45,7 @@ pub(super) fn gather_where(
         .filter(|a| a.role == crate::area::Role::Hostile)
         .filter_map(|a| {
             let at = idle_at(s, a.id)?;
-            let seen = || {
-                s.collision
-                    .segment_hit(from + Vec3::Y, at + Vec3::Y)
-                    .is_none()
-            };
-            (inside(at) && seen()).then(|| (at.distance(from), a.id))
+            inside(at).then(|| (at.distance(from), a.id))
         })
         .collect();
     idle.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
@@ -56,7 +62,7 @@ pub(super) fn gather_where(
 
 /// [`gather_where`] for a circle of `radius` yalms round `center`.
 pub(super) fn gather(s: &mut State, center: Vec3, radius: f32, victim: u8) -> Result<(), String> {
-    gather_where(s, center, victim, |at| at.distance(center) <= radius)
+    gather_where(s, center, victim, |at| within(center, at, radius))
 }
 
 /// Where `id` stands, when it is an enemy the player could attack that does
@@ -94,8 +100,8 @@ fn beyond(s: &mut State, id: u32, victim: u8) -> bool {
     true
 }
 
-/// The other enemies in the fight within `radius` yalms of `center` and in
-/// its sight, after [`gather`].
+/// The other enemies in the fight within `radius` yalms of `center`, after
+/// [`gather`].
 pub(super) fn others(s: &State, center: Vec3, radius: f32, main: u32) -> Vec<u32> {
     s.combat_rounds()
         .into_iter()
@@ -103,9 +109,7 @@ pub(super) fn others(s: &State, center: Vec3, radius: f32, main: u32) -> Vec<u32
         .filter(|r| r.active() && r.enemy_hp > 0)
         .map(|r| r.opponent.npc_id())
         .filter(|id| {
-            *id != main
-                && control_position(s, *id)
-                    .is_some_and(|at| pet_actions::reaches(s, center, at, radius))
+            *id != main && control_position(s, *id).is_some_and(|at| within(center, at, radius))
         })
         .collect()
 }

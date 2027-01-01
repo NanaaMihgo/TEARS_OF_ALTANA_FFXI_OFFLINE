@@ -13037,6 +13037,9 @@ pub(crate) mod ordinary_ability_tests {
         assert_eq!(restored, used.clone());
         assert_eq!(restored.tactical.abilities.healing_revision(), 2);
         assert_eq!(restored.party_battle.actor(m).mp, mp);
+        // Called off, the cast gives its MP back.
+        let whole = restored.party_battle.member_mana(m);
+        assert!(whole > mp);
         let mut orphan = restored;
         orphan
             .party_battle
@@ -13050,7 +13053,7 @@ pub(crate) mod ordinary_ability_tests {
                 .reconcile_casts(portable_data.real_magic, portable_data.party_battle)
         };
         orphan.validate().unwrap();
-        assert_eq!(orphan.party_battle.actor(m).mp, mp);
+        assert_eq!(orphan.party_battle.actor(m).mp, whole);
         assert!(
             orphan
                 .tactical

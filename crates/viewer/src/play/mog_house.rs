@@ -323,6 +323,7 @@ impl PlayState {
             .iter()
             .enumerate()
             .map(|(i, e)| ServiceChoice {
+                item: None,
                 id: i as u8,
                 label: if *e == Entry::Leave && !self.in_mog_house() {
                     "Say goodbye".into()

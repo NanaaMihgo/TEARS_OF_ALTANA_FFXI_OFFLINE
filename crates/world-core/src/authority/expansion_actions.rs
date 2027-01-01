@@ -835,7 +835,7 @@ fn release(s: &mut State, cast: Casting) {
             }
             s.expansion.foil = power;
             s.expansion.timers[Timer::Foil as usize] = now + ticks;
-            s.expansion.foil_ready = now + rf::FOIL_RECAST_TICKS;
+            s.expansion.foil_ready = now + u64::from(s.recast_after(rf::FOIL_RECAST_TICKS as u32));
             push(s, Event::Foil);
         }
         Intent::Cast(index) => {
@@ -843,7 +843,8 @@ fn release(s: &mut State, cast: Casting) {
             let Some(level) = geomancy::caster_level(s.career, spell.kind) else {
                 return;
             };
-            s.expansion.spend_spell(index, now);
+            let recast = s.recast_after(spell.recast_ticks() as u32);
+            s.expansion.spend_spell(index, now, recast.into());
             let entrusting = spell.kind == Kind::Indi && s.expansion.active(Timer::Entrust, now);
             let (skill, bonus) = geomancy_skill(s, level);
             // LandSandBoat: Geomancy +N does not reach an entrusted aura.

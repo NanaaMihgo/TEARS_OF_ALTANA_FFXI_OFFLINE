@@ -219,7 +219,7 @@ fn portable_actual_host_paid_candidate_refusal_isolated_from_disk_and_cold_conti
     assert!(h.state().bard_runtime.pending(Source::Player).is_none());
     assert_eq!(
         h.state().bard_runtime.song_recast(Source::Player, song),
-        pending.quote.recast - pending.quote.casting
+        pending.quote.recast
     );
     assert!(
         expected.bard_runtime.pending(Source::Player).is_some(),

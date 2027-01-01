@@ -424,7 +424,7 @@ fn hostile_targets(
             let t = Target::Enemy(r.opponent.npc_id());
             if !targets.contains(&t)
                 && pet_actions::target_position(state, t)
-                    .is_some_and(|p| pet_actions::reaches(state, center, p, 10.))
+                    .is_some_and(|p| super::area_targets::within(center, p, 10.))
             {
                 targets.push(t);
             }
@@ -433,7 +433,7 @@ fn hostile_targets(
             let t = Target::Friendly(r);
             if !targets.contains(&t)
                 && pet_actions::target_position(state, t)
-                    .is_some_and(|p| pet_actions::reaches(state, center, p, 10.))
+                    .is_some_and(|p| super::area_targets::within(center, p, 10.))
             {
                 targets.push(t)
             }

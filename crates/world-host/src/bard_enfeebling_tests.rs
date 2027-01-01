@@ -363,7 +363,7 @@ fn prepared(path: &Path, id: u16) -> (CharacterEntry, Host, Key) {
         assert!(h.state().real_magic.cast().is_none());
         assert_eq!(
             h.state().real_magic.remaining(Spell::Blind),
-            blind.recast_ticks - blind.casting_ticks
+            blind.recast_ticks
         );
     }
     let p = begin(&mut h, id, Target::Enemy(NATIVE));
@@ -481,7 +481,7 @@ fn bard_enfeebling_actual_host_fire_threnody_cold_effect_changes_actual_paid_fir
     assert!(h.state().real_magic.cast().is_none());
     assert_eq!(
         h.state().real_magic.remaining(Spell::Fire),
-        def.recast_ticks - def.casting_ticks
+        def.recast_ticks
     );
     assert_eq!(h.state().bard_knowledge.raw(Skill::Singing), 1);
     assert_eq!(h.state().bard_effects.counters().1, 1);
@@ -527,7 +527,7 @@ fn bard_enfeebling_actual_host_dark_threnody_cold_effect_preserves_actual_paid_s
     );
     assert_eq!(
         h.state().real_magic.remaining(Spell::Sleep),
-        def.recast_ticks - def.casting_ticks
+        def.recast_ticks
     );
     assert_eq!(h.state().bard_knowledge.raw(Skill::Singing), 1);
     assert_eq!(h.state().bard_effects.counters().1, 1);
@@ -618,7 +618,7 @@ fn bard_enfeebling_actual_host_empty_pet_finale_pending_cold_preserves_costs_wit
         h.state()
             .bard_runtime
             .song_recast(Source::Player, song(462)),
-        p.quote.recast - p.quote.casting
+        p.quote.recast
     );
     assert!(h
         .state()
@@ -646,7 +646,7 @@ fn bard_enfeebling_actual_host_empty_pet_finale_pending_cold_preserves_costs_wit
         h.state()
             .bard_runtime
             .song_recast(Source::Player, song(462)),
-        p.quote.recast - p.quote.casting - 1
+        p.quote.recast - 1
     );
     assert!(world_core::job_access::enabled(Job::Bard));
     h.save(&SaveStore::new(&root.0, SCENE), camera()).unwrap();

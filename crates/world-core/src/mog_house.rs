@@ -284,7 +284,7 @@ pub const RECORD_SIZE: usize = HEADER + crate::storage::RECORD_SIZE;
 pub fn safe_refuses(item: Item) -> bool {
     item.stars_rare()
         || crate::drop_gear::rare(item)
-        || crate::lsb_shops::value(item).is_some_and(|v| v.rare())
+        || !item.treasure_key() && crate::lsb_shops::value(item).is_some_and(|v| v.rare())
         || quest_counted(item)
 }
 /// The one-of items a quest counts in the inventory and the home storage.

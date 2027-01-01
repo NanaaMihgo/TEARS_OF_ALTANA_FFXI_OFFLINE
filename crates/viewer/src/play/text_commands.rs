@@ -61,7 +61,7 @@ impl PlayState {
             format!("{}%", (u32::from(now) * 100).div_ceil(max).min(100))
         };
         let caps = self.resource_caps();
-        let (hp, mp) = (self.shown_player_hp(), self.magic.mana);
+        let (hp, mp) = (self.shown_player_hp(), self.mana());
         let job = |job: world_core::jobs::Job, level: u8| {
             format!("{}{level}", ui::items::JOBS[usize::from(job as u8) - 1])
         };

@@ -492,7 +492,7 @@ fn windows() -> Vec<(&'static str, Modal, FieldState)> {
         ]
         .into_iter()
         .enumerate()
-        .map(|(i, (l, b))| ServiceChoice {
+        .map(|(i, (l, b))| ServiceChoice { item: None,
             id: i as u8,
             label: l.into(),
             blocker: b.map(str::to_owned),
@@ -598,6 +598,7 @@ fn windows() -> Vec<(&'static str, Modal, FieldState)> {
         .into_iter()
         .enumerate()
         .map(|(i, l)| ServiceChoice {
+            item: None,
             id: i as u8,
             label: l.into(),
             blocker: None,
@@ -795,11 +796,13 @@ fn re834_scenes() -> Vec<(&'static str, Modal, FieldState, Option<Hit>)> {
                 ],
                 friends: vec![
                     ServiceChoice {
+                        item: None,
                         id: 1,
                         label: "Curilla".into(),
                         blocker: None,
                     },
                     ServiceChoice {
+                        item: None,
                         id: 2,
                         label: "Excenmille".into(),
                         blocker: Some("Out of reach".into()),

@@ -5,6 +5,7 @@ use world_core::kazham::{Pass, Phase, KEYS, PURCHASE};
 impl PlayState {
     fn passage_choices(&self) -> Vec<ServiceChoice> {
         let choice = |id, label: &str, blocker: Option<&str>| ServiceChoice {
+            item: None,
             id,
             label: label.into(),
             blocker: blocker.map(str::to_owned),

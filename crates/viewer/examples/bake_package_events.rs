@@ -96,13 +96,13 @@ fn mission_params(scene: Scene) -> [i32; 8] {
         .filter(|line| world_core::nation_events::served(line))
     {
         for step in line.steps {
-            if let world_core::nation_events::Trigger::Talk(talks) = step.trigger {
-                if talks
-                    .iter()
-                    .any(|t| u32::from(t.npc.zone) == scene.zone && t.event == scene.event)
-                {
-                    return step.params;
-                }
+            if step
+                .trigger
+                .events()
+                .iter()
+                .any(|t| u32::from(t.npc.zone) == scene.zone && t.event == scene.event)
+            {
+                return step.params;
             }
         }
     }

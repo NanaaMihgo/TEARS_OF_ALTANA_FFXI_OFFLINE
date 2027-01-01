@@ -479,6 +479,7 @@ mod tests {
             };
             ActorPose {
                 semantics: Some(binding.clone()),
+                body_points: None,
                 authored_stone_ordinary: false,
                 reaction_state: None,
                 reaction_control_holds: None,

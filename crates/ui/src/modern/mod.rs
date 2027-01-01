@@ -38,7 +38,7 @@ pub mod draw;
 mod gear;
 pub mod loading;
 mod macros;
-mod panels;
+pub(crate) mod panels;
 mod pet;
 // re878: the fishing window.
 mod fishing;
@@ -2098,11 +2098,13 @@ pub(super) mod tests {
             lines: vec!["Choose.".into()],
             rows: vec![
                 ServiceChoice {
+                    item: None,
                     id: 0,
                     label: "Here".into(),
                     blocker: None,
                 },
                 ServiceChoice {
+                    item: None,
                     id: 1,
                     label: "There".into(),
                     blocker: Some("Not yet touched".into()),
@@ -2347,6 +2349,7 @@ pub(super) mod tests {
                     enemy: None,
                     rows: vec![ws(1, None), ws(2, None)],
                     friends: vec![ServiceChoice {
+                        item: None,
                         id: 2,
                         label: "Curilla".into(),
                         blocker: None,

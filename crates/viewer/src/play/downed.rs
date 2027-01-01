@@ -44,6 +44,7 @@ pub(super) fn downed_window(campaign: bool, reraise: Option<u16>) -> Modal {
         title: "Knocked out".into(),
         status: vec!["You have been knocked out.".into(), status],
         choices: vec![ServiceChoice {
+            item: None,
             id: RETURN,
             label,
             blocker: None,

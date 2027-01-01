@@ -67,15 +67,7 @@ pub fn supported_scenes(_events: &crate::events::Events, extra: &[Scene]) -> Vec
             .iter()
             .chain(line.fork().map_or(&[][..], |f| f.steps))
         {
-            if let world_core::nation_events::Trigger::Talk(talks) = step.trigger {
-                for talk in talks {
-                    out.insert(Scene {
-                        zone: u32::from(talk.npc.zone),
-                        event: talk.event,
-                    });
-                }
-            }
-            for talk in step.reminders {
+            for talk in step.trigger.events().iter().chain(step.reminders) {
                 out.insert(Scene {
                     zone: u32::from(talk.npc.zone),
                     event: talk.event,
@@ -83,6 +75,11 @@ pub fn supported_scenes(_events: &crate::events::Events, extra: &[Scene]) -> Vec
             }
         }
     }
+    let reminder = world_core::nation_events::MUSKETEER_REMINDER;
+    out.insert(Scene {
+        zone: u32::from(reminder.npc.zone),
+        event: reminder.event,
+    });
     // re777: the San d'Oria missions' owned events.
     for (zone, event, _) in world_core::sandoria_events::scenes() {
         out.insert(Scene {

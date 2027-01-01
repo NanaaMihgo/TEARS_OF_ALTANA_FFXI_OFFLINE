@@ -287,6 +287,9 @@ pub struct ServiceChoice {
     pub id: u8,
     pub label: String,
     pub blocker: Option<String>,
+    /// The item the row is about: its icon stands in the row and its card
+    /// beside the list.
+    pub item: Option<u32>,
 }
 /// One Settings row: its stable row index on the page, the setting, its
 /// shown value and whether Left/Right arrows step it.

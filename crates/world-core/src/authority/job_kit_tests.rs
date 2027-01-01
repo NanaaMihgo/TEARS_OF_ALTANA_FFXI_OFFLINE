@@ -257,7 +257,7 @@ fn addenda_open_their_spells_and_accession_doubles_the_cost() {
         kit_magic::cost_percent(&h.state, Spell::Cure as u16),
         Some(200)
     );
-    kit_magic::finished(&mut h.state, Spell::Cure);
+    kit_magic::finished(&mut h.state, Spell::Cure).unwrap();
     assert!(!h.state.job_kit.active(Effect::Accession));
     assert!(!h.state.job_kit.active(Effect::Enlightenment));
     assert!(h.state.job_kit.active(Effect::AddendumWhite));

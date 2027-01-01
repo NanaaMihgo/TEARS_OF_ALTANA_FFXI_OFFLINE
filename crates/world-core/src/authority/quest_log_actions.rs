@@ -1140,14 +1140,22 @@ fn rainbow(state: &mut State, zone: u16) {
     }
 }
 
-/// Arriving in an area: a quest whose next step is arriving here moves on
-/// and plays the step's event.
+#[cfg(test)]
 pub(super) fn arrive(state: &mut State) {
+    arrive_beside(state, false);
+}
+
+/// Arriving in an area: a quest whose next step is arriving here moves on
+/// and plays the step's event, unless another scene is `playing`.
+pub(super) fn arrive_beside(state: &mut State, playing: bool) {
     let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
         return;
     };
     rainbow(state, zone);
     state.quest_log.end_calls();
+    if playing {
+        return;
+    }
     // A quest under way whose next step is arriving here, or one that
     // begins by arriving here (on its job, at its level).
     let level = crate::melee_skills::career_level(state.career);

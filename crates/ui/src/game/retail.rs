@@ -339,7 +339,8 @@ impl GameHud {
             }
             let value_w = row.value.as_ref().map_or(0, |v| art.text_width(v) + 4);
             let label = self.item_name(row.item, &row.label);
-            let label = art.fit_ellipsis(&label, value_right - ROW_NAME_X - value_w);
+            let tags = self.rare_ex(art, t, row.item, (x + value_right - value_w, ry + 1));
+            let label = art.fit_ellipsis(&label, value_right - ROW_NAME_X - value_w - tags);
             self.owned_text(art, t, &label, (rx + ROW_NAME_X, ry + 1), row.tint, 160);
             if let Some(v) = &row.value {
                 let vw = art.text_width(v);
@@ -941,6 +942,7 @@ pub(super) mod tests {
                 status: vec!["Choose a crossing.".into()],
                 choices: (0..4)
                     .map(|id| ServiceChoice {
+                        item: None,
                         id,
                         label: format!("Row {id} \u{2014} toggle"),
                         blocker: (id == 3).then(|| "Unavailable".into()),
@@ -1079,6 +1081,7 @@ pub(super) mod tests {
                 status: "Audio 50%".into(),
                 rows: (0..4)
                     .map(|id| ServiceChoice {
+                        item: None,
                         id,
                         label: format!("Row {id}"),
                         blocker: (id == 3).then(|| "Unavailable".into()),
@@ -1158,6 +1161,7 @@ pub(super) mod tests {
         };
         let choices: Vec<ServiceChoice> = (0..3)
             .map(|id| ServiceChoice {
+                item: None,
                 id,
                 label: format!("Place {id}"),
                 blocker: (id == 1).then(|| "Closed".into()),
@@ -1186,6 +1190,7 @@ pub(super) mod tests {
                 lines: vec![],
                 rows: (0..12)
                     .map(|id| ServiceChoice {
+                        item: None,
                         id,
                         label: format!("Place {id}"),
                         blocker: None,

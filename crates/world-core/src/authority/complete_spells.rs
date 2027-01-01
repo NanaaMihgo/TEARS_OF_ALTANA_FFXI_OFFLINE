@@ -103,13 +103,7 @@ pub(super) fn resolve(state: &mut State, cast: crate::real_magic::Cast) -> Resul
             let Some(p) = state.friendly_position(m) else {
                 continue;
             };
-            if cm::area(s)
-                && (p.distance(center) > 10.
-                    || state
-                        .collision
-                        .segment_hit(center + Vec3::Y, p + Vec3::Y)
-                        .is_some())
-            {
+            if cm::area(s) && !super::area_targets::within(center, p, 10.) {
                 continue;
             }
             let applied = if s.support() {

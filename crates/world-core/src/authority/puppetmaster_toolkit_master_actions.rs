@@ -166,7 +166,7 @@ pub(super) fn master_ws_effect(
         .filter(|target| *target != primary)
         .filter(|target| {
             pet_actions::target_position(s, *target).is_some_and(|position| {
-                pet_actions::reaches(s, origin, position, master::AREA_RADIUS)
+                super::area_targets::within(origin, position, master::AREA_RADIUS)
             })
         })
         .collect();
@@ -175,7 +175,7 @@ pub(super) fn master_ws_effect(
         if let Some(r) = hostile.recipient() {
             let target = Target::Friendly(r);
             if target != primary
-                && pet_actions::reaches(s, origin, hostile.position(), master::AREA_RADIUS)
+                && super::area_targets::within(origin, hostile.position(), master::AREA_RADIUS)
             {
                 targets.push(target);
             }

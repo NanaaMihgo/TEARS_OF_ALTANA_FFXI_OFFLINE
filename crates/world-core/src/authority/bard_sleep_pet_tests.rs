@@ -93,7 +93,7 @@ fn sleeping(injured: bool) -> (Authority, Recipient, Key) {
     assert!(h.state.bard_runtime.pending(Source::Player).is_none());
     assert_eq!(
         h.state.bard_runtime.song_recast(Source::Player, song),
-        paid.quote.recast - paid.remaining
+        paid.quote.recast
     );
     (h, recipient, key)
 }

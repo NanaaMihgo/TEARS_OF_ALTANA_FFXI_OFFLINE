@@ -123,7 +123,7 @@ fn mark(state: &mut State, job: Job, piece: Piece) -> bool {
 
 /// Why `piece` of `job`'s set cannot be earned by its quest now.
 pub(super) fn blocker(state: &State, job: Job, part: Piece) -> Option<&'static str> {
-    let Some((item, level)) = piece(job, part) else {
+    let Some((item, _)) = piece(job, part) else {
         return Some("This job's set has no such artifact piece");
     };
     if claimed(state, job, part) {
@@ -135,9 +135,6 @@ pub(super) fn blocker(state: &State, job: Job, part: Piece) -> Option<&'static s
         || !career.equipment_enabled()
     {
         return Some("Artifact pieces require their own campaign main job");
-    }
-    if crate::melee_skills::career_level(career) < level {
-        return Some("Main job level is below this artifact piece");
     }
     if !state.inventory.expanded() {
         return Some("Artifact pieces require the expanded campaign inventory");

@@ -466,7 +466,8 @@ fn bard_records_actual_host_soul_voice_paeon_cold_release_trains_once_and_pulses
         );
         assert_eq!(
             runtime.song_recast(Source::Player, song(378)),
-            1440 - elapsed
+            // Its recast starts as the cast of 480 ends.
+            1440 - elapsed.checked_sub(480).unwrap_or(elapsed)
         );
     }
     let root = Temporary::new();
@@ -1309,16 +1310,14 @@ fn bard_tempo_records_paid_legacy_cure_capture_cold_continue_and_actual_travel()
         host.advance(1. / 60.).unwrap();
     }
     assert!(host.state().real_magic.cast().is_none());
-    let receipt = host
+    // The recast is worked out as the cast ends, under no song here: the
+    // receipt of the seeded March goes with the cast.
+    assert!(host
         .state()
         .bard_tempo
         .receipt(Channel::PlayerSpell(Spell::Cure))
-        .unwrap();
-    assert_eq!(receipt.base_paid, u32::from(base));
-    assert_eq!(
-        receipt.observed_remaining,
-        u32::from(host.state().real_magic.remaining(Spell::Cure))
-    );
+        .is_none());
+    assert_eq!(host.state().real_magic.remaining(Spell::Cure), base);
     let paid = host.checkpoint();
     // The legacy prior PLD fixture starts before its first AutoRefresh phase.
     // This actual tick makes PaladinState used and activates the existing
@@ -1353,7 +1352,7 @@ fn bard_tempo_records_paid_legacy_cure_capture_cold_continue_and_actual_travel()
         host.state()
             .bard_tempo
             .receipt(Channel::PlayerSpell(Spell::Cure)),
-        Some(receipt)
+        None
     );
     assert_eq!(
         backups(&root.0),
@@ -1580,7 +1579,7 @@ fn bard_tempo_records_actual_host_march_cold_release_and_next_song_keeps_capture
     assert_eq!(host.state().magic.mana, mp);
     assert_eq!(host.state().tactical.amount(), tp);
     assert_eq!(host.state().bard_tempo.receipts().count(), 0);
-    let remaining = paeon.recast - paeon.casting;
+    let remaining = paeon.recast;
     assert_eq!(
         host.state()
             .bard_runtime

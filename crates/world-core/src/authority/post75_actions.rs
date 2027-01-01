@@ -216,6 +216,7 @@ pub(super) fn after_paid_cast(
 ) -> Result<(), String> {
     if s.post75_abilities.consume(Ability::Manawell) {
         s.magic.mana = s.magic.mana.max(mana_before);
+        s.real_magic.waive_payment();
     }
     if !quickened && s.post75_abilities.consume(Ability::Spontaneity) {
         s.real_magic.quicken_paid_cast()?;

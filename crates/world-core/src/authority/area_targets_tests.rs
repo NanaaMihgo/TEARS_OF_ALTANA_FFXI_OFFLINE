@@ -71,6 +71,127 @@ fn a_ga_spell_strikes_the_idle_neighbour_and_draws_it_in() {
     }
 }
 
+/// Banishga landed on nobody beyond ten yalms, though it is cast from 21.
+#[test]
+fn a_ga_spell_lands_from_its_whole_cast_range() {
+    for spell in [Spell::Stonega, Spell::Banishga, Spell::BanishgaII] {
+        for far in [5., 15., spell.range() - 0.5] {
+            let mut h = camp();
+            let at = control_position(&h.state, MAIN).unwrap();
+            h.state.player.position = at + Vec3::new(0., 0., far);
+            assert!(apply_area_damage_spell(&mut h.state, cast(spell)).unwrap());
+            only_the_neighbour_joined(&h);
+            assert!(
+                lost(&h, MAIN) > 0 && lost(&h, NEAR) > 0,
+                "{spell:?} from {far}"
+            );
+        }
+    }
+}
+
+/// An area cure is the party's alone: it draws in nobody and heals no enemy.
+#[test]
+fn an_area_cure_reaches_only_the_party() {
+    for spell in [Spell::Curaga, Spell::CuragaIII] {
+        let mut h = camp();
+        let mut round = h.state.round_for_actor(MAIN).unwrap();
+        round.apply_extra_damage(5);
+        store_control_round(&mut h.state, round).unwrap();
+        h.state.health.hp = 1;
+        let cure = crate::real_magic::Cast {
+            target: None,
+            ..cast(spell)
+        };
+        assert!(apply_party_spell(&mut h.state, cure));
+        assert!(h.state.health.hp > 1, "{spell:?}");
+        assert_eq!(lost(&h, MAIN), 5);
+        for id in [NEAR, FAR, PERSON] {
+            assert!(h.state.round_for_actor(id).is_none());
+        }
+    }
+}
+
+/// A wall between two enemies shields neither, and height counts only past
+/// eight yalms: the original asks the distance alone.
+#[test]
+fn a_wall_shields_no_neighbour_but_a_ledge_does() {
+    let at = Vec3::new(1., 2., 1.);
+    assert!(area_targets::within(at, at + Vec3::new(6., 7.9, 0.), 10.));
+    assert!(!area_targets::within(at, at + Vec3::new(0., 8., 0.), 10.));
+    assert!(!area_targets::within(at, at + Vec3::new(10.1, 0., 0.), 10.));
+
+    let mut h = camp();
+    let (x, z) = (1., -5.);
+    let wall = |a: [f32; 3], b: [f32; 3], c: [f32; 3]| [a, b, c];
+    h.state.collision = std::sync::Arc::new(crate::collision::CollisionWorld::new([
+        [[-80., 0., -80.], [80., 0., 80.], [80., 0., -80.]],
+        [[-80., 0., -80.], [-80., 0., 80.], [80., 0., 80.]],
+        wall(
+            [x - 1.5, 0., z - 1.5],
+            [x + 1.5, 0., z + 1.5],
+            [x + 1.5, 9., z + 1.5],
+        ),
+        wall(
+            [x - 1.5, 0., z - 1.5],
+            [x + 1.5, 9., z + 1.5],
+            [x - 1.5, 9., z - 1.5],
+        ),
+    ]));
+    let eyes = |id| control_position(&h.state, id).unwrap() + Vec3::Y;
+    assert!(h
+        .state
+        .collision
+        .segment_hit(eyes(MAIN), eyes(NEAR))
+        .is_some());
+    assert!(apply_area_damage_spell(&mut h.state, cast(Spell::Stonega)).unwrap());
+    only_the_neighbour_joined(&h);
+    assert!(lost(&h, NEAR) > 0);
+}
+
+/// Tester report 0.142.0-rc29: while one monster was fought, a spell aimed at
+/// another was refused. It is cast, and the engagement on the first goes on.
+#[test]
+fn a_spell_is_cast_at_another_monster_than_the_one_fought() {
+    let send = |h: &mut Authority, command| {
+        h.request(Request {
+            sequence: h.next_sequence(),
+            command,
+        })
+        .unwrap()
+    };
+    for engaged in [false, true] {
+        let mut h = camp();
+        let fought = crate::practice::Opponent::Area(MAIN);
+        assert!(h.state.practice.is_some_and(|r| r.opponent == fought));
+        h.state.auto_attack = engaged.then_some(fought);
+        h.state.career = job_pack_tests::career(crate::jobs::Job::RedMage, 50, None);
+        h.state.real_magic = re796_tests::expansion_at(crate::jobs::Job::RedMage, 50, None)
+            .state
+            .real_magic;
+        re801_tests::learn(&mut h, crate::spellbook::Scroll::Gravity);
+        h.state.magic.mana = h.state.resource_caps().mp;
+        assert!(send(&mut h, Command::SelectTarget(Some(NEAR))));
+        let spell = Spell::Gravity;
+        assert_eq!(h.state.real_spell_blocker(spell), None);
+        assert!(send(&mut h, Command::CastReal(spell)), "{spell:?}");
+        let cast = h.state.real_magic.cast().unwrap();
+        assert_eq!(cast.target, Some(crate::practice::Opponent::Area(NEAR)));
+        assert!(fighting(&h, MAIN) && fighting(&h, NEAR));
+        for _ in 0..1200 {
+            if h.state.real_magic.cast().is_none() {
+                break;
+            }
+            h.state.health.hp = h.state.resource_caps().hp;
+            h.advance(1. / 60.).unwrap();
+        }
+        assert!(h.state.real_magic.cast().is_none());
+        for _ in 0..2 {
+            h.advance(1. / 60.).unwrap();
+        }
+        assert_eq!(h.state.auto_attack, engaged.then_some(fought), "{spell:?}");
+    }
+}
+
 #[test]
 fn an_area_enfeeble_and_an_area_weapon_skill_reach_it_too() {
     let mut h = camp();

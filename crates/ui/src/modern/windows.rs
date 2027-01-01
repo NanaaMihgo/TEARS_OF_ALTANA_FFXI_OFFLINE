@@ -1489,7 +1489,10 @@ impl Painter<'_> {
             } else {
                 TEXT
             };
-            let name = self.fit(&name, 13., false, 320.);
+            let tags = row
+                .item
+                .map_or(0., |id| self.rare_ex(id, x + w - 54., ry + 14.));
+            let name = self.fit(&name, 13., false, (w - 114. - tags).min(320.));
             self.text(&name, x + 55., ry + 14., 13., rgb, false);
             if row.equipped {
                 self.text("E", x + 25., ry + 14., 10., TEXT_GOLD, false);

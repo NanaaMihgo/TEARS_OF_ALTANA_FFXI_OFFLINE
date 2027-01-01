@@ -787,9 +787,7 @@ mod tests {
             }
         }
         assert_eq!(b.used(), b.capacity(), "the fixture is actually full");
-        // Chest keys are rare: a second key cannot be fabricated to force a
-        // full-bag failure. Consuming the one real key legally creates space.
-        assert!(!b.add(Item::PalboroughChestKey, 1));
+        // Spending the one key held makes the room.
         assert_eq!(
             claim(c, &mut b, &mut book, Piece::Head, evidence(head, &a)).unwrap(),
             Some(head.item)

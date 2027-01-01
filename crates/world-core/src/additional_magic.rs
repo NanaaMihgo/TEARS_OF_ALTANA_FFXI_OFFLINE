@@ -1172,15 +1172,6 @@ impl Book {
     pub fn set_recast(&mut self, s: Spell, ticks: u16) {
         self.entries[self.find(s).expect("learned additional spell")].recast = ticks;
     }
-    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
-    pub(crate) fn hasten(&mut self, extra: u32, casting: Option<Spell>) {
-        let casting = casting.and_then(|s| self.find(s));
-        for (i, e) in self.entries[..self.count].iter_mut().enumerate() {
-            if casting != Some(i) {
-                crate::ability_wait::cut(&mut e.recast, extra);
-            }
-        }
-    }
     /// One tick of the effects that are up and of weakness alone: what slows a
     /// recast (Hasso, Seigan, Composure) does not slow these.
     pub(crate) fn tick_effects(&mut self) {

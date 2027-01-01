@@ -419,9 +419,10 @@ Settings > Controls has the stick deadzone and invert Y.
   Bastok or Wetata in Windurst Woods; main menu > Magic > Trust calls
   it); more alter egos come from the original Trust quests and ciphers.
   Trade a cipher to a Trust giver (Gondebaud, Clarion Star or
-  Wetata), or talk to one with it in your bag, to learn its alter ego. Three alter egos can be out at once;
+  Wetata), or talk to one with it in your bag, to learn its alter ego.
+  They are dismissed when you save and leave the game. Three alter egos can be out at once;
   Rhapsodies of Vana'diel's Rhapsody in White allows four, Rhapsody in
-  Crimson five.
+  Umber five.
   Once you hold a Trust permit, your other characters can join as
   companions in a role you pick. "Change its jobs", under its name in the
   Trust list, picks its main and support job of those it has unlocked (in
@@ -455,7 +456,9 @@ Settings > Controls has the stick deadzone and invert Y.
   Skills window (F8) lists them. Below the cap, enemies resist your spells
   more often; Healing Magic skill also sets how much cures restore. Attack
   spells hit harder the more INT (Banish and Holy: MND) you have over the
-  target. An interrupted spell gives its MP and its recast back.
+  target. A spell's MP is spent when it is finished, not when
+  you begin it: an interrupted spell costs nothing and may be cast again at
+  once.
 - **Elements.** Monsters resist some elements and are weak to others. A
   spell on its own day or in its own weather sometimes hits harder, and on
   the opposite one softer. A spell of a skillchain's element cast right after

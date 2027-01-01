@@ -110,6 +110,7 @@ fn show_effects_gpu_capture() {
         * Mat4::look_at_rh(eye, at + Vec3::Y, Vec3::Y);
     let poses = vec![ActorPose {
         semantics: None,
+        body_points: None,
         authored_stone_ordinary: false,
         reaction_state: None,
         reaction_control_holds: None,

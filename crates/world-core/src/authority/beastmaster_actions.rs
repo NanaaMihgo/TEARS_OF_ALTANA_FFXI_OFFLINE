@@ -843,7 +843,7 @@ pub(super) fn resolve_move(
             let target = Target::Enemy(r.opponent.npc_id());
             if !targets.contains(&target)
                 && pet_actions::target_position(state, target)
-                    .is_some_and(|p| pet_actions::reaches(state, center, p, 8.))
+                    .is_some_and(|p| super::area_targets::within(center, p, 8.))
             {
                 targets.push(target);
             }
@@ -852,7 +852,7 @@ pub(super) fn resolve_move(
             let target = Target::Friendly(r);
             if !targets.contains(&target)
                 && pet_actions::target_position(state, target)
-                    .is_some_and(|p| pet_actions::reaches(state, center, p, 8.))
+                    .is_some_and(|p| super::area_targets::within(center, p, 8.))
             {
                 targets.push(target);
             }

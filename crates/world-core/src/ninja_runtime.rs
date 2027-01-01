@@ -231,6 +231,14 @@ impl Runtime {
             }
         }
     }
+    /// The completed cast's recast starts, unless it was interrupted.
+    pub(crate) fn start_recast(&mut self, native: u16, left: u16) {
+        if let Some(r) = index(native).map(|i| &mut self.recasts[i]) {
+            if *r > 0 {
+                *r = left;
+            }
+        }
+    }
     /// Interruption cancels the cast and gives its recast back; the tool stays
     /// spent.
     pub fn interrupt(&mut self) -> bool {
@@ -248,15 +256,6 @@ impl Runtime {
             self.pending.take()
         } else {
             None
-        }
-    }
-    /// Worn haste and Fast Cast (`crate::ability_wait::tick_spells`).
-    pub(crate) fn hasten_spells(&mut self, extra: u32) {
-        let casting = self.pending.and_then(|p| index(p.quote.native));
-        for (i, r) in self.recasts.iter_mut().enumerate() {
-            if casting != Some(i) {
-                crate::ability_wait::cut(r, extra);
-            }
         }
     }
     pub fn tick(&mut self) {

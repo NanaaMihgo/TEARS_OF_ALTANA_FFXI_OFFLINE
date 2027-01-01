@@ -374,6 +374,8 @@ pub(crate) struct BattleEffects {
     player_round: Option<crate::result_hold::PlayerRound>,
     /// Each creature model's swing contact (its `ati0` result hand-off).
     creature_contacts: std::collections::HashMap<u16, Option<f32>>,
+    /// Each creature model's effect points ([`BattleEffects::place_points`]).
+    creature_points: std::collections::HashMap<u16, Option<std::sync::Arc<Vec<px::Point>>>>,
     /// The last body's swing contacts ([`BattleEffects::swing_contacts`]).
     contacts: Option<(Body, [Option<f32>; 3])>,
 }
@@ -485,6 +487,7 @@ impl BattleEffects {
             motions: Vec::new(),
             player_round: None,
             creature_contacts: Default::default(),
+            creature_points: Default::default(),
             contacts: None,
         })
     }
@@ -823,6 +826,40 @@ impl BattleEffects {
             self.pending.push(pending);
         }
     }
+    /// The effect points of `body`, baked with its melee routines.
+    fn body_points(&self, body: Body) -> Option<Vec<px::Point>> {
+        [battle::DAMAGE, battle::HIT, battle::DEATH, battle::EVADE]
+            .into_iter()
+            .chain(battle::SWING)
+            .filter_map(|r| self.key(body, r))
+            .find_map(|(_, k)| self.runtime.cache().entry(k))
+            .map(|e| e.points.clone())
+    }
+    /// Give each pose of a monster, a pet or an alter ego standing on a
+    /// creature's rig its model's own effect points, so a spell cast on it
+    /// lands on its body as a blow does, not on the ground it stands on.
+    /// `model` is the creature model of a pose, if it has one.
+    pub(crate) fn place_points(
+        &mut self,
+        poses: &mut [ActorPose],
+        model: &dyn Fn(&ActorPose) -> Option<u16>,
+    ) {
+        for pose in poses {
+            if pose.race != 0 || pose.semantics.is_some() || pose.bones.is_empty() {
+                continue;
+            }
+            let Some(model) = model(pose) else {
+                continue;
+            };
+            if !self.creature_points.contains_key(&model) {
+                let points = self
+                    .body_points(Body::Creature(model))
+                    .map(std::sync::Arc::new);
+                self.creature_points.insert(model, points);
+            }
+            pose.body_points = self.creature_points[&model].clone();
+        }
+    }
     /// The semantic points placing `entity`'s endpoint: its own bound rig,
     /// else its body's baked table; `None` with no bone frames (root table).
     fn points(&self, body: Option<Body>, pose: &ActorPose) -> (Option<Vec<px::Point>>, bool) {
@@ -832,14 +869,7 @@ impl BattleEffects {
         if let Some(binding) = pose.semantics.as_ref().filter(|b| b.rig.is_valid()) {
             return (Some(binding.points.to_vec()), false);
         }
-        let table = body.and_then(|b| {
-            [battle::DAMAGE, battle::HIT, battle::DEATH, battle::EVADE]
-                .into_iter()
-                .chain(battle::SWING)
-                .filter_map(|r| self.key(b, r))
-                .find_map(|(_, k)| self.runtime.cache().entry(k))
-                .map(|e| e.points.clone())
-        });
+        let table = body.and_then(|b| self.body_points(b));
         (Some(table.unwrap_or_else(px::Point::root_table)), false)
     }
     /// Start every due routine at `now` and hand its children off.
@@ -1356,6 +1386,60 @@ mod tests {
             // Cached for the same body.
             assert_eq!(fx.swing_contacts(body), contacts);
         }
+    }
+    /// Owned caches (`FFXI_BATTLE_EFFECTS_TEST`): a spell on a monster lands
+    /// on its own body. Every creature model with a hit routine has a full
+    /// point table, and the chest point of nearly all of them sits on a bone
+    /// of the body, not on the root on the ground.
+    #[test]
+    fn owned_monster_poses_take_their_models_points() {
+        let Some(paths) = std::env::var_os("FFXI_BATTLE_EFFECTS_TEST") else {
+            return;
+        };
+        let caches = std::env::split_paths(&paths)
+            .map(|p| Cache::read(&p))
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        let mut fx = BattleEffects::new(merge(caches).unwrap()).unwrap();
+        let models: std::collections::BTreeSet<u16> = fx
+            .runtime
+            .cache()
+            .entries
+            .iter()
+            .filter_map(|e| match battle::decode(e.key) {
+                Some((Owner::Creature(m), r)) if r == battle::DAMAGE => Some(m),
+                _ => None,
+            })
+            .collect();
+        assert!(!models.is_empty());
+        let mut poses = vec![ActorPose {
+            semantics: None,
+            body_points: None,
+            authored_stone_ordinary: false,
+            reaction_state: None,
+            reaction_control_holds: None,
+            head_model: None,
+            ranged: Default::default(),
+            id: crate::effects::ActorId::Npc(1),
+            race: 0,
+            world: Mat4::IDENTITY,
+            bones: vec![Mat4::IDENTITY],
+            size: 1.,
+            generation: 1,
+        }];
+        let mut grounded = 0;
+        for model in &models {
+            poses[0].body_points = None;
+            fx.place_points(&mut poses, &|_| Some(*model));
+            let points = poses[0].body_points.as_ref().expect("points of the model");
+            assert_eq!(points.len(), 128, "{model}");
+            grounded += usize::from(points.iter().all(|p| p.bone() == 0));
+        }
+        assert!(
+            grounded * 50 < models.len(),
+            "{grounded} of {} models have only their root",
+            models.len()
+        );
     }
     #[test]
     fn owned_species_supplement_joins_the_battle_caches() {

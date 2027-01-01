@@ -344,6 +344,7 @@ impl PlayState {
             .take(MAX_ROWS)
             .enumerate()
             .map(|(i, (label, blocker, _))| ServiceChoice {
+                item: None,
                 id: i as u8,
                 label,
                 blocker: blocker.map(str::to_owned),

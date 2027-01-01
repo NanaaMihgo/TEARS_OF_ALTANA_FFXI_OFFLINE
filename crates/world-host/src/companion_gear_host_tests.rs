@@ -326,15 +326,38 @@ fn companion_equipment_is_written_to_its_own_save_and_its_seat_fights_with_it() 
     let last = fs::read(&ayla_path).unwrap();
     assert_eq!(last[..12], original[..12]);
 
-    // Save & Continue: the seat restages her gear from her own save.
+    // Save & Continue: called again, her seat wears what her own save holds.
     host.save(&store(100), camera()).unwrap();
     drop(host);
     drop(entry);
     let mut entry = CharacterEntry::load(&root);
     let mut host = Host::new(field(100), entry.gate(), store(100));
     host.continue_character(&mut entry).unwrap();
-    assert_eq!(host.state().party_battle.seat_gear(m), None, "not yet read");
-    host.advance(1. / 60.).unwrap();
+    // Alter egos leave as the game is left: she is called again.
+    assert_eq!(host.state().trust.seat_of_alter_ego("Ayla"), None);
+    assert_eq!(host.state().party_battle.seat_gear(m), None);
+    // (The recast of her last call runs on: minutes, not more.)
+    let called = (0..40).any(|_| {
+        for _ in 0..600 {
+            host.advance(1. / 60.).unwrap();
+        }
+        send(
+            &mut host,
+            Command::Trust(TrustIntent::CallCharacter {
+                row: ayla.row,
+                preset: Preset::Melee,
+            }),
+        )
+    });
+    assert!(called, "{}", last_line(&host));
+    for _ in 0..180 {
+        host.advance(1. / 60.).unwrap();
+    }
+    let m = host
+        .state()
+        .trust
+        .seat_of_alter_ego("Ayla")
+        .expect("Ayla joined again");
     assert_eq!(
         host.state().party_battle.seat_gear(m).map(|g| g.defense),
         Some(fits.defense)

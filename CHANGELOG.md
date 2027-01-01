@@ -30,7 +30,37 @@ activities, usable items, jobs, monster models); 0.142.0-rc22 (two fixes for
 rc21: area changes and clerks behind counters); 0.142.0-rc24 (testers'
 reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26 (frame rate indoors); 0.142.0-rc27 (testers' reports on rc25);
 0.142.0-rc28 (saves rc27 could not open); 0.142.0-rc29 (testers' reports on
-rc28).
+rc28); 0.142.0-rc30 (testers' reports on rc29).
+
+**New in rc30** (the baked game data is the same as in rc29).
+
+- Bastok 3-1, The Four Musketeers: the scene plays as you enter Beadeaux, the
+  twenty Copper Quadav are counted in Beadeaux, and the mission ends as you
+  leave it for the Pashhow Marshlands. Nobody has to be looked for in either.
+- Scenes that fade the screen no longer leave it white or black.
+- Fast Cast and haste shorten a spell's recast as the spell completes, and the
+  timer starts at the shortened time: Gravity at 55.5 seconds with Fast Cast
+  II. The spell list shows the cast time and recast you have now.
+- MP is spent when a spell completes. You still need all of it to begin, and
+  an interrupted spell costs nothing, for your alter egos too.
+- Area spells (-ga, -ja, Diaga and the like) hit every enemy in reach of the
+  target, whether you have targeted or fought it or not, behind a ledge or a
+  corner too. Curaga and the like still reach only your party.
+- A spell can be cast at another enemy than the one you are fighting.
+- Hits make their sound again, and spell effects play at an enemy's body
+  instead of its feet.
+- Enspell effects show in every area.
+- Alter egos walk through an object, a fence or a wall in their way instead of
+  getting stuck, and leave when you save and leave the game.
+- Rhapsody in Umber allows five alter egos.
+- Chest and coffer keys are no longer Rare: they stack.
+- Quests hand over their key items on the way and take them back when they are
+  used, as the Crawler Blood of Enveloped in Darkness. A quest already under
+  way has them too. The chat log says it in blue: "Received Key Item: Old
+  Pocket Watch".
+- Item lists show the Rare and Ex marks. The Sparks shops show an item's icon
+  and card as you go down their lists. When comparing equipment every
+  improvement is green, a lower delay too.
 
 **New in rc29.** Build the game again with the launcher: the spell graphics,
 footsteps, sounds and gates are part of the built game data.

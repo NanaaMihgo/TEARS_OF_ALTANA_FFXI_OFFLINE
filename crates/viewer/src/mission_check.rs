@@ -1084,6 +1084,35 @@ pub fn verify_mission(
                     carried = host.checkpoint();
                     text
                 }
+                Trigger::Scene(talks) => {
+                    let t = &talks[0];
+                    let zone = t.npc.zone;
+                    let (host, _entry) = areas.host(&root, zone, &carried, |_| Vec::new())?;
+                    if host.state().maw_event.map(|(z, e, _, _)| (z, e)) != Some((zone, t.event)) {
+                        write(&report);
+                        return Err(format!(
+                            "rank {rank} step {i}: arriving in zone {zone} plays no event {}",
+                            t.event
+                        ));
+                    }
+                    let cue = ne::Cue {
+                        nation,
+                        rank,
+                        step: i as u8,
+                        advances: true,
+                        zone,
+                        event: t.event,
+                        params: t.params.unwrap_or(step.params),
+                        outcome: step.outcome,
+                    };
+                    let (_, seconds, pages, speakers) = run_event(&events, &cue, host.state())?;
+                    carried = host.checkpoint();
+                    format!(
+                        "arrive in zone {zone}: event {zone}/{} ran {seconds:.1} s, {pages} pages, speakers [{}]",
+                        t.event,
+                        speakers.join(", ")
+                    )
+                }
                 Trigger::Arrive(zone) => {
                     let (host, _entry) = areas.host(&root, zone, &carried, |_| Vec::new())?;
                     let arrived = host.checkpoint();
