@@ -340,7 +340,19 @@ fn the_pouch_lies_at_its_point_of_garlaige_citadel() {
         assert!(h.state.quest_log.has_key(dg::POUCH));
         let npc = h.state.npcs.iter().find(|n| n.id == point.id).unwrap();
         assert_eq!(npc.pages, [dg::GOT_POUCH]);
+        // The log waits for the answer, then tells it once or not at all.
+        let told = |h: &Authority| {
+            let entries = h.state.battle.entries().iter();
+            entries
+                .filter(|e| e.kind.line().contains("Weighted Stones"))
+                .count()
+        };
+        h.state.conversation.close();
+        h.advance(0.1).unwrap();
+        assert_eq!(told(&h), 0);
         answer(&mut h, dg::POUCH_EVENT, played, option);
+        h.advance(0.1).unwrap();
+        assert_eq!(told(&h), usize::from(held));
         assert_eq!(h.state.quest_log.has_key(dg::POUCH), held, "{option}");
         assert_eq!(said(&h, dg::GOT_POUCH), usize::from(held));
         assert!(!h.state.conversation.is_open());

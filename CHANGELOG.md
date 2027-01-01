@@ -51,6 +51,8 @@ footsteps, sounds and gates are part of the built game data.
 - The builder keeps what an earlier build made when one of its steps fails,
   and the launcher names what a build is missing (footsteps, graphics, ...).
 - Footsteps are heard, by ground and footwear.
+- The Synthesis window steps aside while the crystal is at work, so its effect
+  can be seen; Enter or Esc brings the window back at once.
 - Interiors, dungeons and the Mog House are a little brighter. Settings >
   Graphics > Indoor light changes it or turns it off.
 - Invisible, Hide and Camouflage show on your character. Casting, using an

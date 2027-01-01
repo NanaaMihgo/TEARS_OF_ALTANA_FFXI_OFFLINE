@@ -1781,7 +1781,9 @@ inner side of a Banishing Gate always opens, and the gates stand as at first
 each time the area is entered. The plates of the Banishing Gates themselves
 cannot be stepped on, and the Necropolis' braziers are not set up. Checked by
 tests, by a bake of the two zones' doors and by walking their collision (a
-plate can be reached from either side of every shut gate); not played.
+plate can be reached from either side of every shut gate). Seen in runs of the
+game: a switch plate changing the Necropolis' gates over, and the pouch found
+and opening Banishing Gate #1.
 
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
@@ -4273,8 +4275,10 @@ sound was measured at the game's audio output during the show, not
 listened to. The engine differs in order, by design: the host resolves
 the synthesis at once, so crafting stays quick; the items come first and
 the show follows, and the result's log line and notice wait until the
-result's effect has run (not seen in a run of the game yet); a new
-synthesis replaces a show still running and moving ends it. Some of the effect schedulers' commands are not played (the
+result's effect has run; a new synthesis replaces a show still running and
+moving ends it. The Synthesis window steps aside for the show (a run started
+with Synthesize all keeps it, for its Stop row); Enter or Esc brings it back at
+once. Some of the effect schedulers' commands are not played (the
 bake tool reports how many). A build without
 `ui/show.effects` or `ui/body.shows` shows the part it has. The kneel
 and crafting pose were checked on every body in off-screen renders, and
