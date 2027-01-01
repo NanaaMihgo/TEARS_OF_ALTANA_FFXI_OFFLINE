@@ -1729,3 +1729,19 @@
 165	17453065	Shadow of Rage	-465.000	-167.000	-236.000	66	66	772	mission:20
 165	17453066	Shadow of Rage	-465.000	-167.000	-244.000	66	66	772	mission:20
 170	17473537	Fenrir Prime	340.000	47.000	-337.000	70	70	792	mission:21
+# The same missions' ??? fights (formations 22 to 27), ids, names, looks, spots and levels LandSandBoat's
+# (sql/mob_spawn_points.sql, mob_groups.sql and mob_pools.sql of the same commit): Bastok 6-1's Sphinxes, 6-2's
+# Salamander and Magma, 7-1's Mokkurkalfi, 9-1's Gigaplasm, Windurst 6-1's four Jacks and 8-2's two Queens.
+125	17289654	Eastern Sphinx	-327.799	-2.859	-114.501	62	62	402	mission:22
+125	17289655	Western Sphinx	-329.357	-4.004	-110.601	62	62	402	mission:22
+205	17616897	Salamander	168.791	0.900	-19.828	64	66	329	mission:23
+205	17616898	Magma	173.160	-0.900	-26.986	65	65	281	mission:23
+122	17276929	Mokkurkalfi	104.729	-4.143	-115.265	68	70	432	mission:24
+122	17276930	Mokkurkalfi	101.918	-4.000	-115.265	68	70	432	mission:24
+212	17645794	Gigaplasm	-130.000	1.000	252.000	70	70	292	mission:25
+194	17572197	Jack of Cups	-291.000	0.001	-662.000	62	62	431	mission:26
+194	17572198	Jack of Batons	-291.000	0.001	-657.000	62	62	431	mission:26
+194	17572199	Jack of Swords	-295.000	0.001	-659.000	62	62	431	mission:26
+194	17572200	Jack of Coins	-291.000	0.001	-659.000	62	62	431	mission:26
+194	17572201	Queen of Swords	-422.000	0.001	618.000	72	72	431	mission:27
+194	17572202	Queen of Coins	-422.000	0.001	621.000	72	72	431	mission:27

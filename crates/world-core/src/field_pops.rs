@@ -240,7 +240,11 @@ pub fn items() -> impl Iterator<Item = u16> {
 
 /// The monster's name (its quest spawn row's).
 pub fn name(monster: u32) -> String {
-    crate::quest_spawns::spawn(monster).map_or_else(|| "Something".into(), |s| s.name.clone())
+    let field = || crate::field_spawns::spawn(monster).map(|s| s.name.clone());
+    crate::quest_spawns::spawn(monster)
+        .map(|s| s.name.clone())
+        .or_else(field)
+        .unwrap_or_else(|| "Something".into())
 }
 
 fn label(item: u16) -> String {
@@ -463,6 +467,7 @@ impl Session {
         let hidden = finds().iter().find(|f| f.id == id).map(|f| f.rest);
         let seconds = hidden
             .or_else(|| pops().iter().find(|p| p.id == id).map(|p| p.rest))
+            .or_else(|| crate::nation_events::lure(id).map(|l| l.rest))
             .unwrap_or(0);
         self.resting.retain(|(i, t)| *i != id && tick < *t);
         self.resting

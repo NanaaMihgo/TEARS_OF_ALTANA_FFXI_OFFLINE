@@ -213,6 +213,32 @@ pub(crate) const fn table_cue(zone: u16, table: u16, event: u16, params: [i32; 8
     }
 }
 
+/// `cue` as gate guard `guard` plays it: Endracion's events are numbered
+/// 1000 to 1044; Ambrotien's are those and 1000 more up to rank 5, and the
+/// next number from 6-2 on; Grilau's are Endracion's numbers in Northern San
+/// d'Oria.
+pub fn said_by(cue: Cue, guard: u32) -> Cue {
+    use crate::nation_mission::{AMBROTIEN, GRILAU};
+    if cue.zone != SOUTHERN || !(1000..1045).contains(&cue.event) {
+        return cue;
+    }
+    match guard {
+        AMBROTIEN if cue.event < 1032 => Cue {
+            event: cue.event + 1000,
+            ..cue
+        },
+        AMBROTIEN => Cue {
+            event: cue.event + 1,
+            ..cue
+        },
+        GRILAU => Cue {
+            zone: NORTHERN,
+            ..cue
+        },
+        _ => cue,
+    }
+}
+
 /// A gate guard (Endracion) offers `mission`; `before` is the progress
 /// before the host accepted it.
 ///
@@ -255,7 +281,7 @@ pub fn offer(before: Progress, mission: Id) -> Option<Cue> {
 /// Whether an offer event's outcome accepts (see [`offer`]).
 pub fn confirmed(cue: Cue, work: i32) -> bool {
     match (cue.event, cue.outcome) {
-        (1009, Outcome::Equals(v)) => work == v || work == v - 100,
+        (1009 | 2009, Outcome::Equals(v)) => work == v || work == v - 100,
         (_, outcome) => outcome.accepts(work),
     }
 }
@@ -340,8 +366,9 @@ pub fn investigation(kind: Investigation) -> Cue {
 /// A rank-2 step carried out (`before` and `after` the transition, `actor`
 /// the NPC examined).
 ///
-/// 2-1, on the engine's route (Vicorpasse, Ruillont, the knight keeping the
-/// sword, Ruillont, Vicorpasse): 102/108 (Vicorpasse, the squad captain),
+/// 2-1, on the engine's route (Galaihaurat, Equesobillot, Deaufrain,
+/// Vicorpasse, Ruillont, the knight keeping the sword, Ruillont, Vicorpasse):
+/// 102/110, 101, 102 and 108 (Vicorpasse, the squad captain),
 /// 193/1 (Ruillont, without his sword), the keeper's 102/112
 /// (Equesobillot), 113 (Deaufrain) or 114 (Galaihaurat) (the knight who
 /// kept the sword), the sword trade 193/2 ([`sword_returned`]) and 102/115 (the Rescue Training
@@ -352,8 +379,11 @@ pub fn rank_two(before: Progress, after: Progress, actor: u32) -> Option<Cue> {
     use crate::nation_mission as nm;
     let mission = before.active()?;
     let (zone, event) = match (mission, before.stage(), actor) {
-        (Id::RescueDrill, 0, nm::VICORPASSE) => (LA_THEINE, 108),
-        (Id::RescueDrill, 1, nm::RUILLONT) => (ORDELLE, 1),
+        (Id::RescueDrill, 0, a) if a == nm::SWORD_KEEPERS[2] => (LA_THEINE, 110),
+        (Id::RescueDrill, 6, a) if a == nm::SWORD_KEEPERS[1] => (LA_THEINE, 101),
+        (Id::RescueDrill, 7, a) if a == nm::SWORD_KEEPERS[0] => (LA_THEINE, 102),
+        (Id::RescueDrill, 8, nm::VICORPASSE) => (LA_THEINE, 108),
+        (Id::RescueDrill, 1 | 6..=8, nm::RUILLONT) => (ORDELLE, 1),
         (Id::RescueDrill, 2, a) if a == nm::SWORD_KEEPERS[1] => (LA_THEINE, 112),
         (Id::RescueDrill, 2, a) if a == nm::SWORD_KEEPERS[0] => (LA_THEINE, 113),
         (Id::RescueDrill, 2, a) if a == nm::SWORD_KEEPERS[2] => (LA_THEINE, 114),
@@ -591,7 +621,13 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
     ] {
         push(investigation(kind));
     }
+    // The first visits' scenes of Heavens Tower and Davoi.
+    push(cue(TOWER, 42, [0; 8]));
+    push(cue(DAVOI, 116, [0; 8]));
     for (zone, event) in [
+        (LA_THEINE, 110),
+        (LA_THEINE, 101),
+        (LA_THEINE, 102),
         (LA_THEINE, 108),
         (ORDELLE, 1),
         (LA_THEINE, 112),
@@ -604,6 +640,18 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
         (NORTHERN, 695),
     ] {
         push(cue(zone, event, [0; 8]));
+    }
+    // The same of the other two gate guards.
+    for (zone, event, params) in out.clone() {
+        for guard in [
+            crate::nation_mission::AMBROTIEN,
+            crate::nation_mission::GRILAU,
+        ] {
+            let c = said_by(cue(zone, event, params), guard);
+            if !out.iter().any(|(z, e, _)| (*z, *e) == (c.zone, c.event)) {
+                out.push((c.zone, c.event, c.params));
+            }
+        }
     }
     out
 }
@@ -988,10 +1036,18 @@ mod tests {
         assert_eq!(RANK_THREE_TO_SIX.len(), 46);
         // re781: 37 events of 6-1..9-2.
         assert_eq!(later::SCENES.len(), 37);
-        assert_eq!(
-            scenes.len(),
-            22 + 5 + RANK_THREE_TO_SIX.len() + later::SCENES.len()
-        );
+        // The scenes on entering Heavens Tower and Davoi, and the three
+        // briefings of the Rescue Drill before Vicorpasse's.
+        let own = 22 + 2 + 3 + 5 + RANK_THREE_TO_SIX.len() + later::SCENES.len();
+        // Every gate guard event again, as Ambrotien and as Grilau play it.
+        let guards = scenes
+            .iter()
+            .filter(|(zone, event, _)| *zone == NORTHERN && (1000..1045).contains(event))
+            .count();
+        assert_eq!(guards, 18);
+        assert_eq!(scenes.len(), own + 2 * guards);
+        let once: std::collections::BTreeSet<_> = scenes.iter().map(|s| (s.0, s.1)).collect();
+        assert_eq!(once.len(), scenes.len());
         for (zone, _, _) in &scenes {
             assert!(ZONES.contains(zone), "zone {zone}");
         }

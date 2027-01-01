@@ -60,12 +60,18 @@ formation 14 1 sandoria.heir.commanders 206 0a378f9139dca421 0x010ce252 54000 pa
 formation 13 2 sandoria.heir.opening.force 206 0a378f9139dca421 0x010ce252 54000 room pack=rank10 0x010ce019 0x010ce01a 0x010ce01b 0x010ce01c 0x010ce01d 0x010ce01e 0x010ce01f 0x010ce020 0x010ce021 0x010ce022 0x010ce023
 formation 14 2 sandoria.heir.commanders 206 0a378f9139dca421 0x010ce252 54000 room pack=rank10 0x010ce016 0x010ce017 0x010ce018
 formation 15 1 sandoria.barriers.birds 105 a091a9722cc49366 0x010691f0 54000 pack=rank10 0x01069191 0x01069192
+# The island's ??? stands at its own spot, far from the birds' places: the
+# fight is entered through it, and the way back is beside it. The old row stays.
+formation 15 2 sandoria.barriers.birds 105 a091a9722cc49366 0x010691f0 54000 room pack=rank10 0x01069191 0x01069192
 
 # Later Bastok/Windurst mission encounters: explicit earned admission and a
 # simultaneous linked group. Fifteen-minute attempt limits and encounter phases
 # are authored offline policy. Existing stage records remain byte-compatible.
 # Full Moon Fountain: four aces for rank6; Moon Reading includes Fenrir as well.
 formation 16 1 windurst.fountain.aces 170 9aa6178b20501fa9 0x010aa09c 54000 room pack=nations 0x010aa004 0x010aa005 0x010aa006 0x010aa007
+# The way in is the Moon Spiral of the fountain (LandSandBoat's MS_Entrance), no longer Ajido-Marujido: formations 16
+# and 21 have a second revision of the same opponents for it.
+formation 16 2 windurst.fountain.aces 170 9aa6178b20501fa9 0x010aa08e 54000 room pack=nations 0x010aa004 0x010aa005 0x010aa006 0x010aa007
 formation 17 1 windurst.saintly.invitation 146 294e4a17fa8580c9 0x01092241 54000 room pack=nations 0x01092007 0x01092008 0x01092009 0x0109200a
 # Engine-authored shared room: union of member16m disks, supported floor band.
 # Previous revision keeps individual home leashes and its exact save identity.
@@ -76,3 +82,14 @@ formation 18 1 bastok.chains.antica 208 4573d0275e174fe5 0x010d022a 54000 pack=n
 formation 19 1 bastok.paths.zeid.first 165 26b5c1741d6a90be 0x010a50d9 54000 room pack=nations 0x010a5007
 formation 20 1 bastok.paths.zeid.shadows 165 26b5c1741d6a90be 0x010a50d9 54000 room pack=nations 0x010a5008 0x010a5009 0x010a500a
 formation 21 1 windurst.moon.reading 170 9aa6178b20501fa9 0x010aa09c 54000 room pack=nations 0x010aa001 0x010aa004 0x010aa005 0x010aa006 0x010aa007
+formation 21 2 windurst.moon.reading 170 9aa6178b20501fa9 0x010aa08e 54000 room pack=nations 0x010aa001 0x010aa004 0x010aa005 0x010aa006 0x010aa007
+
+# The Bastok and Windurst missions' ??? fights: each mark or gate (`nation_events::ENCOUNTERS`, `area_npcs`) calls its
+# opponents, who must all fall in one attempt of fifteen minutes (authored). Bastok 6-1, 6-2, 7-1 and 9-1; Windurst 6-1
+# at the laboratory's gate and 8-2 at the Cracked Wall.
+formation 22 1 bastok.altepa.sphinxes 125 a9ba97063f31e164 0x0107d21d 54000 pack=nations 0x0107d1b6 0x0107d1b7
+formation 23 1 bastok.cauldron.rivals 205 549b8d0843c38d6f 0x010cd13e 54000 pack=nations 0x010cd001 0x010cd002
+formation 24 1 bastok.romaeve.mokkurkalfi 122 a6e6c8687c712ceb 0x0107a117 54000 pack=nations 0x0107a001 0x0107a002
+formation 25 1 bastok.gustav.gigaplasm 212 99dacc9e54df099c 0x010d413c 54000 pack=nations 0x010d40e2
+formation 26 1 windurst.laboratory.jacks 194 0fa0e35e544b8a03 0x010c21aa 54000 pack=nations 0x010c2165 0x010c2166 0x010c2167 0x010c2168
+formation 27 1 windurst.wall.queens 194 0fa0e35e544b8a03 0x010c21a4 54000 pack=nations 0x010c2169 0x010c216a

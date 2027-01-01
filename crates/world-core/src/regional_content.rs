@@ -664,9 +664,10 @@ mod tests {
         // Gate N5: the nation missions' four Cardian aces, four Yagudo
         // champions and three Antica; Gate N6 the Throne Room's Zeid (two)
         // and Shadow of Rage, Davoi's Purpleflash Brukdok (bound to nobody
-        // now) and Fenrir Prime.
+        // now) and Fenrir Prime; the seven of the missions' ??? fights
+        // (Sphinx, Salamander, Magma, Mokkurkalfi, Gigaplasm, Jack, Queen).
         let nation = crate::enemies::Catalog::parse(crate::nation_events::enemy_source()).unwrap();
-        assert_eq!(nation.len(), 16);
+        assert_eq!(nation.len(), 23);
         // re749: one level profile per level the field spawns use (re764:
         // and one notorious profile per level the field NMs use).
         let field: usize = crate::field_spawns::enemy_sources()

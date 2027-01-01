@@ -346,15 +346,30 @@ fn qubia(steps: usize) -> Authority {
     h
 }
 
+/// Rank `rank` of a Bastok servant up to where its next step is a shared
+/// battlefield: the number of steps done.
+fn steps_to_battlefield(rank: u8) -> usize {
+    let mut s = bastok(0);
+    for done in 0..600 {
+        let (line, p) = s.line().unwrap();
+        let next = ne::next_step(line, p.active(), p.stage()).unwrap();
+        let fight = line.step(next).unwrap().trigger;
+        if line.rank == rank && matches!(fight, ne::Trigger::Battlefield { .. }) {
+            return done;
+        }
+        s.perform_step(Nation::Bastok).unwrap();
+    }
+    panic!("no battlefield in rank {rank}");
+}
+
 #[test]
 fn a_bastok_rank_five_enters_the_shared_rank_five_battlefield() {
-    // Ranks 1-4 (13 + 20 + 33 + 9 steps) and rank 5's accept, briefing and
-    // Zeid: the next step is The Rank 5 Mission.
-    let before = 13 + 20 + 33 + 9;
-    let mut early = qubia(before + 2);
+    // Ranks 1-4, and rank 5 up to The Rank 5 Mission.
+    let steps = steps_to_battlefield(5);
+    let mut early = qubia(steps - 1);
     assert!(nation_event_actions::battlefield(&early.state).is_none());
     assert!(!send(&mut early, Command::EnterBattlefield));
-    let mut h = qubia(before + 3);
+    let mut h = qubia(steps);
     assert_eq!(
         nation_event_actions::battlefield(&h.state),
         Some((ne::RANK_FIVE_FORMATION, ne::BURNING_CIRCLE.id))
@@ -370,7 +385,7 @@ fn a_bastok_rank_five_enters_the_shared_rank_five_battlefield() {
     );
     // A save in the battlefield restores (the formation is the step's).
     let saved = h.checkpoint();
-    let mut fresh = qubia(before + 3);
+    let mut fresh = qubia(steps);
     fresh.restore(saved.clone()).unwrap();
     assert_eq!(fresh.checkpoint(), saved);
     // An attendant does not complete the step; the Archlich does.
@@ -382,7 +397,7 @@ fn a_bastok_rank_five_enters_the_shared_rank_five_battlefield() {
         stage + 1
     );
     // Outside a formation the boss's defeat is no battlefield victory.
-    let mut outside = qubia(before + 3);
+    let mut outside = qubia(steps);
     assert!(!nation_event_actions::defeat(
         &mut outside.state,
         ne::ARCHLICH
@@ -396,19 +411,27 @@ fn enter(h: &mut Authority) -> bool {
     entered
 }
 
+/// The served nation's record at `stage` of the battle's rank (a saved stage
+/// no new character comes by any more, too).
 fn encounter_progress(e: &ne::Encounter, stage: u8) -> crate::other_nations::State {
     let mut progress = crate::other_nations::State::default();
     progress.adopt(e.nation).unwrap();
-    for _ in 0..600 {
-        if progress
-            .line()
-            .is_some_and(|(l, p)| l.rank == e.rank && p.active() && p.stage() == stage)
-        {
-            return progress;
-        }
+    while progress.progress(e.nation).rank() + 1 < e.rank {
         assert!(progress.perform_step(e.nation).is_some());
     }
-    panic!("encounter progress unreachable");
+    assert!(progress.perform_step(e.nation).is_some());
+    progress.collect(e.nation, stage);
+    assert_eq!(progress.progress(e.nation).stage(), stage);
+    progress
+}
+
+/// The stage the battle's victory leaves, entered at `stage`.
+fn stage_won(e: &ne::Encounter, stage: u8) -> u8 {
+    let line = ne::line(e.nation, e.rank).unwrap();
+    (stage..=e.last_stage).fold(stage, |at, _| {
+        let next = ne::next_step(line, true, at).unwrap();
+        ne::routes::stage_after(line, true, at, next).unwrap()
+    })
 }
 
 /// Source-independent arena: retains every built-in formation sharing this
@@ -427,7 +450,8 @@ fn admitted_encounter(e: &ne::Encounter, stage: u8) -> Authority {
     } else {
         let base = e.entrance.home.map(Vec3::from).unwrap_or(Vec3::ZERO);
         let mut actors: Vec<Actor> = Vec::new();
-        for id in 1..=21 {
+        // (The battle's own opponents nearest to its entrance.)
+        for id in std::iter::once(e.formation).chain(1..=27) {
             let Ok(other) = catalog.current(id) else {
                 continue;
             };
@@ -492,6 +516,9 @@ fn admitted_encounter(e: &ne::Encounter, stage: u8) -> Authority {
     .unwrap();
     h.state.magic.clamp_to_cap(0);
     h.state.other_nations = encounter_progress(e, stage);
+    if let Some(item) = ne::price(e.formation) {
+        assert!(h.state.fish_give(item, 1));
+    }
     nation_event_actions::refresh_pages(&mut h.state);
     h
 }
@@ -611,7 +638,7 @@ fn nation_battlefields_saintly_fixture_honors_room_mapping_and_return_floor_safe
 }
 
 #[test]
-fn nation_battlefields_all_six_require_earned_admission_and_isolate_opponents() {
+fn nation_battlefields_all_require_earned_admission_and_isolate_opponents() {
     for e in ne::ENCOUNTERS {
         let mut h = admitted_encounter(&e, e.first_stage);
         let f = crate::battle_group::builtin()
@@ -699,7 +726,7 @@ fn nation_battlefields_only_complete_linked_victory_advances_once_and_imports_pa
             assert!(nation_event_actions::finish_battlefield(&mut h.state));
             assert_eq!(
                 h.state.other_nations.progress(e.nation).stage(),
-                e.last_stage + 1
+                stage_won(&e, stage)
             );
             assert!(!nation_event_actions::finish_battlefield(&mut h.state));
             assert_eq!(
@@ -812,7 +839,7 @@ fn nation_battlefields_optional_population_requires_all_members_except_published
             }
         }
     }
-    let e = &ne::ENCOUNTERS[5];
+    let e = ne::ENCOUNTERS.iter().find(|e| e.formation == 21).unwrap();
     let h = admitted_encounter(e, e.first_stage);
     let original = h.state.area.as_ref().unwrap();
     let mut actors: Vec<_> = original
@@ -884,8 +911,18 @@ fn released_encounter(e: &ne::Encounter, stage: u8) -> Authority {
         208 => (Vec3::new(-470.1, 0., 619.9), Vec3::new(-470., 0., 620.)),
         165 => (Vec3::new(2., 0., 18.), Vec3::new(-455., 167., -240.)),
         170 => (Vec3::new(-260., -4., -325.), Vec3::new(360., -47.4, -380.)),
-        zone => panic!("{zone}"),
+        // A mark or gate the engine places, its opponents around it.
+        zone => {
+            let at = ne::area_npcs(zone)
+                .into_iter()
+                .find(|n| n.id == e.entrance.id)
+                .and_then(|n| n.home)
+                .map(Vec3::from)
+                .expect("the way in has a place");
+            (at, at)
+        }
     };
+    let placed = !matches!(f.area, 208 | 165 | 170);
     let actor = |id: u32, home: Vec3, role| Actor {
         id,
         source_row: id & 0xfff,
@@ -895,14 +932,17 @@ fn released_encounter(e: &ne::Encounter, stage: u8) -> Authority {
         height: 1.8,
         role,
     };
-    let mut actors = vec![actor(e.entrance.id, entry, Role::Interactable)];
+    let mut actors = Vec::new();
+    if !placed {
+        actors.push(actor(e.entrance.id, entry, Role::Interactable));
+    }
     for (i, id) in f.members.iter().enumerate() {
         if crate::quest_spawns::spawn(*id).is_none() {
             let home = Vec3::new(335. + 2. * i as f32, battle.y, -347.);
             actors.push(actor(*id, home, Role::Hostile));
         }
     }
-    let spawn = entry + Vec3::Z * 2.;
+    let spawn = entry + if placed { Vec3::X * 3. } else { Vec3::Z * 2. };
     let area = std::sync::Arc::new(
         Definition::new_with_spawn(
             Binding {
@@ -917,7 +957,7 @@ fn released_encounter(e: &ne::Encounter, stage: u8) -> Authority {
         )
         .unwrap(),
     );
-    let floors: Vec<Vec3> = if f.area == 208 {
+    let floors: Vec<Vec3> = if entry.distance(battle) < 1. {
         vec![battle]
     } else {
         vec![entry, battle]
@@ -940,6 +980,13 @@ fn released_encounter(e: &ne::Encounter, stage: u8) -> Authority {
     .unwrap();
     h.state.magic.clamp_to_cap(0);
     h.state.other_nations = encounter_progress(e, stage);
+    if let Some(item) = ne::price(e.formation) {
+        assert!(h.state.fish_give(item, 1));
+    }
+    if placed {
+        // Within reach of the mark.
+        h.state.player.position = entry + Vec3::X * 1.8;
+    }
     nation_event_actions::refresh_pages(&mut h.state);
     h
 }
@@ -953,8 +1000,8 @@ fn look(h: &mut Authority) {
     h.settle_hunts();
 }
 
-/// Bastok 8-1's three Antica, 9-2's two duels and Windurst 9-2's Fenrir Prime:
-/// no released area holds them, so the host calls them up while the mission's
+/// Bastok 6-1, 6-2, 7-1, 8-1, 9-1 and 9-2's two duels, Windurst 6-1, 8-2 and
+/// 9-2's Fenrir Prime: no released area holds them, so the host calls them up while the mission's
 /// next step fights them, and the whole battle carries the step out.
 #[test]
 fn nation_battles_opponents_come_up_for_their_step_and_its_victory_counts() {
@@ -984,7 +1031,16 @@ fn nation_battles_opponents_come_up_for_their_step_and_its_victory_counts() {
                 .count()
         };
         // Not wanted yet: nobody is called.
-        let mut early = released_encounter(&e, e.first_stage - 1);
+        let line = ne::line(e.nation, e.rank).unwrap();
+        let before = (0..=line.steps.len() as u8)
+            .find(|s| {
+                !ne::ENCOUNTERS.iter().any(|o| {
+                    (o.nation, o.rank) == (e.nation, e.rank)
+                        && (o.first_stage..=o.last_stage).contains(s)
+                })
+            })
+            .unwrap();
+        let mut early = released_encounter(&e, before);
         look(&mut early);
         assert_eq!(present(&early), 0, "{what}");
         for stage in e.first_stage..=e.last_stage {
@@ -1028,7 +1084,7 @@ fn nation_battles_opponents_come_up_for_their_step_and_its_victory_counts() {
             assert!(nation_event_actions::finish_battlefield(&mut h.state));
             assert_eq!(
                 h.state.other_nations.progress(e.nation).stage(),
-                e.last_stage + 1,
+                stage_won(&e, stage),
                 "{what}"
             );
             let primary = h.state.practice.as_mut().unwrap();
@@ -1047,7 +1103,7 @@ fn nation_battles_opponents_come_up_for_their_step_and_its_victory_counts() {
             assert_eq!(present(&h), 0, "{what}: done");
         }
     }
-    assert_eq!(walked, 4);
+    assert_eq!(walked, 10);
 }
 
 /// A lost battle leaves the step as it was: the opponents are there again.
@@ -1315,7 +1371,11 @@ fn the_three_kingdoms_bastok_first_refines_sand_and_fights_at_horlais() {
         while s.progress(Nation::Windurst).rank() < 1 {
             assert!(s.perform_step(Nation::Windurst).is_some());
         }
-        for _ in 0..17 {
+        loop {
+            let (line, p) = s.line().unwrap();
+            if ne::choices(line, p.active(), p.stage()).any(|i| i == ne::FORK_STAGE) {
+                break;
+            }
             assert!(s.perform_step(Nation::Windurst).is_some());
         }
         for step in choices {
@@ -1369,4 +1429,526 @@ fn a_shared_battlefield_belongs_to_the_step_that_enters_it() {
     assert_eq!(ne::step_formation(at(15)), Some(3));
     assert_eq!(ne::step_formation(at(9)), None);
     assert_eq!(ne::step_formation(Default::default()), None);
+}
+
+const MOBY: u32 = 0x010c_4006;
+const HARE_MEAT: u16 = 4358;
+const GLOCOLITE: u16 = ne::GLOCOLITE as u16;
+
+/// The pool of the Gusgen Mines, with Blind Moby's own field spawn and one
+/// other monster of the mines, for a Bastok character at `stage` of rank 3.
+fn gusgen(stage: u8) -> (Authority, u32) {
+    use crate::area::{Actor, Binding, Definition, Role};
+    let spawn = Vec3::new(214., 59.223, -101.762);
+    let moby = crate::field_spawns::spawn(MOBY).unwrap();
+    let other = crate::field_spawns::zone_spawns(196)
+        .find(|s| s.condition == crate::field_spawns::Condition::Always && s.window.is_none())
+        .unwrap();
+    let hostile = |id: u32, name: &str, home: Vec3| Actor {
+        id,
+        source_row: id & 0xfff,
+        name: name.into(),
+        home,
+        radius: 0.4,
+        height: 1.5,
+        role: Role::Hostile,
+    };
+    let area = std::sync::Arc::new(
+        Definition::new_with_spawn(
+            Binding {
+                scene: crate::landscapes::VERIFIED
+                    .iter()
+                    .find(|l| l.area == 196)
+                    .unwrap()
+                    .scene,
+                area_ordinal: 196,
+                entity_slot: 6916,
+                entity_source: 91,
+                area_source: 92,
+            },
+            vec![
+                hostile(MOBY, &moby.name, Vec3::new(210., spawn.y, -99.5)),
+                hostile(other.id, &other.name, Vec3::new(214., spawn.y, -90.)),
+            ],
+            spawn,
+        )
+        .unwrap(),
+    );
+    let floor = [
+        [[-40., 0., -40.], [40., 0., 40.], [40., 0., -40.]],
+        [[-40., 0., -40.], [-40., 0., 40.], [40., 0., 40.]],
+    ];
+    let mut h = Authority::new_area(
+        CollisionWorld::new(floor.map(|t| t.map(|p| (Vec3::from(p) + spawn).to_array()))),
+        spawn.xz(),
+        area.binding().scene,
+        area,
+    )
+    .unwrap();
+    h.state.career = crate::jobs::Career::start_campaign_encounters(
+        crate::jobs::Job::Warrior,
+        crate::campaign::Campaign::Bastok,
+    )
+    .unwrap();
+    h.state.magic.clamp_to_cap(0);
+    let mut nations = bastok(0);
+    while nations.progress(Nation::Bastok).rank() < 2 {
+        nations.perform_step(Nation::Bastok).unwrap();
+    }
+    nations.perform_step(Nation::Bastok).unwrap();
+    nations.collect(Nation::Bastok, stage);
+    h.state.other_nations = nations;
+    h.state.player.position = Vec3::new(211.5, spawn.y, -101.762);
+    nation_event_actions::refresh_pages(&mut h.state);
+    (h, other.id)
+}
+
+/// A trade to the pool's ???; whether it took something.
+fn trade(h: &mut Authority, offer: &[(u16, u8)]) -> bool {
+    let mut slots = TradeOffer::default();
+    slots[..offer.len()].copy_from_slice(offer);
+    let before: u16 = offer.iter().map(|(i, _)| h.state.fish_held(*i)).sum();
+    send(h, Command::Trade { offer: slots });
+    if h.state.conversation.is_open() {
+        send(h, Command::CloseDialogue);
+    }
+    offer
+        .iter()
+        .map(|(i, _)| h.state.fish_held(*i))
+        .sum::<u16>()
+        < before
+}
+
+/// Monster `id` falls to the character.
+fn fells(h: &mut Authority, id: u32) {
+    let career = h.state.career;
+    let opponent = crate::practice::Opponent::Area(id);
+    let mut round = crate::practice::Round::for_career(opponent, 100, career).unwrap();
+    round.finish(crate::practice::Outcome::Won);
+    h.state.practice = Some(round);
+    award_victory(h.state.as_mut()).unwrap();
+    h.state.practice = None;
+    nation_event_actions::settle_parts(&mut h.state);
+}
+
+fn rested(h: &mut Authority) {
+    let after = h.state.clock.ticks() + 181 * 60;
+    h.state.clock = crate::clock::WorldClock::decode(after).unwrap();
+    nation_event_actions::refresh_pages(&mut h.state);
+}
+
+/// Bastok 3-2: Blind Moby is nowhere until one Hare Meat is traded to the ???
+/// at the pool, and only his glocolite counts.
+#[test]
+fn blind_moby_comes_for_one_hare_meat_and_only_his_glocolite_counts() {
+    let (mut h, other) = gusgen(25);
+    let mark = ne::GUSGEN_POOL.id;
+    assert!(h.state.npcs.iter().any(|n| n.id == mark));
+    assert!(h.state.npc_visible(mark) && !h.state.npc_visible(MOBY));
+    assert!(!send(&mut h, Command::SelectTarget(Some(MOBY))));
+    assert!(h.state.npc_visible(other));
+    // No other monster of the mines gives credit.
+    fells(&mut h, other);
+    assert_eq!(stage_of(&h), 25);
+    // A talk shows the tracks and calls nobody.
+    assert!(h.state.fish_give(HARE_MEAT, 6));
+    assert!(send(&mut h, Command::Interact));
+    assert_eq!(h.state.conversation.npc_id(), Some(mark));
+    assert!(send(&mut h, Command::CloseDialogue));
+    assert!(!h.state.npc_visible(MOBY));
+    assert_eq!(h.state.fish_held(HARE_MEAT), 6);
+    // Two of it, or something with it, is not what he comes for.
+    assert!(h.state.fish_give(4362, 1));
+    assert!(!trade(&mut h, &[(HARE_MEAT, 2)]));
+    assert!(!trade(&mut h, &[(4362, 1)]));
+    assert!(!trade(&mut h, &[(HARE_MEAT, 1), (4362, 1)]));
+    assert!(!h.state.npc_visible(MOBY));
+    // One is: he comes, and the ??? is away.
+    assert!(trade(&mut h, &[(HARE_MEAT, 1)]));
+    assert_eq!(h.state.fish_held(HARE_MEAT), 5);
+    assert!(h.state.npc_visible(MOBY) && !h.state.npc_visible(mark));
+    assert!(!trade(&mut h, &[(HARE_MEAT, 1)]), "not twice");
+    assert_eq!(stage_of(&h), 25);
+    // A save and its Continue, or a defeat and the way back: he is gone, and
+    // comes again for another.
+    let saved = h.checkpoint();
+    let (mut again, _) = gusgen(25);
+    again.restore(saved).unwrap();
+    nation_event_actions::refresh_pages(&mut again.state);
+    assert!(!again.state.npc_visible(MOBY) && again.state.npc_visible(mark));
+    assert!(trade(&mut again, &[(HARE_MEAT, 1)]));
+    // His fall gives the glocolite, which carries the step out.
+    fells(&mut again, MOBY);
+    assert_eq!(again.state.fish_held(GLOCOLITE), 1);
+    assert_eq!(stage_of(&again), 26);
+    assert!(!again.state.npc_visible(MOBY) && !again.state.npc_visible(mark));
+    // With the glocolite held a second trade is refused.
+    rested(&mut again);
+    assert!(again.state.npc_visible(mark));
+    assert!(!trade(&mut again, &[(HARE_MEAT, 1)]));
+    assert!(!again.state.npc_visible(MOBY));
+    // Lost, it can be had again.
+    assert!(again.state.fish_take(GLOCOLITE, 1));
+    nation_event_actions::settle_parts(&mut again.state);
+    assert!(trade(&mut again, &[(HARE_MEAT, 1)]));
+    assert!(again.state.npc_visible(MOBY));
+}
+
+/// Without room for it the glocolite waits in the treasure pool; lost there,
+/// Blind Moby can be called again, and no step was carried out.
+#[test]
+fn a_full_bag_leaves_blind_mobys_step_open() {
+    let (mut h, _) = gusgen(25);
+    assert!(h.state.fish_give(HARE_MEAT, 2));
+    let mut id = 1;
+    while h.state.fish_give(GLOCOLITE, 1) {
+        h.state.fish_take(GLOCOLITE, 1);
+        id += 1;
+        if let Ok(item) = crate::inventory::Item::decode(id) {
+            h.state.inventory.add(item, 1);
+        }
+        assert!(id < 30_000, "the bag never fills");
+    }
+    assert!(trade(&mut h, &[(HARE_MEAT, 1)]));
+    fells(&mut h, MOBY);
+    assert_eq!((h.state.fish_held(GLOCOLITE), stage_of(&h)), (0, 25));
+    assert!(!h.state.treasure.held.is_empty());
+    rested(&mut h);
+    assert!(!trade(&mut h, &[(HARE_MEAT, 1)]), "it waits in the pool");
+    h.state.treasure.held.clear();
+    assert!(trade(&mut h, &[(HARE_MEAT, 1)]));
+    assert!(h.state.npc_visible(MOBY));
+}
+
+/// A save on "Hand the glocolite to a gate guard" goes on, with the item in
+/// the bag or (an older save) without it.
+#[test]
+fn an_older_save_hands_in_the_glocolite_it_never_held() {
+    for held in [0, 1] {
+        let mut h = host(234);
+        let (at, _) = gusgen(26);
+        h.state.other_nations = at.state.other_nations;
+        if held == 1 {
+            assert!(h.state.fish_give(GLOCOLITE, 1));
+        }
+        nation_event_actions::settle_parts(&mut h.state);
+        assert_eq!(stage_of(&h), 26);
+        assert!(nation_event_actions::talk(&mut h.state, ne::RASHID.id));
+        assert_eq!((stage_of(&h), h.state.fish_held(GLOCOLITE)), (27, 0));
+    }
+}
+
+/// Nobody but a Bastok character at the step sees tracks at the mark, which
+/// the quest Blade of Death uses as well, and Blind Moby stays out of the
+/// field for everyone.
+#[test]
+fn the_pool_answers_only_at_its_step() {
+    for stage in [24, 27] {
+        let (mut h, _) = gusgen(stage);
+        let page = |h: &Authority| {
+            let n = h.state.npcs.iter().find(|n| n.id == ne::GUSGEN_POOL.id);
+            n.unwrap().pages.clone()
+        };
+        assert_eq!(page(&h), ["Nothing out of the ordinary."]);
+        assert!(h.state.fish_give(HARE_MEAT, 1));
+        assert!(!trade(&mut h, &[(HARE_MEAT, 1)]));
+        assert!(!h.state.npc_visible(MOBY));
+        assert_eq!(page(&h), ["Nothing out of the ordinary."]);
+    }
+}
+
+/// A character of `nation` in area `zone`, where step `step` of its rank's
+/// mission line comes next.
+fn serving(nation: Nation, rank: u8, step: usize, zone: u16) -> Authority {
+    use crate::campaign::Campaign;
+    let mut h = host(zone);
+    h.state.career = crate::jobs::Career::start_campaign_encounters(
+        crate::jobs::Job::Warrior,
+        match nation {
+            Nation::Bastok => Campaign::Bastok,
+            _ => Campaign::Windurst,
+        },
+    )
+    .unwrap();
+    h.state.magic.clamp_to_cap(0);
+    let mut s = crate::other_nations::State::default();
+    s.adopt(nation).unwrap();
+    while s.progress(nation).rank() + 1 < rank {
+        s.perform_step(nation).unwrap();
+    }
+    let line = ne::line(nation, rank).unwrap();
+    if step > 0 {
+        s.perform_step(nation).unwrap();
+        let stage = (0..crate::other_nations::MAX_STAGE)
+            .find(|stage| ne::next_step(line, true, *stage) == Some(step))
+            .expect("a stage before the step");
+        s.collect(nation, stage);
+    }
+    h.state.other_nations = s;
+    h
+}
+
+/// 3-3: the ambassador's door of Bastok and of Windurst stays shut, with the
+/// area's own line, until the character has the Delkfutt key: the key item, or
+/// the physical key, which becomes the key item.
+#[test]
+fn the_ambassadors_doors_open_with_the_delkfutt_key_only() {
+    use crate::inventory::Item;
+    use crate::lsb_talk::Show;
+    for (nation, door) in [
+        (Nation::Bastok, ne::ALTAIR_DOOR.id),
+        (Nation::Windurst, ne::HEIMJI_DOOR.id),
+    ] {
+        let line = ne::line(nation, 3).unwrap();
+        let (step, _) = line
+            .all_steps()
+            .find(|(_, s)| {
+                matches!(s.trigger, ne::Trigger::Talk(t) if t.iter().any(|t| t.npc.id == door))
+            })
+            .unwrap();
+        let begun = || {
+            let h = serving(nation, 3, step, 184);
+            assert!(!h.state.nation_mission.delkfutt_access());
+            h
+        };
+        let next = |h: &Authority| {
+            let p = h.state.other_nations.progress(nation);
+            ne::next_step(line, p.active(), p.stage())
+        };
+
+        // No key: the line, no scene and no step.
+        let mut h = begun();
+        let scenes = |h: &Authority| {
+            let cue = |k: &crate::battle::Kind| matches!(k, crate::battle::Kind::MissionCue { .. });
+            h.state
+                .battle
+                .entries()
+                .iter()
+                .filter(|e| cue(&e.kind))
+                .count()
+        };
+        assert!(nation_event_actions::talk(&mut h.state, door));
+        let said = h.state.resident_talk.unwrap();
+        assert_eq!((said.zone, said.actor), (184, door));
+        let message = ne::DELKFUTT_SHUT.0;
+        assert_eq!(said.show, Show::Text { message });
+        assert!(crate::lsb_talk::quote(door, message).is_some());
+        assert_eq!((next(&h), scenes(&h)), (Some(step), 0));
+
+        // The physical key is taken and becomes the key item.
+        assert!(h.state.inventory.add(Item::DelkfuttKey, 1));
+        assert!(nation_event_actions::talk(&mut h.state, door));
+        assert_eq!(h.state.inventory.count(Item::DelkfuttKey), 0);
+        assert!(h.state.nation_mission.delkfutt_access());
+        assert_ne!(next(&h), Some(step));
+        assert_eq!(scenes(&h), 1);
+        let career = h.state.career;
+        h.state.nation_mission.validate_campaign(career).unwrap();
+
+        // The key item alone opens it, and a carried key is then kept.
+        let access = h.state.nation_mission;
+        let mut h = begun();
+        h.state.nation_mission = access;
+        assert!(h.state.inventory.add(Item::DelkfuttKey, 1));
+        assert!(nation_event_actions::talk(&mut h.state, door));
+        assert_eq!(h.state.inventory.count(Item::DelkfuttKey), 1);
+        assert_ne!(next(&h), Some(step));
+
+        // The other ambassadors' doors are not this character's.
+        let mut h = begun();
+        for other in ne::DELKFUTT_DOORS.into_iter().filter(|d| *d != door) {
+            assert!(!nation_event_actions::talk(&mut h.state, other));
+        }
+        assert!(h.state.resident_talk.is_none());
+    }
+}
+
+/// Windurst 2-2: the magic doll counts thirty defeats within one Vana'diel
+/// day; the next day starts the count again.
+#[test]
+fn the_magic_dolls_count_lasts_one_vanadiel_day() {
+    let stage = |h: &Authority| h.state.other_nations.progress(Nation::Windurst).stage();
+    let day = crate::clock::TICKS_PER_MINUTE * 1440;
+    let falls = |h: &mut Authority| nation_event_actions::defeat(&mut h.state, QUADAV);
+    // Three counted before the save was loaded: the count goes on.
+    let first = ne::routes::EXTRA_STAGE as u8;
+    let mut h = serving(Nation::Windurst, 2, usize::from(first) + 3, 117);
+    assert_eq!(stage(&h), first + 2);
+    assert!(falls(&mut h));
+    assert_eq!(stage(&h), first + 3);
+    let next = (h.state.clock.ticks() / day + 1) * day;
+    h.state.clock = crate::clock::WorldClock::decode(next - 1).unwrap();
+    assert!(falls(&mut h));
+    assert_eq!(stage(&h), first + 4);
+    // The next day's first defeat is the first of a new count.
+    h.state.clock = crate::clock::WorldClock::decode(next).unwrap();
+    assert!(falls(&mut h));
+    assert_eq!(stage(&h), first);
+    // Thirty within the day carry the test out.
+    for n in 1..30 {
+        assert_eq!(stage(&h), first + n - 1);
+        assert!(falls(&mut h));
+    }
+    assert!(!falls(&mut h));
+    let line = ne::line(Nation::Windurst, 2).unwrap();
+    assert_eq!(ne::next_step(line, true, stage(&h)), Some(14));
+}
+
+/// Windurst 2-1: one of the Fossil Rocks of the day holds the coral, and
+/// every rock has its day.
+#[test]
+fn the_lapis_coral_is_at_one_fossil_rock_of_the_day() {
+    let line = ne::line(Nation::Windurst, 2).unwrap();
+    let (step, marks) = line
+        .all_steps()
+        .find_map(|(i, s)| match s.trigger {
+            ne::Trigger::Examine(marks) => Some((i, marks)),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(marks.len(), 6);
+    let day = crate::clock::TICKS_PER_MINUTE * 1440;
+    let mut held = std::collections::BTreeSet::new();
+    for d in 0..6 {
+        let mut found = 0;
+        for m in marks {
+            let mut h = serving(Nation::Windurst, 2, step, 198);
+            h.state.clock = crate::clock::WorldClock::decode(d * day + 60).unwrap();
+            let before = h.state.other_nations;
+            assert!(nation_event_actions::talk(&mut h.state, m.id));
+            if h.state.other_nations != before {
+                found += 1;
+                held.insert(m.id);
+            }
+        }
+        assert_eq!(found, 1, "day {d}");
+    }
+    assert_eq!(held.len(), 6);
+}
+
+/// 4-1: the Archduke's Airship Pass, or 20,000 gil for who has one.
+#[test]
+fn the_archduke_gives_the_airship_pass_or_gil() {
+    for nation in [Nation::Bastok, Nation::Windurst] {
+        for had in [false, true] {
+            let mut h = serving(nation, 4, 6, 243);
+            if had {
+                h.state.quest_log.give_key(ne::AIRSHIP_PASS);
+            }
+            h.state.wallet = h.state.wallet.prepare();
+            let gil = h.state.wallet.gil();
+            assert!(nation_event_actions::perform(&mut h.state, nation));
+            assert!(h.state.quest_log.has_key(ne::AIRSHIP_PASS));
+            assert_eq!(h.state.wallet.gil() - gil, if had { 20_000 } else { 0 });
+        }
+    }
+}
+
+/// A Bastok or Windurst character earns the Crest of Davoi and the Yagudo
+/// Torch in Jeuno, passes with them, and the save of it opens; the record of
+/// San d'Oria's own missions stays San d'Oria's.
+#[test]
+fn any_nation_earns_the_way_into_the_monastic_cavern_and_the_altar_room() {
+    use crate::nation_mission::{magicite as m, Progress, DAVOI_SCENE};
+    for nation in [Nation::Bastok, Nation::Windurst] {
+        let mut h = serving(nation, 4, 3, 244);
+        for (from, to) in [(DAVOI_SCENE, m::MONASTIC), (m::OZTROJA, m::ALTAR)] {
+            assert!(h.state.story_passage_blocker(from, to).is_some());
+        }
+        assert!(h.state.inventory.add(crate::inventory::Item::CoeurlMeat, 1));
+        let (mut bag, mut wallet) = (h.state.inventory, h.state.wallet);
+        for (scene, actor) in [
+            (m::UPPER_JEUNO, m::BAUDIN),
+            (m::UPPER_JEUNO, m::BAUDIN),
+            (m::UPPER_JEUNO, m::PAYA),
+            (m::LOWER_JEUNO, m::MUCKVIX),
+            (m::LOWER_JEUNO, m::GHEBI),
+        ] {
+            h.state
+                .nation_mission
+                .visit_magicite(scene, actor, &mut bag, &mut wallet)
+                .unwrap();
+            h.state
+                .nation_mission
+                .validate_campaign(h.state.career)
+                .unwrap();
+        }
+        (h.state.inventory, h.state.wallet) = (bag, wallet);
+        for (from, to) in [(DAVOI_SCENE, m::MONASTIC), (m::OZTROJA, m::ALTAR)] {
+            assert_eq!(h.state.story_passage_blocker(from, to), None);
+        }
+        let saved = h.checkpoint();
+        let mut again = host(244);
+        again.restore(saved.clone()).unwrap();
+        assert_eq!(again.state.nation_mission, h.state.nation_mission);
+        assert_eq!(again.checkpoint(), saved);
+        // Anything of San d'Oria's own missions is still refused.
+        let mut own = Progress::default();
+        assert!(own.accept(crate::nation_mission::Id::SmashTheOrcishScouts));
+        assert!(own.validate_campaign(h.state.career).is_err());
+    }
+    // Past rank 4 the way is open without the record.
+    let past = serving(Nation::Bastok, 5, 0, 244);
+    assert_eq!(
+        past.state.story_passage_blocker(DAVOI_SCENE, m::MONASTIC),
+        None
+    );
+}
+
+/// Bastok 6-2: Salamander and Magma come for a chunk of Adaman Ore, which
+/// their defeat takes.
+#[test]
+fn the_cauldrons_rivals_cost_an_adaman_ore() {
+    let e = ne::ENCOUNTERS.iter().find(|e| e.formation == 23).unwrap();
+    let mut h = released_encounter(e, e.first_stage);
+    look(&mut h);
+    assert!(h.state.fish_take(ne::ADAMAN_ORE, 1));
+    assert!(send(&mut h, Command::Interact));
+    assert!(h.state.battlefield_entry_blocker().is_some());
+    assert!(!send(&mut h, Command::EnterBattlefield));
+    assert!(h.state.fish_give(ne::ADAMAN_ORE, 2));
+    assert_eq!(h.state.battlefield_entry_blocker(), None);
+    assert!(enter(&mut h));
+    assert_eq!(h.state.fish_held(ne::ADAMAN_ORE), 2);
+    let mut rounds = h.state.battle_group.rounds(h.state.practice);
+    for round in rounds.iter_mut().flatten().skip(1) {
+        round.finish(crate::practice::Outcome::Won);
+        h.state.battle_group.update_enemy(*round);
+    }
+    let round = h.state.practice.as_mut().unwrap();
+    round.finish(crate::practice::Outcome::Won);
+    assert!(nation_event_actions::finish_battlefield(&mut h.state));
+    assert_eq!(h.state.fish_held(ne::ADAMAN_ORE), 1);
+}
+
+/// Every rank's last step ends it and pays its row, 9-1 too, which pays no
+/// gil (a wallet refuses to be paid nothing).
+#[test]
+fn every_rank_ends_with_its_own_reward_even_none() {
+    for nation in [Nation::Bastok, Nation::Windurst] {
+        let mut unpaid = 0;
+        for rank in 1..=crate::other_nations::MAX_RANK {
+            let line = ne::line(nation, rank).unwrap();
+            let last = *ne::routes::walk(line).last().unwrap();
+            assert!(ne::routes::ends(line, last), "{nation:?} {rank}");
+            let mut h = serving(nation, rank, last, 235);
+            // (A last step that hands a collection over needs its parts.)
+            let p = h.state.other_nations.progress(nation);
+            let parts = ne::collection(nation, rank, p.active(), p.stage());
+            for id in parts.map_or(&[][..], |(_, items)| items) {
+                assert!(h.state.fish_give(*id, 1));
+            }
+            let gil = h.state.wallet.gil();
+            assert!(
+                nation_event_actions::perform(&mut h.state, nation),
+                "{nation:?} rank {rank} ends"
+            );
+            let p = h.state.other_nations.progress(nation);
+            assert_eq!((p.rank(), p.active()), (rank, false));
+            let row = crate::other_nations::mission(nation, rank).unwrap();
+            assert_eq!(h.state.wallet.gil(), gil + row.gil, "{nation:?} {rank}");
+            unpaid += usize::from(row.gil == 0);
+        }
+        assert_eq!(unpaid, 1, "9-1");
+    }
 }

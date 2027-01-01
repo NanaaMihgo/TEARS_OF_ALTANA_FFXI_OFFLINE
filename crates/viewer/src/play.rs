@@ -2213,7 +2213,10 @@ impl PlayState {
             && ((matches!(key, KeyCode::KeyJ | KeyCode::KeyF)
                 || (key == KeyCode::KeyL && self.repeat_davoi_blocker().is_some()))
                 || (key == KeyCode::KeyG
-                    && self.conversation.npc_id() != Some(world_core::nation_mission::ENDRACION)
+                    && !self
+                        .conversation
+                        .npc_id()
+                        .is_some_and(world_core::nation_mission::gate_guard)
                     && !self.drill_dialogue()
                     && !self.journey_dialogue()
                     && self.dialogue_quest().is_none()
@@ -2800,7 +2803,10 @@ impl PlayState {
                 ));
             }
             KeyCode::KeyG
-                if self.conversation.npc_id() == Some(world_core::nation_mission::ENDRACION) =>
+                if self
+                    .conversation
+                    .npc_id()
+                    .is_some_and(world_core::nation_mission::gate_guard) =>
             {
                 let changed = self.command(Command::HandInNationMission);
                 self.set_notice(Some(
@@ -4080,8 +4086,10 @@ impl PlayState {
                             label: "Bronze Sword x1 | The Rescue Drill".into(),
                             blocker: self.drill_trade_blocker().map(str::to_owned),
                         })
-                    } else if self.conversation.npc_id()
-                        == Some(world_core::nation_mission::ENDRACION)
+                    } else if self
+                        .conversation
+                        .npc_id()
+                        .is_some_and(world_core::nation_mission::gate_guard)
                     {
                         self.nation_mission.active().map(|mission| {
                             let item = mission.turn_in_item();

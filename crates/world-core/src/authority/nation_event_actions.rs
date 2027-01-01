@@ -23,7 +23,15 @@ pub(super) fn settle_parts(state: &mut State) {
     let Some((nation, first, held)) = parts(state) else {
         return;
     };
-    let stage = first + held as u8;
+    let mut stage = first + held as u8;
+    let Some((line, p)) = state.other_nations.line() else {
+        return;
+    };
+    // A save from before the glocolite was an item of its own stands on the
+    // next step without it: it goes on from there.
+    if ne::lure_at(line.nation, line.rank, p.active(), p.stage()).is_some() {
+        stage = stage.max(p.stage());
+    }
     if state.other_nations.progress(nation).stage() != stage {
         state.other_nations.collect(nation, stage);
         refresh_pages(state);
@@ -66,7 +74,9 @@ fn perform_step(state: &mut State, nation: crate::other_nations::Nation, step: u
     let rank = progress.rank() + 1;
     // The step after a collection hands its parts over.
     let handed = hands_over(state, choice).unwrap_or_default();
-    if handed.iter().any(|id| state.fish_held(*id) == 0) {
+    // (An older save comes by the lured monster's step without its prize.)
+    let older = ne::lure_at(nation, rank, progress.active(), progress.stage()).is_some();
+    if !older && handed.iter().any(|id| state.fish_held(*id) == 0) {
         return false;
     }
     let mut next = state.other_nations;
@@ -77,8 +87,8 @@ fn perform_step(state: &mut State, nation: crate::other_nations::Nation, step: u
     // Prepare the legacy key delta before publishing any progress or reward;
     // the objective's own transaction must supply matching individual keys.
     let mut keys = state.key_items;
-    for k in done_step.take {
-        keys.take(*k);
+    for k in ne::routes::takes(line, progress.active(), progress.stage(), choice) {
+        keys.take(k);
     }
     for k in done_step.grant {
         keys.grant(*k);
@@ -86,12 +96,39 @@ fn perform_step(state: &mut State, nation: crate::other_nations::Nation, step: u
     if state.windurst_charge.validate_records(next, &keys).is_err() {
         return false;
     }
+    // The retail key items of the step (`ne::retail_keys`), and the gil that
+    // stands in for a pass already held.
+    let retail = ne::retail_keys(nation, rank, step);
+    let again = retail.is_some_and(|r| r.gil > 0 && state.quest_log.has_key(r.grant[0]));
+    let mut wallet = state.wallet;
     if let crate::other_nations::Performed::Completed(row) = done {
-        if !state.wallet.credit(row.gil) {
+        // (9-1 pays nothing, and a wallet refuses to be paid nothing.)
+        if row.gil > 0 && !wallet.credit(row.gil) {
             return false;
         }
     }
+    if again && !wallet.credit(retail.map_or(0, |r| r.gil)) {
+        return false;
+    }
+    state.wallet = wallet;
     state.other_nations = next;
+    if let Some(r) = retail {
+        for key in r.take {
+            state.quest_log.spend_key(*key);
+        }
+        for key in r.grant {
+            state.quest_log.give_key(*key);
+        }
+        if again {
+            state.battle.push(
+                state.clock.ticks(),
+                crate::battle::Kind::RegionalReward {
+                    giver: 0,
+                    gil: r.gil,
+                },
+            );
+        }
+    }
     if state.windurst_experiment_capability.is_some() {
         state.windurst_experiment.adopt(next);
     }
@@ -110,16 +147,16 @@ fn perform_step(state: &mut State, nation: crate::other_nations::Nation, step: u
         crate::battle::Kind::MissionStep { nation, rank, step },
     );
     if let crate::other_nations::Performed::Completed(row) = done {
+        if row.gil == 0 {
+            return true;
+        }
         state.battle.push(
             state.clock.ticks(),
             crate::battle::Kind::RegionalReward {
-                giver: ne::line(nation, rank)
-                    .and_then(|l| l.steps.last())
-                    .and_then(|s| match s.trigger {
-                        ne::Trigger::Talk(t) => t.first().map(|t| t.npc.id),
-                        _ => None,
-                    })
-                    .unwrap_or(0),
+                giver: match done_step.trigger {
+                    ne::Trigger::Talk(t) => t.first().map_or(0, |t| t.npc.id),
+                    _ => 0,
+                },
                 gil: row.gil,
             },
         );
@@ -184,6 +221,66 @@ fn telepoint(state: &mut State, npc: u32) -> bool {
                 "The Telepoint empties your crystal, leaving a Faded Crystal."
             };
         }
+    }
+    if let Some(n) = state.npcs.iter_mut().find(|n| n.id == npc) {
+        n.pages = vec![page.into()];
+    }
+    true
+}
+
+const TRACKS: &str = "You see fresh monster tracks on the ground.";
+
+/// Whether lure `l`'s mark is away: its monster is about, or the mark rests.
+pub(super) fn lure_away(state: &State, l: &ne::Lure) -> bool {
+    state.field_pops.up(l.monster) || state.field_pops.rests(l.mark.id, state.clock.ticks())
+}
+
+/// The lure whose mark answers now: the served rank is at it, and its prize
+/// is neither held, kept in the Mog House nor waiting in the treasure pool.
+fn lure_open(state: &State) -> Option<&'static ne::Lure> {
+    let (line, p) = state.other_nations.line()?;
+    let zone = state.area.as_ref()?.binding().area_ordinal;
+    ne::lure_at(line.nation, line.rank, p.active(), p.stage())
+        .filter(|l| l.mark.zone == zone)
+        .filter(|l| {
+            state.fish_held(l.prize) == 0
+                && crate::inventory::Item::decode(u32::from(l.prize)).is_ok_and(|prize| {
+                    !state.mog_room.bags.holds(prize)
+                        && state.treasure.held.iter().all(|h| h.item != prize)
+                })
+        })
+}
+
+/// A mark that calls its monster for an item (LandSandBoat's
+/// `npcUtil.popFromQM`, a behaviour reference): exactly that item, one of
+/// it, in a trade. A talk only shows the tracks.
+fn lure(state: &mut State, npc: u32) -> bool {
+    let Some(l) = ne::lure(npc) else {
+        return false;
+    };
+    let here = state
+        .other_nations
+        .line()
+        .and_then(|(line, p)| ne::lure_at(line.nation, line.rank, p.active(), p.stage()));
+    if here != Some(l) || lure_away(state, l) {
+        return false;
+    }
+    let mut page = TRACKS;
+    if let Some(offer) = state.trade_offer {
+        let mut offered = offer.iter().filter(|(item, n)| *item != 0 && *n != 0);
+        let exact = offered.next() == Some(&(l.item, 1)) && offered.next().is_none();
+        let stands = (state.area.as_ref()).and_then(|a| a.actor(l.monster).map(|m| m.home));
+        page = match stands {
+            Some(at) if exact && lure_open(state).is_some() && state.fish_take(l.item, 1) => {
+                state.field_pops.call(l.monster, npc, at);
+                // (Fallen or called off before, it comes at once.)
+                state.area_combat.wake(l.monster);
+                super::field_pop_actions::log(state, crate::field_pops::Log::Handed(l.item));
+                super::field_pop_actions::log(state, crate::field_pops::Log::Called(l.monster));
+                "You put the meat down. Something stirs in the pool."
+            }
+            _ => "Nothing seems to be happening.",
+        };
     }
     if let Some(n) = state.npcs.iter_mut().find(|n| n.id == npc) {
         n.pages = vec![page.into()];
@@ -266,9 +363,112 @@ pub(super) fn fight_won(state: &mut State, key: &str) -> bool {
     mission_fight(state).is_some_and(|(k, _)| k == key) && nation.is_some_and(|n| perform(state, n))
 }
 
+/// Searching mark `npc` for what the next step looks for.
+fn search(state: &mut State, npc: u32) -> bool {
+    let day = crate::crystal_war::vanadiel_day(state.clock);
+    let Some((line, p)) = state.other_nations.line() else {
+        return false;
+    };
+    let Some((marks, holder)) = ne::search(line.nation, line.rank, p.active(), p.stage(), day)
+    else {
+        return false;
+    };
+    if !marks.iter().any(|m| m.id == npc) {
+        return false;
+    }
+    let found = ne::next_step(line, p.active(), p.stage()).and_then(|i| line.step(i));
+    let page = if holder.id == npc && perform(state, line.nation) {
+        found.map_or("", |s| s.log)
+    } else {
+        "It is just a rock."
+    };
+    if let Some(n) = state.npcs.iter_mut().find(|n| n.id == npc) {
+        n.pages = vec![page.into()];
+    }
+    true
+}
+
+/// The School of Magic's count of defeats lasts one Vana'diel day: with the
+/// next one it starts over. The day is not saved: after loading, the count
+/// goes on with the day of the next defeat.
+fn settle_tally(state: &mut State) {
+    let day = crate::crystal_war::vanadiel_day(state.clock);
+    let started = state
+        .other_nations
+        .line()
+        .and_then(|(l, p)| ne::tally_start(l.nation, l.rank, p.active(), p.stage()));
+    if let (Some(stage), Some(nation)) = (started, state.other_nations.nation()) {
+        if state.doll_day.is_some_and(|d| d != day) {
+            state.other_nations.collect(nation, stage);
+            say(
+                state,
+                "The Vana'diel day is over: the magic doll starts its count again.",
+            );
+        }
+    }
+    state.doll_day = Some(day);
+}
+
+/// An ambassador's door of 3-3 opens with the Delkfutt key: the key item, or
+/// the physical key, which becomes the key item (LandSandBoat's `_540`, `_541`
+/// and `_542`, a behaviour reference). Whether door `npc` stays shut; it then
+/// says the area's own line.
+fn shut_without_key(state: &mut State, npc: u32) -> bool {
+    use crate::nation_mission::{appointment, Id};
+    if !ne::DELKFUTT_DOORS.contains(&npc) || state.nation_mission.delkfutt_access() {
+        return false;
+    }
+    let own = npc == appointment::BASEMENT_DOOR;
+    let wanted = if own {
+        state.nation_mission.active() == Some(Id::AppointmentToJeuno)
+            && state.nation_mission.stage() == 3
+    } else {
+        state.other_nations.line().is_some_and(|(l, p)| {
+            ne::talk_cue(l.nation, l.rank, p.active(), p.stage(), npc).is_some_and(|c| c.advances)
+        })
+    };
+    if !wanted {
+        return false;
+    }
+    // (San d'Oria's own door trades the key with the tower's other services.)
+    if own && state.inventory.count(crate::inventory::Item::DelkfuttKey) > 0 {
+        return false;
+    }
+    // ENGINE: a talk is enough, the key need not be traded. The exchange is
+    // the tower's one service, which knows the San d'Orian door.
+    if !own
+        && state.nation_mission.exchange_delkfutt_key(
+            appointment::LOWER,
+            appointment::BASEMENT_DOOR,
+            &mut state.inventory,
+        )
+    {
+        return false;
+    }
+    let serial = state.resident_talk.map_or(1, |c| c.serial + 1);
+    state.resident_talk = Some(crate::lsb_talk::Cue {
+        zone: ne::ALTAIR_DOOR.zone,
+        actor: npc,
+        show: crate::lsb_talk::Show::Text {
+            message: ne::DELKFUTT_SHUT.0,
+        },
+        serial,
+    });
+    // (Shown where the install has no such line.)
+    if let Some(n) = state.npcs.iter_mut().find(|n| n.id == npc) {
+        n.pages = vec!["The door is firmly shut.".into()];
+    }
+    true
+}
+
 /// Talking to `npc`: the cue of the served rank, if the NPC has one now.
 pub(super) fn talk(state: &mut State, npc: u32) -> bool {
-    if telepoint(state, npc) || refinery(state, npc) {
+    if telepoint(state, npc)
+        || refinery(state, npc)
+        || search(state, npc)
+        || lure(state, npc)
+        || shut_without_key(state, npc)
+    {
         return true;
     }
     if let Some(result) = super::windurst_charge_actions::talk(state, npc) {
@@ -361,6 +561,11 @@ pub(super) fn result(state: &mut State, played: bool, work: i32) -> bool {
 
 /// Arriving in the loaded area carries out an arrival step.
 pub(super) fn arrive(state: &mut State) -> bool {
+    arrive_from(state, None)
+}
+
+/// [`arrive`], with the area the character left when the host's travel says.
+fn arrive_from(state: &mut State, from: Option<u16>) -> bool {
     if super::windurst_experiment_actions::blocks_stand_in_arrival(state) {
         return false;
     }
@@ -375,6 +580,7 @@ pub(super) fn arrive(state: &mut State) -> bool {
         line.rank,
         progress.active(),
         progress.stage(),
+        from,
         zone,
     ) else {
         return false;
@@ -382,7 +588,7 @@ pub(super) fn arrive(state: &mut State) -> bool {
     let scene = line
         .step(step)
         .and_then(|s| Some((s.trigger.events().first()?, s.params)));
-    if !perform(state, line.nation) {
+    if !perform_step(state, line.nation, step) {
         return false;
     }
     if let Some((scene, params)) = scene {
@@ -403,11 +609,80 @@ fn play(state: &mut State, scene: &ne::Talk, params: [i32; 8]) {
     ));
 }
 
+/// Whether scene `event` of `zone` has not been played in this session yet;
+/// it counts as played from here.
+fn first_time(state: &mut State, zone: u16, event: u16) -> bool {
+    let first = !state.scenes_seen.contains(&(zone, event));
+    if first {
+        state.scenes_seen.push((zone, event));
+    }
+    first
+}
+
 impl Authority {
-    /// The character entered this area from area `from` (the host's travel):
-    /// a mission's scene that only reminds.
-    pub fn mission_arrival(&mut self, from: Option<u16>) -> bool {
+    /// A San d'Oria mission's scene on walking into an area from `from`
+    /// (LandSandBoat's zone-in events): 3-2's in the Chateau and 5-1's in
+    /// Fei'Yin carry their step out, as the talk to Halver and to Zeid does;
+    /// 2-3's in Heavens Tower and 3-1's in Davoi only play (once a session).
+    fn sandoria_arrival(&mut self, from: Option<u16>) -> bool {
+        use crate::nation_mission::{feiyin, journey, Id};
+        use crate::sandoria_events as se;
         let state = self.state.as_mut();
+        let (Some(from), Some(zone)) =
+            (from, state.area.as_ref().map(|a| a.binding().area_ordinal))
+        else {
+            return false;
+        };
+        let before = state.nation_mission;
+        let (mission, actor) = match (before.active(), before.stage(), zone) {
+            (Some(Id::CrystalSpring), 1, se::CHATEAU) if from == se::NORTHERN => {
+                let done = state
+                    .nation_mission
+                    .visit_crystal(journey::CHATEAU, journey::HALVER);
+                (done, journey::HALVER)
+            }
+            (Some(Id::RuinsOfFeiYin), 1, se::FEIYIN) => (
+                state
+                    .nation_mission
+                    .visit_feiyin(feiyin::FEIYIN, feiyin::ZEID),
+                feiyin::ZEID,
+            ),
+            (Some(Id::JourneyAbroad), 2, se::TOWER)
+                if before.journey_route() == 2 && first_time(state, zone, 42) =>
+            {
+                super::sandoria_event_actions::play(state, se::cue(zone, 42, [0; 8]));
+                return true;
+            }
+            (Some(Id::InfiltrateDavoi), 1, se::DAVOI)
+                if !before.completed(Id::InfiltrateDavoi) && first_time(state, zone, 116) =>
+            {
+                super::sandoria_event_actions::play(state, se::cue(zone, 116, [0; 8]));
+                return true;
+            }
+            _ => return false,
+        };
+        let Some(mission) = mission else {
+            return false;
+        };
+        state.battle.push(
+            state.clock.ticks(),
+            crate::battle::Kind::NationMissionInvestigated(mission),
+        );
+        super::sandoria_event_actions::stepped(state, before, actor);
+        self.refresh_task_pages();
+        true
+    }
+    /// The character entered this area from area `from` (the host's travel):
+    /// a mission's scene of that way in, or one that only reminds.
+    pub fn mission_arrival(&mut self, from: Option<u16>) -> bool {
+        if self.sandoria_arrival(from) {
+            return true;
+        }
+        let state = self.state.as_mut();
+        if from.is_some() && arrive_from(state, from) {
+            refresh_pages(state);
+            return true;
+        }
         let (Some((line, p)), Some(from), Some(zone)) = (
             state.other_nations.line(),
             from,
@@ -415,7 +690,8 @@ impl Authority {
         ) else {
             return false;
         };
-        let scene = ne::arrival_reminder(line.nation, line.rank, p.active(), p.stage(), from, zone);
+        let scene = ne::arrival_reminder(line.nation, line.rank, p.active(), p.stage(), from, zone)
+            .filter(|t| t == &ne::MUSKETEER_REMINDER || first_time(state, zone, t.event));
         if let Some(scene) = &scene {
             play(state, scene, [0; 8]);
         }
@@ -463,7 +739,10 @@ pub(super) fn geyser(state: &mut State) {
 
 /// Defeating area actor `npc` carries out a defeat step.
 pub(super) fn defeat(state: &mut State, npc: u32) -> bool {
-    let (Some((line, progress)), Some(area)) = (state.other_nations.line(), state.area.as_ref())
+    let Some(area) = state
+        .area
+        .as_ref()
+        .filter(|_| state.other_nations.line().is_some())
     else {
         return false;
     };
@@ -471,6 +750,10 @@ pub(super) fn defeat(state: &mut State, npc: u32) -> bool {
         return false;
     };
     let zone = area.binding().area_ordinal;
+    settle_tally(state);
+    let Some((line, progress)) = state.other_nations.line() else {
+        return false;
+    };
     // Admitted multi-enemy objectives are atomic: individual kills, including
     // trusted mission-walk notifications, cannot advance the saved stage.
     if ne::encounter(
@@ -551,7 +834,18 @@ pub(super) fn finish_battlefield(state: &mut State) -> bool {
         }
         changed = true;
     }
+    if let Some(item) = ne::price(e.formation).filter(|_| changed) {
+        state.fish_take(item, 1);
+    }
     changed
+}
+
+/// What the called fight of formation `formation` costs, while the character
+/// does not hold it.
+pub(super) fn price_blocker(state: &State, formation: u32) -> Option<&'static str> {
+    ne::price(formation)
+        .filter(|item| state.fish_held(*item) == 0)
+        .map(|_| "Bring a chunk of Adaman Ore to this spot")
 }
 
 /// Gate N3: the battlefield formation the served rank's next step enters in
@@ -637,6 +931,13 @@ pub(super) fn refresh_pages(state: &mut State) {
         if n.name == "Telepoint" {
             page = Some(TELEPOINT_IDLE.into());
         }
+        // A mission's ??? is there for whoever is at its step.
+        if line.is_some_and(|(l, p)| {
+            ne::lure_at(l.nation, l.rank, p.active(), p.stage())
+                .is_some_and(|lure| lure.mark.id == n.id)
+        }) {
+            page = Some(TRACKS.into());
+        }
         let placed = area.actor(n.id).is_none();
         if let Some(npc) = state.npcs.iter_mut().find(|x| x.id == n.id) {
             match page {
@@ -648,6 +949,12 @@ pub(super) fn refresh_pages(state: &mut State) {
                 {
                     if npc.pages.is_empty() {
                         npc.pages = vec![crate::lsb_talk::page(&npc.name)];
+                    }
+                }
+                // A mark that quests use as well.
+                None if crate::quest_log::point(n.zone, n.id).is_some() => {
+                    if npc.pages.is_empty() || npc.pages == [TRACKS] {
+                        npc.pages = vec![super::quest_log_actions::NOTHING_HERE.into()];
                     }
                 }
                 None if placed => npc.pages.clear(),

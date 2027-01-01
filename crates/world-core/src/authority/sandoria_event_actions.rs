@@ -21,6 +21,30 @@ pub(super) fn publish(event: &mut Option<Cue>, pending: &mut Option<Cue>, cue: C
     *pending = cue.confirms.is_some().then_some(cue);
 }
 
+/// What gate guard `guard` just said (the cue after serial `before`), in the
+/// guard's own event. A guard who spoke of a mission says nothing else
+/// (`resident`: what the town's people said before).
+pub(super) fn said_by(
+    state: &mut State,
+    guard: Option<u32>,
+    before: Option<u64>,
+    resident: Option<crate::lsb_talk::Cue>,
+) {
+    let Some(guard) = guard.filter(|g| crate::nation_mission::gate_guard(*g)) else {
+        return;
+    };
+    let new = |c: &Cue| Some(c.serial) != before;
+    if !state.sandoria_event.as_ref().is_some_and(new) {
+        return;
+    }
+    for cue in [&mut state.sandoria_event, &mut state.sandoria_pending] {
+        if let Some(c) = cue.filter(new) {
+            *cue = Some(se::said_by(c, guard));
+        }
+    }
+    state.resident_talk = resident;
+}
+
 /// The host accepted `mission` from the gate guard (`before`: the progress
 /// before the acceptance).
 pub(super) fn offered(

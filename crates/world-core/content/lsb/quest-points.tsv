@@ -35,7 +35,7 @@
 102	01066284	qm3	???	-179.693	8.845	254.327	LandSandBoat 01066285
 149	010951f7	Hide_Flap_1	Hide Flap	265.594	4.065	-249.519	LandSandBoat 010951f8
 149	010951f9	Storage_Hole	Storage Hole	-21.260	3.859	-197.125	LandSandBoat 010951fa
-112	01070136	qm1	???	-335.245	-26.403	-49.190	LandSandBoat 0107013b
+112	01070157	qm1	???	-335.245	-26.403	-49.190	LandSandBoat 0107013b; another ??? row (01070136 is world_core::nation_mission::finale's)
 149	010951f8	Hide_Flap_2	Hide Flap	-127.641	4.250	20.402	LandSandBoat 010951f9
 151	010971f4	qm_truestrength	???	-99.879	-75.046	-129.351	LandSandBoat 010971f5
 197	010c5150	qm8	???	58.865	0.383	67.044	LandSandBoat 010c5151
@@ -145,7 +145,7 @@
 100	010642a1	Aaveleon	Aaveleon	-433.253	-45.942	342.290	LandSandBoat 010642a2
 101	01065253	Cheval_River	Cheval River	220.792	-58.163	427.406	LandSandBoat 01065254
 101	01065250	Andelain	Andelain	664.231	-11.849	-539.413	LandSandBoat 01065251
-100	010642b5	qm1	???	-454.613	-20.092	-232.121	LandSandBoat 010642b6
+100	010642b9	qm1	???	-454.613	-20.092	-232.121	LandSandBoat 010642b6; another ??? row (010642b5 is world_core::nation_mission::rank_seven's)
 200	010c818e	qm1	???	-282.339	0.000	261.707	LandSandBoat 010c818f
 172	010ac061	Zelman	Zelman	17.095	7.704	-52.995	LandSandBoat 010ac068
 115	01073214	Ipupu	Ipupu	251.745	-5.500	35.539	LandSandBoat 0107321a

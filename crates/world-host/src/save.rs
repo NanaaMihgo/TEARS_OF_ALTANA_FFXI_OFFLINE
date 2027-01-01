@@ -8125,6 +8125,43 @@ pub(crate) mod tests {
             assert!(Snapshot::decode(&old).unwrap_err().contains("save53"));
         }
     }
+    /// The Crest of Davoi, the Yagudo Torch and the Tenshodo's card are
+    /// anybody's: a Bastok or Windurst character's save with them opens.
+    #[test]
+    fn jeunos_key_items_are_saved_for_every_nation() {
+        use world_core::{
+            campaign::Campaign,
+            inventory::Item,
+            jobs::{Career, Job},
+            nation_mission::{magicite, Id, DAVOI_SCENE},
+        };
+        for campaign in [Campaign::Bastok, Campaign::Windurst, Campaign::SanDoria] {
+            let mut saved = sample();
+            saved.career = Career::start_campaign(Job::Warrior, campaign).unwrap();
+            saved.magic.mana = 0;
+            saved.inventory.add(Item::CoeurlMeat, 1);
+            for (scene, actor) in [
+                (magicite::UPPER_JEUNO, magicite::BAUDIN),
+                (magicite::UPPER_JEUNO, magicite::BAUDIN),
+                (magicite::UPPER_JEUNO, magicite::PAYA),
+                (magicite::LOWER_JEUNO, magicite::MUCKVIX),
+                (magicite::LOWER_JEUNO, magicite::GHEBI),
+            ] {
+                let data = saved.data_mut();
+                let done = data.nation_mission.visit_magicite(
+                    scene,
+                    actor,
+                    &mut data.inventory,
+                    &mut data.wallet,
+                );
+                assert_eq!(done, Some(Id::Magicite));
+                let opened = Snapshot::decode(&saved.encode()).unwrap();
+                assert_eq!(opened, saved.clone(), "{campaign:?}");
+            }
+            let p = saved.nation_mission;
+            assert_eq!(p.passage_blocker(DAVOI_SCENE, magicite::MONASTIC), None);
+        }
+    }
     #[test]
     fn appointment_save52_keeps_pending_key_and_rejects_older_envelopes() {
         use world_core::{

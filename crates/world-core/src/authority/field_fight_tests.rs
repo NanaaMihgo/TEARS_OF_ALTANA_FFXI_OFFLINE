@@ -45,6 +45,12 @@ fn meet(id: u32, level: u8) -> Authority {
     let mut cp = h.checkpoint();
     cp.health.hp = full;
     h.restore(cp).unwrap();
+    // A mission's monster is about only while it is called.
+    if let Some(l) = crate::nation_events::lured(id) {
+        let home = glam::Vec3::new(3., 0., 0.);
+        h.state.as_mut().field_pops.call(id, l.mark.id, home);
+        h.state.as_mut().area_combat.wake(id);
+    }
     h
 }
 

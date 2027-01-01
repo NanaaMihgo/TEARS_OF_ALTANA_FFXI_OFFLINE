@@ -241,6 +241,68 @@ fn from_text(topic: Topic, title: String, text: String, active: bool) -> Hint {
     }
 }
 
+/// Where a Bastok or Windurst mission's step is done, and with whom.
+fn nation_target(
+    state: &State,
+    line: &crate::nation_events::Line,
+    step: &crate::nation_events::Step,
+) -> (Vec<u16>, Who) {
+    use crate::nation_events::Trigger;
+    match step.trigger {
+        Trigger::Talk(talks) => {
+            let mut zones = Vec::new();
+            for t in talks {
+                if !zones.contains(&t.npc.zone) {
+                    zones.push(t.npc.zone);
+                }
+            }
+            let at = here(state);
+            let npc = talks
+                .iter()
+                .find(|t| Some(t.npc.zone) == at)
+                .or(talks.first());
+            (zones, npc.map_or(Who::InText, |t| Who::Id(t.npc.id)))
+        }
+        Trigger::Arrive(zone) | Trigger::Geyser(zone) => (vec![zone], Who::Holding(String::new())),
+        Trigger::Examine(marks) => (vec![marks[0].zone], Who::Named(marks[0].name.into())),
+        Trigger::Scene(talks) => (
+            talks.iter().map(|t| t.npc.zone).collect(),
+            Who::Holding(String::new()),
+        ),
+        Trigger::Defeat { zone, name } => {
+            // Opponents a mark calls: the mark.
+            let p = state.other_nations.progress(line.nation);
+            let called = crate::nation_events::encounter(
+                line.nation,
+                line.rank,
+                p.active(),
+                p.stage(),
+                zone,
+            );
+            (
+                vec![zone],
+                called.map_or(Who::Holding(name.into()), |e| Who::Id(e.entrance.id)),
+            )
+        }
+        Trigger::Collect { zones, name, items } => (
+            zones.to_vec(),
+            // What a ??? calls for a trade: the ???, until it is about.
+            if let Some(lure) = (crate::nation_events::LURES.iter())
+                .find(|l| items == [l.prize] && !state.field_pops.up(l.monster))
+            {
+                Who::Id(lure.mark.id)
+            } else if crate::nation_events::TELEPOINTS[0].name == name {
+                Who::Named(name.into())
+            } else {
+                Who::Holding(name.into())
+            },
+        ),
+        Trigger::Battlefield { entrance, .. } | Trigger::Fight { entrance, .. } => {
+            (vec![entrance.zone], Who::Id(entrance.id))
+        }
+    }
+}
+
 fn nation(state: &State) -> Option<Hint> {
     let campaign = state.career.campaign()?;
     let Some(nation) = campaign.own_rank_chain() else {
@@ -251,65 +313,31 @@ fn nation(state: &State) -> Option<Hint> {
     if let Some(line) = crate::nation_events::line(nation, progress.rank() + 1)
         .filter(|_| state.other_nations.nation() == Some(nation))
     {
-        use crate::nation_events::Trigger;
-        let i = crate::nation_events::next_step(line, progress.active(), progress.stage())?;
-        let step = line.step(i)?;
-        let (mut zones, who) = match step.trigger {
-            Trigger::Talk(talks) => {
-                let mut zones = Vec::new();
-                for t in talks {
-                    if !zones.contains(&t.npc.zone) {
-                        zones.push(t.npc.zone);
-                    }
+        use crate::nation_events as ne;
+        let (active, stage) = (progress.active(), progress.stage());
+        let step = line.step(ne::next_step(line, active, stage)?)?;
+        let at = here(state);
+        // What may come next: the other order's first step where the line
+        // forks, whatever is left of a set. The one of this area is shown.
+        let mut zones = Vec::new();
+        let mut shown = None;
+        for step in ne::choices(line, active, stage).filter_map(|i| line.step(i)) {
+            let (there, who) = nation_target(state, line, step);
+            if shown.is_none() || at.is_some_and(|z| there.contains(&z)) {
+                shown = Some(who);
+            }
+            for z in there {
+                if !zones.contains(&z) {
+                    zones.push(z);
                 }
-                let at = here(state);
-                let npc = talks
-                    .iter()
-                    .find(|t| Some(t.npc.zone) == at)
-                    .or(talks.first());
-                (zones, npc.map_or(Who::InText, |t| Who::Id(t.npc.id)))
             }
-            Trigger::Arrive(zone) | Trigger::Geyser(zone) => {
-                (vec![zone], Who::Holding(String::new()))
-            }
-            Trigger::Scene(talks) => (
-                talks.iter().map(|t| t.npc.zone).collect(),
-                Who::Holding(String::new()),
-            ),
-            Trigger::Defeat { zone, name } => (vec![zone], Who::Holding(name.into())),
-            Trigger::Collect { zones, name, .. } => (
-                zones.to_vec(),
-                if crate::nation_events::TELEPOINTS[0].name == name {
-                    Who::Named(name.into())
-                } else {
-                    Who::Holding(name.into())
-                },
-            ),
-            Trigger::Battlefield { entrance, .. } | Trigger::Fight { entrance, .. } => {
-                (vec![entrance.zone], Who::Id(entrance.id))
-            }
-        };
-        // Where the line forks, the other order's first area too.
-        let other = crate::nation_events::choices(line, progress.active(), progress.stage())
-            .nth(1)
-            .and_then(|s| line.step(s))
-            .map(|s| s.trigger);
-        let who = match other {
-            Some(Trigger::Talk(talks)) => {
-                let there = here(state);
-                zones.extend(talks.iter().map(|t| t.npc.zone));
-                talks
-                    .iter()
-                    .find(|t| Some(t.npc.zone) == there)
-                    .map_or(who, |t| Who::Id(t.npc.id))
-            }
-            _ => who,
-        };
+        }
+        let who = shown.unwrap_or(Who::InText);
         return Some(Hint {
             topic: Topic::Nation,
             title: format!("Mission {} {}", step.mission, step.title),
-            text: step.journal.into(),
-            active: progress.active(),
+            text: ne::journal(line, active, stage)?,
+            active,
             zones,
             who,
         });

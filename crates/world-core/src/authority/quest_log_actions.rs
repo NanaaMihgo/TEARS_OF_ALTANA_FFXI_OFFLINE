@@ -972,6 +972,9 @@ fn promoted(state: &mut State, chain: &ql::Chain) {
     }
 }
 
+/// What a mark says while nobody needs it.
+pub(super) const NOTHING_HERE: &str = "Nothing out of the ordinary.";
+
 /// The points of `zone` (`ql::points`) where they stand on this collision
 /// (`ql::stand`): undrawn talk targets.
 pub(super) fn markers(collision: &crate::collision::CollisionWorld, zone: u16) -> Vec<super::Npc> {
@@ -983,7 +986,7 @@ pub(super) fn markers(collision: &crate::collision::CollisionWorld, zone: u16) -
                 id: p.id,
                 name: p.shown.clone(),
                 position,
-                pages: vec!["Nothing out of the ordinary.".into()],
+                pages: vec![NOTHING_HERE.into()],
             })
         })
         .collect()
@@ -2721,8 +2724,6 @@ mod tests {
         assert!(begun.iter().all(|c| kept.steps_done(c) == 1));
     }
 
-    /// Blade of Darkness (Bastok 28): Gumbah, the Zeruhn Mines, a hundred
-    /// defeats, Beadeaux.
     /// A quest that ends as the character arrives hands over its reward there,
     /// and waits for a later arrival while there is no room.
     #[test]
@@ -2747,6 +2748,52 @@ mod tests {
         }
     }
 
+    /// Entering an area puts the character's saved bag, job and log back
+    /// first: what a quest pays on arriving comes on top of them.
+    #[test]
+    fn what_an_arrival_pays_stays_with_the_character() {
+        use crate::area::{Actor, Binding, Definition, Role};
+        let future = ql::chain(7, 61).unwrap();
+        let last = future.steps.len() - 1;
+        let (zone, ring) = (future.steps[last].zone, future.item.unwrap());
+        let other = 0x0100_0000 | u32::from(zone) << 12 | 1;
+        let area = Definition::new(
+            Binding {
+                scene: 0xfed0_0000_0000_0000 | u64::from(zone),
+                area_ordinal: zone,
+                entity_slot: 6720 + u32::from(zone),
+                entity_source: 1,
+                area_source: 1,
+            },
+            vec![Actor {
+                id: other,
+                source_row: 1,
+                name: "Fixture".into(),
+                role: Role::Hostile,
+                home: Vec3::new(10., 0., 10.),
+                radius: 0.3,
+                height: 1.8,
+            }],
+        )
+        .unwrap();
+        let mut h = crate::steal::tests::fixture_in(area, other, Vec3::ZERO, None);
+        for _ in 0..last {
+            h.state.as_mut().quest_log.advance(future);
+        }
+        assert_eq!(held(&h.state, ring), 0);
+        let arriving = h.checkpoint();
+        h.restore(arriving).unwrap();
+        assert_eq!(h.state.quest_log.status(7, 61), ql::Status::Completed);
+        assert_eq!(held(&h.state, ring), 1);
+        assert!(!h.state.battle.entries().is_empty(), "the log tells of it");
+        // And only once.
+        let again = h.checkpoint();
+        h.restore(again).unwrap();
+        assert_eq!(held(&h.state, ring), 1);
+    }
+
+    /// Blade of Darkness (Bastok 28): Gumbah, the Zeruhn Mines, a hundred
+    /// defeats, Beadeaux.
     #[test]
     fn arrivals_and_counted_defeats_are_steps_of_a_quest() {
         let blade = ql::chain(1, 28).unwrap();

@@ -1184,8 +1184,7 @@ impl Host {
             }) {
                 if let Some(reason) = self
                     .state()
-                    .nation_mission
-                    .passage_blocker(exit.source(), exit.destination())
+                    .story_passage_blocker(exit.source(), exit.destination())
                     .or_else(|| {
                         world_core::limit_break::crests::passage_blocker(
                             exit.source(),
@@ -2557,8 +2556,7 @@ impl Host {
         }
         if let Some(reason) = self
             .state()
-            .nation_mission
-            .passage_blocker(exit.source(), exit.destination())
+            .story_passage_blocker(exit.source(), exit.destination())
         {
             return Err(reason.into());
         }

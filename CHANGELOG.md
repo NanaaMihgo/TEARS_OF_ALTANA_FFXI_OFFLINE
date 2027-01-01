@@ -86,6 +86,20 @@ game data.
     longer leave them out.
   - More than sixteen quests of several steps can be under way at once (128).
   A quest under way in your save goes on where it was.
+- The missions of San d'Oria, Bastok and Windurst, 1-1 to 9-2, were compared
+  with LandSandBoat step by step:
+  - What the original lets you do in any order can be done in any order, such
+    as the three magicites of 4-1. A mission under way goes on where it was.
+  - The opponents of 6-1, 6-2, 7-1, 8-2 and 9-1 come when you examine their
+    "???" or gate, and fight together.
+  - Bastok 3-2: Blind Moby comes only when a Slice of Hare Meat is traded to
+    the "???" at his pool in the Gusgen Mines, and his Glocolite is the item
+    to bring back.
+  - Bastok 7-2, On My Way, is fought in Waughroon Shrine.
+  - Every gate guard of San d'Oria hands out, repeats and ends the missions.
+  - Gil rewards are the original's, and the last missions give their titles.
+- What a mission or quest gives you as you enter an area stays with you. The
+  reward was lost when the last step was to arrive somewhere.
 - "???" spots, doors, levers and quest places no longer show a floating book:
   only their green name, the "???" on the ground. Field Manuals and Grounds
   Tomes are still books.

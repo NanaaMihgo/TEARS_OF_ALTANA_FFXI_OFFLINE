@@ -946,8 +946,8 @@ mod tests {
     #[test]
     fn the_table_parses_and_holds_the_built_arenas_orb_fights() {
         let t = table();
-        assert_eq!(t.len(), 80);
-        assert_eq!(t.iter().map(|f| f.mobs.len()).sum::<usize>(), 299);
+        assert_eq!(t.len(), 81);
+        assert_eq!(t.iter().map(|f| f.mobs.len()).sum::<usize>(), 303);
         for f in t {
             assert!(crate::landscapes::VERIFIED.iter().any(|l| l.area == f.zone));
             // The orb is an item the engine carries.
@@ -985,8 +985,8 @@ mod tests {
             }
         );
         assert_eq!(crabs.loot[1].rolls, 2);
-        // Waughroon Shrine's circle opens its thirteen.
-        assert_eq!(at_circle(144, 0x0109_02db).count(), 13);
+        // Waughroon Shrine's circle opens its thirteen, and Bastok 7-2's.
+        assert_eq!(at_circle(144, 0x0109_02db).count(), 14);
         // Every orb Shami sells opens a fight, the KSNMs' without a cap.
         for orb in ORBS {
             assert!(t.iter().any(|f| f.orb == orb), "{orb}");

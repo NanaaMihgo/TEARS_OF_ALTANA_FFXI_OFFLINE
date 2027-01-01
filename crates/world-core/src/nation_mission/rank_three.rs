@@ -3,7 +3,10 @@
 use super::{journey, Id, Progress, DAVOI_SCENE, ZANTAVIAT};
 pub const PRINCE_DOOR: u32 = 0x010e9028;
 pub const QUEMARICOND: u32 = 0x010951d6;
-pub const BLOCK_CODES: [u32; 3] = [0x010951e7, 0x010951e8, 0x010951e9];
+/// The three `!` marks with the Orcs' codes, in the order of their bits in a
+/// saved stage. The third bit was the mark the Lost Document lies at now: who
+/// had read it has read this one.
+pub const BLOCK_CODES: [u32; 3] = [0x010951e7, 0x010951e8, 0x010951e6];
 
 impl Progress {
     pub fn rank_three_used(self) -> bool {

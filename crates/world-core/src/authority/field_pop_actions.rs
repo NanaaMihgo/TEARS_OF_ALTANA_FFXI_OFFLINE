@@ -227,7 +227,10 @@ impl Authority {
             return;
         }
         let state = self.state.as_ref();
-        let called: Vec<u32> = state.field_pops.called().collect();
+        // (A mission's lured monster is a field spawn: it joins nothing.)
+        let called: Vec<u32> = (state.field_pops.called())
+            .filter(|m| crate::nation_events::lured(*m).is_none())
+            .collect();
         // No owned floor bears a monster that does not join: its call is
         // lost.
         if called.iter().any(|m| !state.quest_spawn_present(*m))

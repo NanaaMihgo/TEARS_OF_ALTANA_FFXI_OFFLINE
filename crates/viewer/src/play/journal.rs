@@ -150,7 +150,7 @@ impl PlayState {
                 "\n\nPeople who change titles in the towns let you bear another title you have earned.",
             );
             let kind = match award.map(|a| a.source) {
-                Some(Source::Nation(_) | Source::OtherNation(..)) => 0,
+                Some(Source::Nation(_) | Source::OtherNation(..) | Source::RoyalHeir) => 0,
                 Some(
                     Source::Wotg(_)
                     | Source::Soa(_)

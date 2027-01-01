@@ -35,6 +35,10 @@ pub(super) fn quest_spawn_up(state: &State, id: u32) -> bool {
     if let Some(up) = super::bcnm_actions::up(state, id) {
         return up;
     }
+    // A mission's lured monster, while its ??? has called it.
+    if crate::nation_events::lured(id).is_some() {
+        return super::field_pop_actions::up(state, id);
+    }
     let log = state.wotg.quests();
     if let Some(s) = crate::quest_spawns::spawn(id) {
         return match s.caller {
@@ -150,6 +154,9 @@ impl State {
     /// re916: a fishing monster's entity row in the released population
     /// itself (an area that lists the row) is that population's actor.
     fn called_only(&self, id: u32) -> bool {
+        if crate::nation_events::lured(id).is_some() {
+            return true;
+        }
         match crate::quest_spawns::spawn(id) {
             None => false,
             Some(s) if s.caller == crate::quest_spawns::Caller::Fished => self

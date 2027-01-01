@@ -815,6 +815,11 @@ fn mission_zone_host(
             }
         }
     }
+    // The ambassadors' doors of 3-3 want the Delkfutt Key.
+    if focus.is_some_and(|f| world_core::nation_events::DELKFUTT_DOORS.contains(&f)) {
+        let key = world_core::inventory::Item::DelkfuttKey;
+        assert!(cp.inventory.add(key, 1));
+    }
     let spawn = glam::Vec3::new(0., 0., 1.5);
     cp.position = focus
         .map(|focus| {
@@ -825,11 +830,15 @@ fn mission_zone_host(
                 .find(|n| n.id == focus)
                 .expect("the mission NPC is placed in its zone")
                 .position;
-            spawn + (npc - spawn) * 0.9
+            // (On the floor of its own, for a mark far away.)
+            npc + ((spawn - npc) * 0.1).clamp_length_max(1.5)
         })
         .unwrap_or(spawn);
     cp.heading = 0.;
-    host.authority.restore(cp).unwrap();
+    let at = cp.position;
+    if let Err(e) = host.authority.restore(cp) {
+        panic!("area {zone}, beside {focus:x?} at {at}: {e}");
+    }
     (root, entry, host, store)
 }
 
@@ -846,7 +855,8 @@ fn walk_owned_line(
     let line = ne::line(nation, rank).unwrap();
     let row = world_core::other_nations::mission(nation, rank).unwrap();
     let mut paid = None;
-    for (i, step) in line.steps.iter().enumerate() {
+    for i in ne::routes::walk(line) {
+        let step = line.step(i).expect("a walk names steps");
         let before = carried.progress(nation);
         match step.trigger {
             Trigger::Talk(talks) => {
@@ -917,30 +927,49 @@ fn walk_owned_line(
                         }
                     ));
                 }
-                if i + 1 == line.steps.len() {
+                if ne::routes::ends(line, i) {
                     paid = Some(host.state().wallet.gil() - gil);
                 }
                 *carried = host.state().other_nations;
                 drop(root);
             }
-            Trigger::Scene(talks) => {
-                let t = &talks[0];
-                let (root, _entry, host, _store) = mission_zone_host(t.npc.zone, *carried, None);
-                assert_eq!(
-                    host.state().maw_event.map(|(z, e, _, _)| (z, e)),
-                    Some((t.npc.zone, t.event)),
-                    "step {i}: the scene plays on arriving"
-                );
-                *carried = host.state().other_nations;
+            Trigger::Scene(_) | Trigger::Arrive(_) => {
+                let (zone, scene) = match step.trigger {
+                    Trigger::Scene(talks) => (talks[0].npc.zone, Some(talks[0].event)),
+                    Trigger::Arrive(zone) => (zone, None),
+                    _ => unreachable!(),
+                };
+                // What a character of this fixture holds before the arrival.
+                let (root, _entry, host, _store) =
+                    mission_zone_host(zone, world_core::other_nations::State::default(), None);
+                let gil = host.state().wallet.gil();
                 drop(root);
-            }
-            Trigger::Arrive(zone) => {
-                let (root, _entry, host, _store) = mission_zone_host(zone, *carried, None);
+                let (root, _entry, mut host, _store) = mission_zone_host(zone, *carried, None);
+                // One that counts only from a neighbouring area waits for it.
+                if let Some(from) = ne::routes::from(line, i) {
+                    assert_eq!(
+                        host.state().other_nations,
+                        *carried,
+                        "step {i}: not by itself"
+                    );
+                    assert!(host.authority.mission_arrival(Some(from)), "step {i}");
+                }
+                if let Some(event) = scene {
+                    assert_eq!(
+                        host.state().maw_event.map(|(z, e, _, _)| (z, e)),
+                        Some((zone, event)),
+                        "step {i}: the scene plays on arriving"
+                    );
+                }
+                if ne::routes::ends(line, i) {
+                    paid = Some(host.state().wallet.gil() - gil);
+                }
                 *carried = host.state().other_nations;
                 drop(root);
             }
             Trigger::Geyser(_)
             | Trigger::Defeat { .. }
+            | Trigger::Examine(_)
             | Trigger::Collect { .. }
             | Trigger::Fight { .. }
             | Trigger::Battlefield { .. } => {
@@ -951,18 +980,18 @@ fn walk_owned_line(
             }
         }
         let after = carried.progress(nation);
-        if i + 1 == line.steps.len() {
+        if ne::routes::ends(line, i) {
             assert_eq!(after.rank(), rank, "rank {rank} completes");
             assert!(!after.active());
         } else {
             assert!(after.active(), "step {i} leaves the rank active");
             assert_eq!(
-                (after.stage(), after.rank()),
+                (Some(after.stage()), after.rank()),
                 (
                     if before.active() {
-                        before.stage() + 1
+                        ne::routes::stage_after(line, true, before.stage(), i)
                     } else {
-                        0
+                        Some(0)
                     },
                     rank - 1
                 ),

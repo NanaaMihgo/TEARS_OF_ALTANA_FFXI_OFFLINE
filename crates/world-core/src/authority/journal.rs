@@ -285,10 +285,13 @@ fn other_nation(s: &State, nation: crate::other_nations::Nation) -> Group {
         Standing::Next
     };
     let topic = own.then_some(Topic::Nation);
-    if let Some((_, _, step)) = next {
+    if let Some((line, _, step)) = next {
+        // A set of steps done in any order is named whole.
+        let text = ne::journal(line, progress.active(), progress.stage())
+            .unwrap_or_else(|| step.journal.to_owned());
         g.add(
             format!("Mission {} {}", step.mission, step.title),
-            format!("{}\n\n{head}", step.journal),
+            format!("{text}\n\n{head}"),
             topic,
             standing,
         );

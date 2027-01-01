@@ -148,7 +148,7 @@ pub fn pages(
         (159, GUARDIAN_DOOR, 2) => result.push("Enter the battlefield when ready, defeat the Temple Guardian, then examine this door. Entering does not restore HP, MP, TP or ability recasts.".into()),
         (159, PRELATE_DOOR, 5) => result.push(if bag.count(crate::inventory::Item::PrelateKey) > 0 { "Examine this door to spend one carried Prelate Key and record passage." } else { "A carried Prelate Key is required. Defeat the Tonberry Stabber; a key in home storage must be withdrawn before use." }.into()),
         (159, NIO_TRIGGER, 7) => result.push("Enter when ready. Both Nio-A and Nio-Hum must be defeated, then examine this chamber again. Spent resources are retained on failure.".into()),
-        (159, a, 6) if FRAGMENTS.contains(&a) => result.push("Examine each of the three distinct fragment rooms. Revisiting one room cannot replace another fragment.".into()),
+        (159, a, 2..=6) if FRAGMENTS.contains(&a) => result.push("Examine each of the three distinct fragment rooms. Revisiting one room cannot replace another fragment.".into()),
         _ => {},
     }
     Some(result)

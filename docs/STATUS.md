@@ -1076,10 +1076,22 @@ Dawn). Treasures of Aht Urhgan: thirty-one steps, four battlefields on
 entry and two on the win, Naja Salaheem's scenes included (they are in
 Whitegate's second event table, which the events cache now bakes); not
 the fights in Periqia, Talacca Cove and on Nyzul Isle, nor seven
-Whitegate and Alzadaal scenes that do not end on the default answers. Some nation
-mission objectives still use a stand-in place or opponent: a monster the
-player would lure out is not placed (any monster of the Gusgen Mines or
-Ifrit's Cauldron stands for it). Windurst's first mission (The
+Whitegate and Alzadaal scenes that do not end on the default answers. The
+nation missions follow LandSandBoat's order of steps
+(`world_core::nation_events::routes`): three magicites, two offerings,
+three rings and three verses in any order, either opening of 5-1, and the
+scenes that play on entering an area. A saved mission step keeps its
+number, so a character in the middle of a mission goes on from there.
+Blind Moby of Bastok 3-2 is not in the Gusgen Mines until one Hare Meat is
+traded to the ??? at the pool (`nation_events::LURES`); only he gives the
+Glocolite, the ??? is away while he is about and for three minutes after,
+and he can be called again while no Glocolite is held (ENGINE: he stays
+until he falls or the area is left). The ambassadors' doors of 3-3 in Lower
+Delkfutt's Tower open with the Delkfutt key only (the key item, or the
+physical key, which then becomes the key item). Windurst's two battles at
+Full Moon Fountain begin at the Moon Spiral. Bastok's and Windurst's
+missions give LandSandBoat's titles when the missions of a rank end. None
+of this has been played in a window. Windurst's first mission (The
 Horutoto Ruins Experiment) is carried out inside the Inner Horutoto
 Ruins: the scene at the magical gate, then the six receptacles until the
 broken orb is found (which one is the engine's choice). A character that
@@ -1102,13 +1114,17 @@ full build and on a starter build from a later client, but not yet
 played in a window. Windurst 2-1 (the hideout's Mahogany Door), 3-2
 (the central tower's Gate of Light) and 6-1 (the laboratory gate under
 the southwest tower) are examined in the Horutoto Ruins, each standing
-just ahead of where its own scene puts the player; 6-1's four Jacks that
-guard the gate are not fought. Windurst 6-1's and 6-2's opponents (Full
+just ahead of where its own scene puts the player. Windurst 6-1's and 6-2's opponents (Full
 Moon Fountain's four Aces on their owned Cardian rig, Balga's Dais' four
 Yagudo champions, all four on Juu Zeni's owned Yagudo rig) now stand in
 those areas at engine-chosen spots; the two areas bake with them, but
-neither battlefield has been walked or played in a build yet. The
-opponents of Bastok 8-1 (Quicksand Caves' three Antica, by the
+neither battlefield has been walked or played in a build yet. A ??? or a
+gate calls the opponents of Bastok 6-1 (two Sphinxes), 6-2 (Salamander and
+Magma, for an Adaman Ore that is taken with the victory: ENGINE), 7-1 (two
+Mokkurkalfi) and 9-1 (Gigaplasm), and of Windurst 6-1 (four Jacks) and 8-2
+(two Queens); each fight is one group at LandSandBoat's spots with the
+engine's levels of 62 to 72. Bastok 7-2's fight is Waughroon Shrine's On My
+Way. The opponents of Bastok 8-1 (Quicksand Caves' three Antica, by the
 Talekeeper's statue) and of both nations' 9-2 (Zeid, then Zeid with two
 Shadows of Rage, in the Throne Room; Fenrir Prime beside the Aces at Full
 Moon Fountain) are in no area's population: the host calls them up while
@@ -4397,8 +4413,7 @@ engine wording, and the Sword Offering, Dull Sword and Kindred Crest of the
 two orders of Bastok and Windurst 2-3 are mission progress, not key items.
 Bastok 3-1 is the original's: entering Beadeaux from Pashhow Marshlands plays
 its scene, and its twenty Copper Quadav fall in Beadeaux. Stand-ins that remain
-in the missions of ranks 1 to 3: any monster of the Gusgen Mines yields 3-2's
-Glocolite, and Windurst 2-1, 3-1 and (without the engine's
+in the missions of ranks 1 to 3: Windurst 3-1 and (without the engine's
 experiment and charge objectives) 1-1 and 1-2 have a step completed by arriving.
 
 ### Trust
