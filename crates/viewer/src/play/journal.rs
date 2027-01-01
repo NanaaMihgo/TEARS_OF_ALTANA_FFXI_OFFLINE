@@ -386,7 +386,7 @@ impl PlayState {
             return false;
         }
         if amount.is_finite() {
-            self.journal_wheel += amount;
+            self.journal_wheel = (self.journal_wheel + amount).clamp(-20., 20.);
         }
         while self.journal_wheel.abs() >= 1. {
             let key = if self.journal_wheel > 0. {

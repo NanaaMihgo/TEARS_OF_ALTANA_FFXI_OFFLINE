@@ -389,19 +389,19 @@ Settings > Controls has the stick deadzone and invert Y.
   either off, or adds a blue arc from you to your target.
 - **Journal.** F4, Missions and Quests in the social menu, or `/missions`,
   `/quests` and `/titles` open one window with three tabs. Missions are
-  grouped by nation, then by expansion in the order of their release;
-  quests by the region they are taken in, as in the original quest log;
-  titles by what earned them. Each group shows how many are under way; in
-  it, what is under way comes first and what is completed stands below,
-  apart. Only what you have begun is listed. Up/Down choose (PageUp,
-  PageDown, Home and End move further), Enter goes into a group, then to
-  an entry's text, and there follows it in the quest tracker; Left/Right
-  change the tab, or the entry while its text is open; Esc goes back and
-  F4 closes. The mouse works everywhere: click a tab, a group or an entry,
-  and turn the wheel over a list or a long text. On the pad the D-pad, A,
-  B and the shoulder buttons do the same. The Modern window shows the
-  groups, the entries and the text side by side; Classic shows one at a
-  time on the client's quest page.
+  grouped by nation, then by expansion in the order of their release; quests
+  by the region they are taken in, as in the original quest log; titles by
+  what earned them. Each group shows how many are under way; in it, what is
+  under way comes first and what is completed stands below, apart. Only what
+  you have begun is listed, and under Next the mission or first quest that
+  waits for you. Up/Down choose (PageUp, PageDown, Home and End move
+  further), Enter goes into a group, then to an entry's text, and there
+  follows it in the quest tracker; Left/Right change the tab, or the entry
+  while its text is open; Esc goes back and F4 closes. The mouse works
+  everywhere: click a tab, a group or an entry, and turn the wheel over a
+  list or a long text. On the pad the D-pad, A, B and the shoulder buttons
+  do the same. The Modern window shows the groups, the entries and the text
+  side by side; Classic shows one at a time on the client's quest page.
 - **Key items.** Key Items in the main menu (also in the social menu, and
   `/keyitems`) lists every key item you hold, in the original categories
   with the original texts. One leaves the list only when a mission or
