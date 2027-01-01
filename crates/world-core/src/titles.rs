@@ -172,6 +172,8 @@ pub enum Source {
     OtherNation(u8, u8),
     /// A job quest of the quest log ([`JOB_QUESTS`]' index).
     JobQuest(u8),
+    /// San d'Oria's last mission, The Heir to the Light, completed.
+    RoyalHeir,
 }
 
 /// The job quests that reward a piece of equipment (LandSandBoat's quest
@@ -260,6 +262,7 @@ pub(crate) fn parse_source(kind: &str, key: &str, content: &str) -> Result<Sourc
         "cop" => Source::Promathia(step_index(&ml::PROMATHIA, content)?),
         "toau" => Source::AhtUrhgan(step_index(&ml::AHT_URHGAN, content)?),
         "nation" if (1..=12).contains(&key) => Source::Nation(key),
+        "finale" if key == 10 => Source::RoyalHeir,
         "limit" if (1..=5).contains(&key) => Source::LimitBreak(key),
         _ => return Err(format!("kind {kind}")),
     };
@@ -279,6 +282,8 @@ pub struct Done {
     pub promathia: u8,
     pub aht_urhgan: u8,
     pub nation: crate::nation_mission::Progress,
+    /// San d'Oria's 9-2 is completed (`nation_mission::finale`).
+    pub royal_heir: bool,
     /// In Defiant Challenge .. Shattering Stars completed.
     pub limit_break: [bool; 5],
     /// re847: the Bastok and Windurst lines (`other_nations`).
@@ -299,6 +304,7 @@ impl Done {
             Source::Promathia(i) => self.promathia > i,
             Source::AhtUrhgan(i) => self.aht_urhgan > i,
             Source::Nation(id) => nation_id(id).is_some_and(|id| self.nation.completed(id)),
+            Source::RoyalHeir => self.royal_heir,
             Source::LimitBreak(n) => self.limit_break[usize::from(n - 1)],
             Source::JobQuest(n) => self.job_quests[usize::from(n)],
             Source::OtherNation(n, rank) => {
@@ -405,7 +411,13 @@ mod tests {
         // re907: Boomy and Busty; re906: Burden of Suspicion's Assistant
         // Detective, Fire in the Hole's Mythril Musketeer No. 6; Seekers of
         // Adoulin 4-2's Knower of Untruths and 4-3's Ulbukan Understudy.
-        assert_eq!(a.len(), 59);
+        // And the eleven of the nations' missions.
+        assert_eq!(a.len(), 70);
+        let rank = |title, n, r| {
+            a.iter()
+                .any(|a| a.title == title && a.source == Source::OtherNation(n, r))
+        };
+        assert!(rank(296, 1, 10) && rank(294, 2, 10) && rank(207, 1, 2));
         assert!(a.contains(&Award {
             title: 610,
             source: Source::Wotg(crate::wotg::A_NATION_ON_THE_BRINK),

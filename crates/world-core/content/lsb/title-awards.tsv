@@ -57,6 +57,21 @@
 1	nation	3	Save the Children
 207	nation	6	Journey Abroad
 212	nation	10	Magicite
+# The Bastok (1) and Windurst (2) missions, by nation:rank, each as its rank's
+# missions end (scripts/missions/bastok, windurst: 2_3_0, 4_1, 5_2, 6_2, 8_1,
+# 9_1 and 9_2; the script of 8-1 gives its title before the rank's end), and
+# San d'Oria's 9-2 (scripts/missions/sandoria/9_2_The_Heir_to_the_Light.lua).
+207	other_nation	1:2	The Emissary
+212	other_nation	1:4	Magicite
+296	other_nation	1:10	Where Two Paths Converge
+207	other_nation	2:2	The Three Kingdoms
+212	other_nation	2:4	Magicite
+118	other_nation	2:5	The Shadow Awaits
+283	other_nation	2:6	Saintly Invitation
+256	other_nation	2:8	Vain
+293	other_nation	2:9	Doll of the Dead
+294	other_nation	2:10	Moon Reading
+295	finale	10	The Heir to the Light
 164	limit	1	In Defiant Challenge
 166	limit	2	Atop the Highest Mountains
 167	limit	3	Whence Blows the Wind

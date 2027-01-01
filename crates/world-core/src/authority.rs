@@ -60889,6 +60889,7 @@ pub fn titles_done(state: &State) -> crate::titles::Done {
         promathia: state.cop.completed(),
         aht_urhgan: state.aht.completed(),
         nation: state.nation_mission,
+        royal_heir: state.finale.rank(0) >= 10,
         other_nations: state.other_nations,
         job_quests: crate::titles::JOB_QUESTS.map(|(log, id)| {
             state.quest_log.status(log, id) == crate::quest_log::Status::Completed
