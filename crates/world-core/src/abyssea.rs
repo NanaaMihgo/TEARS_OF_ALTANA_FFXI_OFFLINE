@@ -1056,6 +1056,11 @@ impl Record {
     pub fn lunar(self) -> u8 {
         self.lunar.count_ones() as u8
     }
+    /// Which Lunar Abyssites are held: bit 0 the first, 1 and 2 the later
+    /// two ([`LUNAR_ABYSSITE2`], [`LUNAR_ABYSSITE3`]).
+    pub fn lunar_bits(self) -> u8 {
+        self.lunar
+    }
     /// Whether the first Lunar Abyssite (the Cruor Prospector's ware) is
     /// held.
     pub fn first_lunar(self) -> bool {

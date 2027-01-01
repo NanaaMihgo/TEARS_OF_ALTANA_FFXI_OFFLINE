@@ -540,6 +540,14 @@ impl Record {
     pub fn is_default(self) -> bool {
         self == Self::default()
     }
+    /// Every key item held (tests of the held list).
+    #[cfg(test)]
+    pub(crate) fn with_every_key() -> Self {
+        Self {
+            keys: !0,
+            ..Self::default()
+        }
+    }
     /// The current mission (LandSandBoat's id).
     pub fn mission(self) -> u8 {
         self.mission

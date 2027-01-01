@@ -212,6 +212,7 @@ pub mod check;
 pub mod chocobo;
 pub mod debug_grants;
 // Harvesting, excavation, logging and mining points.
+pub mod held_key_items;
 pub mod helm;
 
 pub mod rival;
