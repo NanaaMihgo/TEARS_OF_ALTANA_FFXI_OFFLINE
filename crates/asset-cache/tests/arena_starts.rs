@@ -1,6 +1,6 @@
 //! Every battlefield's start on the install's own collision: the character
 //! can stand there, away from the monsters, and walk to them.
-use glam::Vec3;
+use glam::{Vec3, Vec3Swizzles};
 use std::collections::BTreeMap;
 use world_core::collision::{CollisionWorld, Player};
 use world_core::{arenas, landscapes, navigation::Reach};
@@ -89,6 +89,22 @@ fn owned_battlefields_start_on_their_arenas_floor() {
             None => world,
         };
         for (key, spots) in list {
+            // San d'Oria 9-1's birds are fought in the field, in no arena: the
+            // character is set down eight yalms from the first of them
+            // (`State::battlefield_destination`).
+            if zone == 105 {
+                let beside = [Vec3::Z, Vec3::NEG_Z, Vec3::X, Vec3::NEG_X].map(|v| v * 8.);
+                let stands = beside.into_iter().any(|by| {
+                    let at = spots[0] + by;
+                    world.ground(at.xz(), at.y + 0.6).is_some_and(|g| {
+                        (g.height - at.y).abs() <= 0.6 && world.can_stand(at.with_y(g.height), 0.3)
+                    })
+                });
+                if !stands {
+                    bad.push(format!("{zone} {key}: no floor beside the monsters"));
+                }
+                continue;
+            }
             let placed = arenas::place(&world, zone, &spots, |_| false)
                 .map(|p| (p, "start"))
                 .or_else(|| arenas::ring(&world, zone, &spots, |_| false).map(|p| (p, "ring")));
