@@ -952,7 +952,7 @@ pub(super) fn buy_map(state: &mut State, option: i32) -> bool {
         "You do not have enough gil for that map."
     } else {
         state.quest_log.buy_key(map.key_item);
-        "You buy a map (F4 lists your key items)."
+        "You buy a map (Key Items in the main menu lists it)."
     };
     state.battle.push(now, Kind::LimitBreakEvent(line));
     true

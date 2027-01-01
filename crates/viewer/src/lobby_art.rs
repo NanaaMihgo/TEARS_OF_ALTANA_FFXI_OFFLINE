@@ -435,6 +435,27 @@ mod owned_hud_tests {
         }
     }
 
+    /// The main menu's added Key Items row in the install's own record: the
+    /// cursor goes round over it, and it says what the social menu's says.
+    #[test]
+    fn owned_main_menu_ends_with_key_items() {
+        use ui::{field::KEY_ITEMS_ROW, layout::Dir};
+        let Some(art) = owned_art() else {
+            return;
+        };
+        let menu = art.menu("menuwind").unwrap();
+        assert_eq!(menu.elements.len(), KEY_ITEMS_ROW + 1);
+        assert_eq!(menu.step(12, Dir::Down), KEY_ITEMS_ROW);
+        assert_eq!(menu.step(KEY_ITEMS_ROW, Dir::Down), 1);
+        assert_eq!(menu.step(1, Dir::Up), KEY_ITEMS_ROW);
+        assert_eq!(menu.step(KEY_ITEMS_ROW, Dir::Up), 12);
+        let (window, last, row) = (menu.rect(0), menu.rect(12), menu.rect(KEY_ITEMS_ROW));
+        assert_eq!(row, (last.0, last.1 + last.3, last.2, last.3));
+        assert!(row.1 + row.3 < window.1 + window.3);
+        assert!(art.help("menuwind", KEY_ITEMS_ROW).is_some());
+        assert_eq!(art.help("menuwind", KEY_ITEMS_ROW), art.help("socialme", 3));
+    }
+
     /// The Classic windows on the install's own records, at their default
     /// places, keep apart at the common screen sizes and HUD scales: the
     /// party list with its job blocks, the log, the target window with its

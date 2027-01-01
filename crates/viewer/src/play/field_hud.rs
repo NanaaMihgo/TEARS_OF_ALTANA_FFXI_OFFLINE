@@ -110,6 +110,7 @@ enum Entry {
 pub(super) enum JournalAt {
     Missions,
     Quests,
+    Titles,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -157,6 +158,8 @@ fn entry(kind: MenuKind, element: usize) -> Entry {
         (MenuKind::Main, 12) => Map,
         // Search finds what you carry; there is no one else to find.
         (MenuKind::Main, 8) => ItemSearch,
+        // ENGINE: the row both interfaces add under the client's twelve.
+        (MenuKind::Main, ui::field::KEY_ITEMS_ROW) => Book(crate::macros::Book::KeyItems),
         // normalmo: Chat, Abilities, Magic, Items, Treasure, Fish.
         (MenuKind::Normal, 1) => Keys(CHAT),
         (MenuKind::Normal | MenuKind::Battle, 5) | (MenuKind::Attack, 6) => Treasure,
@@ -1480,6 +1483,11 @@ mod tests {
                 "menuwind {i}"
             );
         }
+        // Key Items stands on both pages of the main menu.
+        assert_eq!(
+            entry(MenuKind::Main, ui::field::KEY_ITEMS_ROW),
+            entry(MenuKind::Social, 3)
+        );
         assert_eq!(entry(MenuKind::Battle, 1), Entry::Keys(ENGAGE));
         assert_eq!(entry(MenuKind::Attack, 5), Entry::Keys(ENGAGE));
         assert_eq!(entry(MenuKind::Attack, 1), Entry::Keys(SWITCH));

@@ -12,6 +12,8 @@
 //! with that line typed), `FFXI_CAPTURE_NOTORIOUS=1` (the target is a
 //! notorious monster), `FFXI_CAPTURE_TRACKER=1` (a sample quest
 //! tracker).
+#[path = "support/journal_scene.rs"]
+mod journal_scene;
 use std::path::Path;
 use ui::field::{
     ActionList, ActionRow, FieldState, ItemInfo, ItemRow, ItemScreen, ItemStage, ItemView,
@@ -888,6 +890,7 @@ fn re834_scenes() -> Vec<(&'static str, Modal, FieldState, Option<Hit>)> {
             None,
         ),
     ];
+    out.extend(journal_scene::scenes().map(|(name, modal)| (name, modal, field(true), None)));
     for page in 0..5u8 {
         out.push((
             ["skills-0", "skills-1", "skills-2", "skills-3", "skills-4"][page as usize],

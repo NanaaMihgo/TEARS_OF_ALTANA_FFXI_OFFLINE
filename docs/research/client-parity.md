@@ -83,7 +83,7 @@ this count.
 
 - ✅ Jobs and levels, attributes, skills, merits, job points, titles.
 - ✅ Status icons with their time left.
-- ✅ Key items and the mission and quest journal.
+- ✅ Key items, and the journal of missions, quests and titles.
 - ✅ The character's look from its equipment.
 - 🟡 Currencies: points are shown in the windows that spend them; there is
   no currencies window.

@@ -65,12 +65,14 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | `/widescan` | The large map with its Wide Scan list; the same again closes it |
 | `/helpdesk` | The list of the windows below, with the time you have played (also Help Desk on the social menu) |
 | `/currencies` | What you own that is not an item: gil, conquest points, sparks, seals, Assault points, cruor, bayld and the rest |
+| `/missions`, `/quests`, `/titles` | The journal (F4) at that tab |
+| `/keyitems` | The key items you hold (also Key Items on the main and social menus) |
 | `/equipsets` | Equipment sets: wear, keep, name or empty one of 200 |
 | `/region` | Who controls each region, and your Signet (also Region Info on the main menu) |
 | `/chatfilter` | Show or hide each kind of log line |
 | `/marker` | Put a marker with a note where you stand, or take one away; the large map shows them |
 | Print Screen or `/screenshot` | Keep a picture of the game as a PNG in the `screenshots` folder beside your saves |
-| F3 / F4 | Battle or local chat / mission and quest journal |
+| F3 / F4 | Battle or local chat / the journal (missions, quests, titles) |
 | Page Up / Page Down | Scroll the battle log or the local chat, one entry a press (the mouse wheel zooms the camera). In Classic, numpad + takes the log and Enter then opens all of it |
 | Left click | Picks people, monsters and buttons: on a name, on the body or just beside it; a click on a door in reach opens it, on one farther off targets it |
 | F8 | Skills: combat, defense (Evasion too), ranged, traits, crafts and magic |
@@ -305,9 +307,9 @@ Settings > Controls has the stick deadzone and invert Y.
   next area to walk into and its exit. The person, monster or exit is the
   gold mark on the map. By itself it follows what you have begun (a Trust
   quest or your nation's mission first, then quests), else what you can
-  begin. To follow another, turn to its page in the journal (F4) and press
-  Enter or Track; the same again turns the tracker off. `/tracker` (also the
-  Tutorial window's second row) lists what is open, with Automatic and Off.
+  begin. To follow another, open its text in the journal (F4) and press
+  Enter, or choose it and press Track; the same again turns the tracker
+  off. `/tracker` (also the Tutorial window's second row) lists what is open, with Automatic and Off.
   It makes room for an open window or menu; Ctrl+L moves it ("Quest
   tracker"). The choice is kept per character beside the settings, in
   `character-<id>.tracker`, not in the save. The original game has no
@@ -385,15 +387,33 @@ Settings > Controls has the stick deadzone and invert Y.
   the one it is after, and a dotted line lies across every way out of the area
   near you, with the name of the place beyond. Settings > Interface turns
   either off, or adds a blue arc from you to your target.
-- **Key items.** The journal lists them (Key Items in the menu).
-- **Records of Eminence.** Quests in the menu opens at its page; Enter, or the
-  Open button, shows the objectives (also `/roe`).
+- **Journal.** F4, Missions and Quests in the social menu, or `/missions`,
+  `/quests` and `/titles` open one window with three tabs. Missions are
+  grouped by nation, then by expansion in the order of their release;
+  quests by the region they are taken in, as in the original quest log;
+  titles by what earned them. Each group shows how many are under way; in
+  it, what is under way comes first and what is completed stands below,
+  apart. Only what you have begun is listed. Up/Down choose (PageUp,
+  PageDown, Home and End move further), Enter goes into a group, then to
+  an entry's text, and there follows it in the quest tracker; Left/Right
+  change the tab, or the entry while its text is open; Esc goes back and
+  F4 closes. The mouse works everywhere: click a tab, a group or an entry,
+  and turn the wheel over a list or a long text. On the pad the D-pad, A,
+  B and the shoulder buttons do the same. The Modern window shows the
+  groups, the entries and the text side by side; Classic shows one at a
+  time on the client's quest page.
+- **Key items.** Key Items in the main menu (also in the social menu, and
+  `/keyitems`) lists every key item you hold, in the original categories
+  with the original texts. One leaves the list only when a mission or
+  quest takes it.
+- **Records of Eminence.** It stands below the regions in the journal's Quests
+  tab; Enter, or the Open button, shows the objectives (also `/roe`).
 - **Town quests and fame.** A few residents give one of the original
   quests: talk to begin it, then talk again while holding what it asks for
   to hand the items over and take the reward. Finishing quests raises your
-  fame with that town, which other quests need. The journal (F4) has a
-  Fame page and a page for each quest you have begun, with what it still
-  needs. Only some of the town quests are in so far (see STATUS).
+  fame with that town, which other quests need. The journal (F4) lists
+  your fame last in its Quests tab, and every quest you have begun with
+  what it still needs. Only some of the town quests are in so far (see STATUS).
 - **Advanced jobs.** Paladin, Dark Knight and the other advanced jobs are
   earned by their original quests (the journal lists the steps); a job a
   character already has experience in is kept. Settings > Gameplay > Job
@@ -406,7 +426,7 @@ Settings > Controls has the stick deadzone and invert Y.
   which lies at a ??? of the first map (G-8), or while three living companions
   stand near you. From their inner side they always open.
 - **Maps.** The map vendors of the towns sell area maps through their
-  original menu. A map is a key item listed on the journal's Fame page; the
+  original menu. A map is a key item listed in the Key Items window; the
   F2 map does not need one unless the `owned_maps` setting is on (see
   SETTINGS).
 - **Weapon-skill quests.** At the level cap, with enough skill in a weapon,

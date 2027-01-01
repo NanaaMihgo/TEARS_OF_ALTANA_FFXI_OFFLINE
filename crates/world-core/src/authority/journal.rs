@@ -91,7 +91,7 @@ pub const REGIONS: [&str; quest_log::LOGS] = [
     "Bastok",
     "Windurst",
     "Jeuno",
-    "Selbina, Mhaura, other areas",
+    "Selbina, Mhaura, others",
     "Kazham, Norg, Rabao",
     "Aht Urhgan",
     "Crystal War",

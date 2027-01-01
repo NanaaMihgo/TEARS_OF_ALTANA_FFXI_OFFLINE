@@ -227,6 +227,8 @@ pub enum Act {
     Screenshot,
     /// A window of `play::books`.
     OpenBook(Book),
+    /// The journal at its Missions (0), Quests (1) or Titles (2) tab.
+    OpenJournal(u8),
     /// A line that did not parse: its message, shown when it runs.
     Invalid(String),
 }
@@ -492,7 +494,10 @@ pub fn parse_command(text: &str) -> Option<Result<Step, String>> {
         "shutdown" => Ok(Step::Act(Act::Shutdown)),
         "screenshot" => Ok(Step::Act(Act::Screenshot)),
         "currencies" | "currency" => Ok(Step::Act(Act::OpenBook(Book::Currencies))),
-        "keyitems" => Ok(Step::Act(Act::OpenBook(Book::KeyItems))),
+        "keyitems" | "keyitem" => Ok(Step::Act(Act::OpenBook(Book::KeyItems))),
+        "journal" | "missions" | "mission" => Ok(Step::Act(Act::OpenJournal(0))),
+        "quests" | "quest" => Ok(Step::Act(Act::OpenJournal(1))),
+        "titles" | "title" => Ok(Step::Act(Act::OpenJournal(2))),
         "equipsets" => Ok(Step::Act(Act::OpenBook(Book::EquipmentSets))),
         "helpdesk" | "books" => Ok(Step::Act(Act::OpenBook(Book::Index))),
         "region" | "regioninfo" => Ok(Step::Act(Act::OpenBook(Book::Region))),
@@ -1019,6 +1024,9 @@ mod tests {
         assert_eq!(act("/objectives"), Act::Eminence);
         assert_eq!(act("/tracker"), Act::OpenTracker);
         assert_eq!(act("/map"), Act::OpenMap);
+        assert_eq!(act("/missions"), Act::OpenJournal(0));
+        assert_eq!(act("/quests"), Act::OpenJournal(1));
+        assert_eq!(act("/titles"), Act::OpenJournal(2));
         assert_eq!(act("/treasure"), Act::OpenTreasure);
         assert_eq!(act("/sack"), Act::OpenBag(1));
         assert_eq!(act("/craftsatchel"), Act::OpenCraftingSatchel);
@@ -1158,6 +1166,13 @@ mod tests {
             "macro",
             "macros",
             "tutorial",
+            "journal",
+            "missions",
+            "mission",
+            "quests",
+            "quest",
+            "titles",
+            "title",
             "objectives",
             "roe",
             "tracker",
