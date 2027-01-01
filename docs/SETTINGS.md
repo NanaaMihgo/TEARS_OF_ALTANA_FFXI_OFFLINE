@@ -139,6 +139,7 @@ occlusion and bloom together ("Original" is all off).
 | Shadows | A directional shadow map from the sun or moon (Low 1024², High 2048²) |
 | Ambient occlusion | Screen-space ambient occlusion |
 | Bloom | Half-resolution bloom with a soft tone map; adjustable intensity |
+| Indoor light | How much caves, dungeons and roofed places are brightened, 0 to 300 % (100 % by default). "Original" (0) draws them as dark as the zone data says. An engine addition: dark places gain the most, bright ones almost nothing, and the change eases in as you walk under a roof. Presets leave it alone. |
 | Draw distance | How far away town people and field monsters are drawn: Standard 50 units (the original's reach), Far 80 (the default) or Very far 120. They fade in over half a second as they come into range and fade out as they leave it. Far and Very far are engine choices and hold more bodies in memory. Targeting is unchanged. Presets leave it alone. |
 | Weather | Off, Classic (the original effects and sounds) or Modern |
 | Sky / clouds | Classic or Modern sky; cloud quality |

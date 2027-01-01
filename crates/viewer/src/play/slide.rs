@@ -200,10 +200,11 @@ mod tests {
         )
         .to_vec();
         tris.extend(quad(
+            // Facing the floor's middle: a wall holds from its front.
             [14., 0., -10.],
-            [14., 4., -10.],
-            [-6., 4., 10.],
             [-6., 0., 10.],
+            [-6., 4., 10.],
+            [14., 4., -10.],
         ));
         CollisionWorld::new(tris)
     }

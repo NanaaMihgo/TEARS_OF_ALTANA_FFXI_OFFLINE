@@ -9499,6 +9499,7 @@ mod tests {
     fn sell_all_asks_once_then_sells_every_piece_listed() {
         use ui::game::{Hit, Modal};
         use world_core::inventory::Item;
+        // Twelve wings at 10 and the starter scrolls, four at 17.
         let mut play = supplies_play(12);
         assert!(play.interact());
         open_book_services(&mut play);
@@ -9509,8 +9510,11 @@ mod tests {
         let sell = play.game_modal().unwrap();
         assert!(play.modal_input(&sell, Hit::ShopSellAll));
         let prompt = play.game_modal().unwrap();
-        assert!(matches!(&prompt, Modal::Shop { confirmation: Some(c), .. }
-            if !c.yes && c.count == 12 && c.total == 120));
+        assert!(
+            matches!(&prompt, Modal::Shop { confirmation: Some(c), .. }
+            if !c.yes && c.count == 16 && c.total == 188),
+            "{prompt:?}"
+        );
         assert_eq!(play.inventory.count(Item::BatWing), 12, "only asked");
         assert!(play.modal_input(&prompt, Hit::ShopCancel));
         assert_eq!(play.inventory.count(Item::BatWing), 12);
@@ -9519,7 +9523,8 @@ mod tests {
         let prompt = play.game_modal().unwrap();
         assert!(play.modal_input(&prompt, Hit::ShopConfirm));
         assert_eq!(play.inventory.count(Item::BatWing), 0);
-        assert_eq!(play.wallet.gil(), 120);
+        assert_eq!(play.inventory.count(Item::CureScroll), 0);
+        assert_eq!(play.wallet.gil(), 188);
         // Nothing is left to ask about.
         let sell = play.game_modal().unwrap();
         play.modal_input(&sell, Hit::ShopSellAll);

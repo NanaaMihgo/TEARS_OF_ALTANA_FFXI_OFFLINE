@@ -1825,8 +1825,9 @@ mod tests {
         assert_eq!(m.input(Input::Up), Outcome::Moved);
         // re890: 21 with Lamp lights (the strength rows show only while
         // Dynamic lighting is on); 24 with natural light, atmospherics and
-        // surface materials; 25 with Draw distance; 26 with Water.
-        assert_eq!(m.row(), 25);
+        // surface materials; 25 with Draw distance; 26 with Water; 27 with
+        // Indoor light.
+        assert_eq!(m.row(), 26);
         let (_, _, rows, _, _) = shown(&m);
         assert_eq!(
             &rows[..],
@@ -1985,8 +1986,19 @@ mod tests {
         m.select(8);
         m.input(Input::Confirm);
         assert!(m.settings().graphics.bloom);
-        // Draw distance: Far by default, and cycles.
+        // Indoor light: a slider, 100 % by default; 0 is the original.
         m.select(10);
+        assert!(shown(&m).2.iter().any(|r| r == "Indoor light=100%"));
+        assert_eq!(m.input(Input::Right), Outcome::Changed);
+        assert_eq!(m.settings().graphics.indoor_light, 125);
+        for _ in 0..5 {
+            assert_eq!(m.input(Input::Left), Outcome::Changed);
+        }
+        assert_eq!(m.input(Input::Left), Outcome::None);
+        assert_eq!(m.settings().graphics.indoor_light, 0);
+        assert!(shown(&m).2.iter().any(|r| r == "Indoor light=Original"));
+        // Draw distance: Far by default, and cycles.
+        m.select(11);
         assert!(shown(&m).2.iter().any(|r| r == "Draw distance=Far (80)"));
         assert_eq!(m.input(Input::Right), Outcome::Changed);
         assert_eq!(m.settings().draw_distance, DrawDistance::VeryFar);
@@ -1998,20 +2010,20 @@ mod tests {
         }
         // Weather and sky (re725) cycle independently of the preset; the
         // weather starts at its re731 default, Classic.
-        m.select(11);
+        m.select(12);
         m.input(Input::Right);
         assert_eq!(m.settings().atmosphere.weather, WeatherEffects::Modern);
         m.input(Input::Right);
         assert_eq!(m.settings().atmosphere.weather, WeatherEffects::Off);
-        m.select(12);
+        m.select(13);
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert_eq!(m.settings().atmosphere.sky, SkyStyle::Modern);
-        m.select(13);
+        m.select(14);
         m.input(Input::Left);
         assert_eq!(m.settings().atmosphere.clouds, CloudQuality::Low);
         assert_eq!(Preset::of(&m.settings().graphics), Preset::Custom);
         // re786: baked shading starts on (the client's look) and toggles.
-        m.select(14);
+        m.select(15);
         assert!(shown(&m).2.iter().any(|r| r == "Baked shading=On"));
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert!(!m.settings().atmosphere.baked_shading);
@@ -2020,7 +2032,7 @@ mod tests {
             other => panic!("{other:?}"),
         }
         // re887: dynamic lighting's switch and parts; the preset keeps them.
-        m.select(15);
+        m.select(16);
         assert_eq!(m.input(Input::Confirm), Outcome::Changed);
         assert!(m.settings().graphics.dynamic.enabled);
         assert!(m.settings().graphics.adapter().local_lights);
@@ -2029,12 +2041,12 @@ mod tests {
             other => panic!("{other:?}"),
         }
         assert!(m.settings().graphics.dynamic.engine_lights_on());
-        m.select(16);
+        m.select(17);
         m.input(Input::Confirm);
         assert!(!m.settings().graphics.adapter().local_lights);
         assert!(!m.settings().graphics.dynamic.engine_lights_on());
         // re890: Lamp lights, under Local lights.
-        m.select(17);
+        m.select(18);
         assert!(shown(&m).2.iter().any(|r| r == "    Lamp lights=On"));
         m.input(Input::Confirm);
         assert!(!m.settings().graphics.dynamic.engine_lights);
@@ -2042,19 +2054,19 @@ mod tests {
             Modal::Settings { note, .. } => assert!(note.contains("lit twins")),
             other => panic!("{other:?}"),
         }
-        m.select(18);
+        m.select(19);
         m.input(Input::Confirm);
         assert!(!m.settings().graphics.adapter().effect_lights);
-        m.select(19);
+        m.select(20);
         m.input(Input::Right);
         assert_eq!(m.settings().graphics.dynamic.shadows, Shadows::High);
         m.input(Input::Right);
         assert_eq!(m.settings().graphics.dynamic.shadows, Shadows::Off);
-        m.select(20);
+        m.select(21);
         m.input(Input::Confirm);
         assert!(!m.settings().graphics.dynamic.sun_moon_on());
         // The natural light, atmospherics, materials and water parts.
-        for (row, part) in [(21, 0), (22, 1), (23, 2), (24, 3)] {
+        for (row, part) in [(22, 0), (23, 1), (24, 2), (25, 3)] {
             m.select(row);
             m.input(Input::Confirm);
             let d = m.settings().graphics.dynamic;
@@ -2065,7 +2077,7 @@ mod tests {
         assert!(adapter.natural_light && adapter.atmospherics && adapter.materials);
         assert!(adapter.water);
         // re890: the strengths, shown while Dynamic lighting is on.
-        m.select(25);
+        m.select(26);
         assert!(
             shown(&m).2.iter().any(|r| r == "  Light strength=2x"),
             "{:?}",
@@ -2075,13 +2087,13 @@ mod tests {
         assert_eq!(m.settings().graphics.dynamic.light_strength, 225);
         assert!(shown(&m).2.iter().any(|r| r == "  Light strength=2.25x"));
         assert_eq!(m.settings().graphics.adapter().local_scale(), 2.25);
-        m.select(26);
-        m.input(Input::Left);
-        assert_eq!(m.settings().graphics.dynamic.light_range, 90);
         m.select(27);
         m.input(Input::Left);
-        assert_eq!(m.settings().graphics.adapter().shadow_strength, 90);
+        assert_eq!(m.settings().graphics.dynamic.light_range, 90);
         m.select(28);
+        m.input(Input::Left);
+        assert_eq!(m.settings().graphics.adapter().shadow_strength, 90);
+        m.select(29);
         m.input(Input::Right);
         assert_eq!(m.settings().graphics.dynamic.effect_strength, 225);
         match m.modal() {
@@ -2091,13 +2103,13 @@ mod tests {
         m.select(3);
         m.input(Input::Right);
         assert!(m.settings().graphics.dynamic.enabled, "a preset keeps it");
-        m.select(29);
+        m.select(30);
         m.input(Input::Confirm);
         assert_eq!(m.settings().display, DisplaySettings::default());
         assert!(m.settings().graphics.is_original());
         assert!(!m.settings().graphics.dynamic.enabled);
         // re890: switched off, its strength rows are hidden again.
-        assert_eq!(rows(Page::Graphics, m.settings()).len(), 26);
+        assert_eq!(rows(Page::Graphics, m.settings()).len(), 27);
         assert_eq!(m.current(), Row::Defaults);
         assert_eq!(m.settings().atmosphere, AtmosphereSettings::default());
         assert_eq!(m.settings().draw_distance, DrawDistance::default());

@@ -4417,6 +4417,23 @@ mod tests {
     }
 
     #[test]
+    fn indoor_light_is_kept_only_when_changed_and_older_files_get_the_default() {
+        let d = Settings::default();
+        assert_eq!(d.graphics.indoor_light, 100);
+        assert!(!serialize(&d).contains("indoor_light"));
+        for n in [0u16, 25, 100, 300] {
+            let mut s = Settings::default();
+            s.graphics.indoor_light = n;
+            assert_eq!(parse(&serialize(&s)).unwrap(), s, "{n}");
+            assert_eq!(Preset::of(&s.graphics), Preset::of(&d.graphics));
+        }
+        for bad in ["-25", "325", "on"] {
+            let text = format!("version = 1\n[graphics]\n#! indoor_light = {bad}\n");
+            assert!(parse(&text).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
     fn bloom_intensity_defaults_parses_round_trips_and_older_files_get_the_default() {
         let d = Settings::default();
         assert_eq!(d.graphics.bloom_intensity, 100);
