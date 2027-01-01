@@ -26,6 +26,7 @@ fn catalog(id: u32) -> Arc<Catalog> {
                 opens: Vec::new(),
             }],
             locked: Some("The door is locked..."),
+            lines: Vec::new(),
         }],
     })
 }

@@ -77,13 +77,20 @@ impl super::State {
                 .door(npc.id)
                 .is_some_and(|d| d.in_sight(&self.collision, feet + Vec3::Y))
     }
+    /// Whether actor `id` is a gate of the Eldieme Necropolis or Garlaige
+    /// Citadel (`crate::dungeon_gates`): the area plan's Banishing Gate #1
+    /// stands in its own doorway, and has neither a body nor words there.
+    pub fn is_a_gate(&self, id: u32) -> bool {
+        super::dungeon_gate_actions::part(self, id).is_some()
+    }
     /// The visible actors as a talk finds them: one that is a door in reach
-    /// answers from the door, as far away as its leaf is.
+    /// answers from the door, as far away as its leaf is. A dungeon's gate
+    /// answers as a door, not as an actor (`Authority::talk_to_door`).
     pub fn talkable(&self) -> Vec<crate::interaction::Npc> {
         let feet = self.player.position;
         self.npcs
             .iter()
-            .filter(|n| self.npc_visible(n.id))
+            .filter(|n| self.npc_visible(n.id) && !self.is_a_gate(n.id))
             .map(|n| {
                 let mut n = n.clone();
                 if let Some(d) = self.field_doors.door(n.id).filter(|d| d.in_reach(feet)) {
@@ -107,18 +114,18 @@ impl super::Authority {
             return false;
         }
         let Some(door) = state.field_doors.reachable(feet, None).filter(|d| {
-            !d.locked
+            let plain = !d.locked
                 && !crate::field_doors::gated(d.id)
-                && !state.field_doors.is_open(d.id)
-                && !state.npcs.iter().any(|n| n.id == d.id)
+                && !state.npcs.iter().any(|n| n.id == d.id);
+            let plate = d.is_lever() && state.is_a_gate(d.id);
+            plate || !state.field_doors.opens(d.id) && (plain || state.is_a_gate(d.id))
         }) else {
             return false;
         };
         let near = door.footprint_distance(feet);
-        !state
-            .npcs
-            .iter()
-            .any(|n| state.npc_visible(n.id) && n.position.distance(feet) <= near)
+        !state.npcs.iter().any(|n| {
+            n.id != door.id && state.npc_visible(n.id) && n.position.distance(feet) <= near
+        })
     }
     /// What an Interact does (and a trade, with its offer standing).
     pub(super) fn interact_command(&mut self) -> Result<bool, String> {

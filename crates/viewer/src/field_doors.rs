@@ -19,7 +19,8 @@ static LOADED: crate::session_cache::SessionCache<Loaded> =
     crate::session_cache::SessionCache::new();
 
 /// The authority's door catalog of a decoded cache. Each zone's owned
-/// locked message is kept for the session (one bounded string per zone).
+/// locked message is kept for the session (one bounded string per zone, and
+/// its gates' own few lines).
 pub fn catalog(doors: &FieldDoors) -> world_core::field_doors::Catalog {
     use world_core::field_doors as wd;
     wd::Catalog {
@@ -29,6 +30,14 @@ pub fn catalog(doors: &FieldDoors) -> world_core::field_doors::Catalog {
             .map(|z| wd::ZoneDoors {
                 zone: z.zone,
                 locked: z.locked.clone().map(|m| &*Box::leak(m.into_boxed_str())),
+                lines: z
+                    .lines
+                    .iter()
+                    .filter_map(|(code, text)| {
+                        let line = world_core::dungeon_gates::Line::from_code(*code)?;
+                        Some((line, &*Box::leak(text.clone().into_boxed_str())))
+                    })
+                    .collect(),
                 doors: z
                     .doors
                     .iter()

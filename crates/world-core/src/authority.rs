@@ -43,6 +43,9 @@ mod cop_actions;
 mod corsair_actions;
 mod crystal_war_actions;
 mod dancer_actions;
+mod dungeon_gate_actions;
+#[cfg(test)]
+mod dungeon_gate_tests;
 mod engage_actions;
 pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
 pub mod arena_actions;
@@ -915,6 +918,8 @@ pub struct State {
     pub quest_log: crate::quest_log::Ledger,
     /// The Fanged One's old tiger (not saved).
     pub old_tiger: quest_log_actions::OldTiger,
+    /// What the dungeons' gates keep (`crate::dungeon_gates`, not saved).
+    pub dungeon_gates: crate::dungeon_gates::Session,
     /// re916: the monsters fished up and not yet gone (session only).
     pub fished: Vec<fishing_actions::Fished>,
     /// re916: fished notorious monsters waiting out their respawn window
@@ -12610,6 +12615,7 @@ impl Authority {
                 meal: Default::default(),
                 quest_log: Default::default(),
                 old_tiger: Default::default(),
+                dungeon_gates: Default::default(),
                 fished: Vec::new(),
                 fished_back: Vec::new(),
                 trust: Default::default(),
@@ -17116,7 +17122,7 @@ impl Authority {
             let active_bodies = state.area.as_ref().map(|area| {
                 let mut bodies = state
                     .area_motion
-                    .solid_to_player(area, |id| state.npc_visible(id));
+                    .solid_to_player(area, |id| state.npc_visible(id) && !state.is_a_gate(id));
                 // Somebody the player already stands in does not hold them.
                 bodies.retain(|b| !b.blocks(state.player.position));
                 bodies
@@ -17210,7 +17216,9 @@ impl Authority {
                     feet.extend(
                         state
                             .area_motion
-                            .bodies_filtered(area, |id| state.npc_visible(id))
+                            .bodies_filtered(area, |id| {
+                                state.npc_visible(id) && !state.is_a_gate(id)
+                            })
                             .iter()
                             .map(|b| b.feet),
                     );
@@ -17225,7 +17233,8 @@ impl Authority {
                     );
                 }
             }
-            state.field_doors.settle_bodies(tick, &feet);
+            let closed = state.field_doors.settle_bodies(tick, &feet);
+            dungeon_gate_actions::closed(state, &closed);
             if state.player.motion.airborne() {
                 state.auto_attack = None;
                 if let Some(round) = &mut state.practice {
@@ -22619,6 +22628,11 @@ impl Authority {
         if target_only && target != Some(id) {
             return false;
         }
+        // A gate of the Eldieme Necropolis or Garlaige Citadel, or a switch
+        // plate (`crate::dungeon_gates`).
+        if dungeon_gate_actions::talk(state, id) {
+            return true;
+        }
         // re737: a door actor the authority serves itself (a mission door)
         // answers through the authority's own interaction, wherever that
         // actor's own spot is (`State::talkable`).
@@ -23144,6 +23158,9 @@ impl Authority {
                             state.maw_event,
                         )
                         && bcnm_actions::talk(state, actor))
+                    // The Pouch of Weighted Stones' ??? and the Magicked
+                    // Astrolabe's seller (`crate::dungeon_gates`).
+                    || dungeon_gate_actions::examine(state, actor)
                     // Shami's seal service (`crate::seals`).
                     || bcnm_actions::shami(state, actor)
                     // Assault: Rytaal, the commanders, the staging points'
@@ -23743,15 +23760,6 @@ impl Authority {
                             })
                             .flatten()
                             .map(Ok)
-                    })
-                    .or_else(|| {
-                        crate::limit_break::service_destination(
-                            area.binding().scene,
-                            actor,
-                            state.player.position,
-                            state.career,
-                            state.party_battle,
-                        )
                     }) {
                         match service {
                             Ok(destination) => match state.supported_local_destination(destination)
@@ -24574,7 +24582,7 @@ impl Authority {
                 if area.binding().scene == crate::limit_break::GARLAIGE
                     && npc.id == crate::limit_break::BANISHING_GATE
                 {
-                    npc.pages = vec!["Banishing Gate #1: your party can help operate the four plates. Bring three living companions within12m, then examine the gate. The inner latch permits a return even if companions are defeated. This is an offline assistance service.".into()];
+                    npc.pages = vec!["Banishing Gate #1. Three living companions within 12 m can hold its four plates down with you, and the Pouch of Weighted Stones opens it for you alone. From the inner side it always opens.".into()];
                 }
                 if let Some(def) = crate::quests::builtin()
                     .expect("validated quest catalog")
@@ -27152,6 +27160,7 @@ impl Authority {
         self.state.field_pops.arrive();
         self.state.quest_log = checkpoint.quest_log;
         self.state.old_tiger = Default::default();
+        self.state.dungeon_gates = Default::default();
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
         // re823: the called alter egos' seats; the session (casting, retry

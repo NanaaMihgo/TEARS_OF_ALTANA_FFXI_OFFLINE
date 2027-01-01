@@ -398,6 +398,13 @@ Settings > Controls has the stick deadzone and invert Y.
   earned by their original quests (the journal lists the steps); a job a
   character already has experience in is kept. Settings > Gameplay > Job
   quests turns this off and opens every job.
+- **Gates in the dungeons.** In the Eldieme Necropolis half of the stone gates
+  stand open and half are shut; use any of the switch plates on the walls and
+  they change over. With the Magicked Astrolabe (Churano-Shurano in Windurst
+  Waters, 10,000 gil) a shut gate opens for you for eight seconds. In Garlaige
+  Citadel the three Banishing Gates open with the Pouch of Weighted Stones,
+  which lies at a ??? of the first map (G-8), or while three living companions
+  stand near you. From their inner side they always open.
 - **Maps.** The map vendors of the towns sell area maps through their
   original menu. A map is a key item listed on the journal's Fame page; the
   F2 map does not need one unless the `owned_maps` setting is on (see
