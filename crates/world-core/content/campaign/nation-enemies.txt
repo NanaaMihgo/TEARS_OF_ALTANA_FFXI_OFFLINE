@@ -51,3 +51,26 @@ spawn 165 0x010a500a 4032 1
 enemy 4040 1 nation.davoi.purpleflash 62 3600 92 0
 enemy 4041 1 nation.fountain.fenrir.prime 70 5000 104 0
 spawn 170 0x010aa001 4041 1
+# The missions' ??? fights (formations 22 to 27): the levels are
+# LandSandBoat's (the top of the range), HP and damage are authored on the
+# scale above for a party of the character and five campaign companions.
+enemy 4050 1 nation.altepa.sphinx 62 4000 92 0
+spawn 125 0x0107d1b6 4050 1
+spawn 125 0x0107d1b7 4050 1
+enemy 4051 1 nation.cauldron.salamander 66 4200 96 0
+enemy 4052 1 nation.cauldron.magma 65 3600 94 0
+spawn 205 0x010cd001 4051 1
+spawn 205 0x010cd002 4052 1
+enemy 4053 1 nation.romaeve.mokkurkalfi 70 4400 102 0
+spawn 122 0x0107a001 4053 1
+spawn 122 0x0107a002 4053 1
+enemy 4054 1 nation.gustav.gigaplasm 70 5000 104 0
+spawn 212 0x010d40e2 4054 1
+enemy 4055 1 nation.horutoto.jack 62 2800 88 0
+spawn 194 0x010c2165 4055 1
+spawn 194 0x010c2166 4055 1
+spawn 194 0x010c2167 4055 1
+spawn 194 0x010c2168 4055 1
+enemy 4056 1 nation.horutoto.queen 72 4600 104 0
+spawn 194 0x010c2169 4056 1
+spawn 194 0x010c216a 4056 1

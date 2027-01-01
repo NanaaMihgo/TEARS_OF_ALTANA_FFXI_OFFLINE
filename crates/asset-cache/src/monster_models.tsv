@@ -4621,3 +4621,21 @@ entity:010a5008	zeid	771	ROM/125/72.DAT	owned	1.00	6329c49ffbcdf7be	medium	Zeid,
 entity:010a5009	zeid	772	ROM/125/73.DAT	owned	1.00	359a3d4cc22d848c	medium	Shadow of Rage, an opponent of Bastok 9-2 (world_core::nation_events); LandSandBoat pool look model 772
 entity:010a500a	zeid	772	ROM/125/73.DAT	owned	1.00	359a3d4cc22d848c	medium	Shadow of Rage, an opponent of Bastok 9-2 (world_core::nation_events); LandSandBoat pool look model 772
 entity:010aa001	fenrir	792	ROM/159/41.DAT	owned-hidden-defeat	1.00	88b71193958c2873	medium	Fenrir Prime, an opponent of Windurst 9-2 (world_core::nation_events); LandSandBoat pool look model 792
+# The missions' ??? fights (formations 22 to 27) and Bastok 7-2's battlefield On My Way.
+entity:0107d1b6	manticore	402	ROM/142/94.DAT	owned	1.00	d7d4a53bf71f6605	medium	Eastern Sphinx, an opponent of Bastok 6-1 (world_core::nation_events); LandSandBoat pool look model 402
+entity:0107d1b7	manticore	402	ROM/142/94.DAT	owned	1.00	d7d4a53bf71f6605	medium	Western Sphinx, an opponent of Bastok 6-1 (world_core::nation_events); LandSandBoat pool look model 402
+entity:010cd001	lizard	329	ROM/5/14.DAT	owned	1.00	aab85606083fec3e	medium	Salamander, an opponent of Bastok 6-2 (world_core::nation_events); LandSandBoat pool look model 329
+entity:010cd002	bomb	281	ROM/4/116.DAT	owned	1.00	12a60d5a4188f71d	medium	Magma, an opponent of Bastok 6-2 (world_core::nation_events); LandSandBoat pool look model 281
+entity:0107a001	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Mokkurkalfi, an opponent of Bastok 7-1 (world_core::nation_events); LandSandBoat pool look model 432
+entity:0107a002	golem	432	ROM/5/69.DAT	owned	1.00	c798e28be2bcd6a7	medium	Mokkurkalfi, an opponent of Bastok 7-1 (world_core::nation_events); LandSandBoat pool look model 432
+entity:010d40e2	slime	292	ROM/4/123.DAT	owned	1.00	e9aff3c47dba3850	medium	Gigaplasm, an opponent of Bastok 9-1 (world_core::nation_events); LandSandBoat pool look model 292
+entity:010c2165	cardian	431	ROM/5/68.DAT	owned	1.00	c0af7f64cceb4d44	medium	Jack of Cups, an opponent of Windurst 6-1 (world_core::nation_events); LandSandBoat pool look model 431
+entity:010c2166	cardian	431	ROM/5/68.DAT	owned	1.00	c0af7f64cceb4d44	medium	Jack of Batons, an opponent of Windurst 6-1 (world_core::nation_events); LandSandBoat pool look model 431
+entity:010c2167	cardian	431	ROM/5/68.DAT	owned	1.00	c0af7f64cceb4d44	medium	Jack of Swords, an opponent of Windurst 6-1 (world_core::nation_events); LandSandBoat pool look model 431
+entity:010c2168	cardian	431	ROM/5/68.DAT	owned	1.00	c0af7f64cceb4d44	medium	Jack of Coins, an opponent of Windurst 6-1 (world_core::nation_events); LandSandBoat pool look model 431
+entity:010c2169	cardian	431	ROM/5/68.DAT	owned	1.00	c0af7f64cceb4d44	medium	Queen of Swords, an opponent of Windurst 8-2 (world_core::nation_events); LandSandBoat pool look model 431
+entity:010c216a	cardian	431	ROM/5/68.DAT	owned	1.00	c0af7f64cceb4d44	medium	Queen of Coins, an opponent of Windurst 8-2 (world_core::nation_events); LandSandBoat pool look model 431
+entity:01090007	quadav	646	ROM/6/121.DAT	owned	1.00	de18104c03d849c8	medium	Ku'Jhu Graniteskin, a monster of the mission battlefield On My Way (world_core::bcnm); LandSandBoat pool look model 646
+entity:01090008	quadav	663	ROM/7/10.DAT	owned	1.00	7778a8d9d15bba0a	medium	Sa'Nha Soulsaver, a monster of the mission battlefield On My Way (world_core::bcnm); LandSandBoat pool look model 663
+entity:01090009	quadav	664	ROM/7/11.DAT	owned	1.00	1b51e00552b9f164	medium	Da'Shu Knightslayer, a monster of the mission battlefield On My Way (world_core::bcnm); LandSandBoat pool look model 664
+entity:0109000a	quadav	647	ROM/6/122.DAT	owned	1.00	a77d3d33e4df1446	medium	Go'Bha Slaughterer, a monster of the mission battlefield On My Way (world_core::bcnm); LandSandBoat pool look model 647

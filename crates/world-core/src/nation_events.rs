@@ -38,6 +38,13 @@
 use crate::key_items::KeyItem;
 use crate::other_nations::Nation;
 
+mod extras;
+#[cfg(test)]
+mod route_tests;
+pub mod routes;
+pub use extras::{Extra, EXTRAS, TALLY};
+pub use routes::EXTRA_STAGE;
+
 /// An owned zone entity the engine places for a mission when the area's
 /// population does not already hold it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -83,6 +90,9 @@ pub enum Trigger {
     /// Arriving in the (one) talk's area, which plays its event. Nobody
     /// stands there to speak to: the event brings its own cast.
     Scene(&'static [Talk]),
+    /// Examining one of these marks: only one of them holds what the step
+    /// looks for, and which one changes with the Vana'diel day.
+    Examine(&'static [Npc]),
     /// Standing on a steam geyser of this area (`crate::geysers`).
     Geyser(u16),
     /// Defeating a hostile whose name contains `name` in area `zone` (an
@@ -201,10 +211,23 @@ impl Line {
     /// Step `i`: one of the line's own, or of its fork (from
     /// [`FORK_STAGE`]).
     pub fn step(&self, i: usize) -> Option<&'static Step> {
+        if let Some(k) = i.checked_sub(EXTRA_STAGE) {
+            return routes::extras(self).get(k);
+        }
         match i.checked_sub(FORK_STAGE) {
             Some(k) if self.fork().is_some() => self.fork()?.steps.get(k),
             _ => self.steps.get(i),
         }
+    }
+    /// Every step of the line with its number: its own, its fork's and the
+    /// ones added later.
+    pub fn all_steps(&self) -> impl Iterator<Item = (usize, &'static Step)> {
+        let fork = self.fork().map_or(&[][..], |f| f.steps);
+        self.steps
+            .iter()
+            .enumerate()
+            .chain((FORK_STAGE..).zip(fork))
+            .chain((EXTRA_STAGE..).zip(routes::extras(self)))
     }
     /// The line's other order, if it has one.
     pub fn fork(&self) -> Option<&'static Fork> {
@@ -275,6 +298,8 @@ pub const NAJI: Npc = npc(237, 0x02d, "Naji");
 /// the start (his laboratory); the shots frame him there.
 pub const CID: Npc = npc(237, 0x02b, "Cid").at([-12.6, 11.0, 2.4]);
 pub const AYAME: Npc = npc(237, 0x02f, "Ayame");
+/// The President of Bastok in his office.
+pub const KARST: Npc = npc(237, 0x02a, "Karst");
 pub const IRON_EATER: Npc = npc(237, 0x030, "Iron Eater");
 pub const ALOIS: Npc = npc(237, 0x01d, "Alois");
 pub const LUCIUS: Npc = npc(237, 0x018, "Lucius");
@@ -308,6 +333,15 @@ pub const PAKH_JATALFIH: Npc = npc(243, 0x005, "Pakh Jatalfih");
 /// Lower Delkfutt's Tower: the doors behind which the ambassadors wake.
 pub const ALTAIR_DOOR: Npc = npc(184, 0x11a, "Cermet Door");
 pub const HEIMJI_DOOR: Npc = npc(184, 0x11c, "Cermet Door");
+/// The doors of the three ambassadors of 3-3: they open with the Delkfutt key.
+pub const DELKFUTT_DOORS: [u32; 3] = [AMBASSADOR_DOOR.id, ALTAIR_DOOR.id, HEIMJI_DOOR.id];
+/// What such a door says without the key: LandSandBoat's number of the line in
+/// the area's dialogue and the line it quotes there
+/// (`THE_DOOR_IS_FIRMLY_SHUT_OPEN_KEY`), to find it on any install.
+pub const DELKFUTT_SHUT: (u32, &str) = (
+    159,
+    "The door is firmly shut. You might be able to open it if you had the key.",
+);
 const fn guards(event: u16) -> [Talk; 4] {
     [
         talk(RASHID, event),
@@ -825,6 +859,12 @@ const PICKAXE: u16 = 605;
 const BASTOK_NATION: [i32; 8] = [0, 0, 0, 1, 0, 0, 0, 0];
 /// Horlais Peak's rank 2 mission battlefield (`content/lsb/bcnm.tsv`).
 pub const HORLAIS_KEY: &str = "rank-2-final-mission";
+/// Bastok 7-2's battlefield of the Waughroon Shrine (`crate::bcnm`).
+pub const ON_MY_WAY_KEY: &str = "on-my-way";
+const ON_MY_WAY_FIGHT: Trigger = Trigger::Fight {
+    key: ON_MY_WAY_KEY,
+    entrance: WAUGHROON_CIRCLE,
+};
 const HORLAIS_FIGHT: Trigger = Trigger::Fight {
     key: HORLAIS_KEY,
     entrance: HORLAIS_CIRCLE,
@@ -1137,6 +1177,49 @@ pub fn gifts(nation: Nation, rank: u8, step: u8, roll: u64) -> Option<(u16, u16)
     }
 }
 
+/// Key items of a step by their retail number, for which the record of
+/// [`KeyItem`] has no code: kept with the quest log's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RetailKeys {
+    pub grant: &'static [u16],
+    pub take: &'static [u16],
+    /// Gil instead of the first key when it is held already.
+    pub gil: u32,
+}
+const fn keys(grant: &'static [u16], take: &'static [u16]) -> RetailKeys {
+    RetailKeys {
+        grant,
+        take,
+        gil: 0,
+    }
+}
+/// Retail key item numbers (LandSandBoat's `enum/key_item.lua`).
+pub const AIRSHIP_PASS: u16 = 8;
+const ADVENTURERS_CERTIFICATE: u16 = 35;
+const LAPIS_MONOCLE: u16 = 88;
+
+/// The retail key items a step gives and takes back (LandSandBoat's mission
+/// scripts). None of them is asked for by a later step, so a save from
+/// before they were given lacks nothing.
+pub fn retail_keys(nation: Nation, rank: u8, step: u8) -> Option<RetailKeys> {
+    Some(match (nation, rank, step) {
+        // 2-1: Nanaa Mihgo lends her monocle for the lapis coral.
+        (Nation::Windurst, 2, 2) => keys(&[LAPIS_MONOCLE], &[]),
+        (Nation::Windurst, 2, 4) => keys(&[], &[LAPIS_MONOCLE]),
+        // 2-3, the end of the journey.
+        (Nation::Bastok, 2, 19) | (Nation::Windurst, 2, 26) => {
+            keys(&[ADVENTURERS_CERTIFICATE], &[])
+        }
+        // 4-1: the archduke's pass, or gil for one held already.
+        (Nation::Bastok | Nation::Windurst, 4, 6) => RetailKeys {
+            grant: &[AIRSHIP_PASS],
+            take: &[],
+            gil: 20_000,
+        },
+        _ => return None,
+    })
+}
+
 /// One of the Four Musketeers' twenty Copper Quadav (3-1), numbered.
 macro_rules! musketeer_defeats {
     ($($n:literal $m:literal),*) => {
@@ -1249,29 +1332,30 @@ const BASTOK_3: [Step; 33] = {
         Step {
             mission: "3-2",
             title: "To the Forsaken Mines",
-            trigger: Trigger::Defeat {
-                zone: 196,
-                name: "",
+            trigger: Trigger::Collect {
+                zones: &[196],
+                name: "Blind Moby",
+                items: &[GLOCOLITE as u16],
             },
             params: NONE,
             outcome: Outcome::Always,
-            journal: "Draw out and defeat the Gusgen Mines' pool monster for its glocolite.",
+            journal: "Trade one Hare Meat to the ??? at the pool deep in the Gusgen Mines, and defeat Blind Moby, who comes for it, for his glocolite. (Hares and rabbits carry the meat: Sand Hares in Valkurm Dunes, Bog Bunnies in Pashhow Marshlands, Wadi Hares in Dangruf Wadi.)",
             log: "You obtain a chunk of glocolite.",
             reminders: &[talk_with(DAVYAD, 54, item(GLOCOLITE))],
-            evidence: "235/1001 msg 6541 (the Gusgen Mines, zone 196); engine-authored stand-in: the pool's lured monster is not placed, so any monster of the mines yields the glocolite",
+            evidence: "235/1001 msg 6541 (the Gusgen Mines, zone 196); LandSandBoat: Blind Moby, called by exactly one Slice of Hare Meat traded to the ??? at the pool (qm2) while no glocolite is held, drops it; the ??? is away while he is about and for 180 seconds after (`LURES`). ENGINE: he stays until he falls or the area is left",
             grant: K,
             take: K,
         },
         Step {
             mission: "3-2",
             title: "To the Forsaken Mines",
-            trigger: Trigger::Talk(&guards_with(1006, item(GLOCOLITE))),
+            trigger: Trigger::Talk(&guards_with(1010, item(GLOCOLITE))),
             params: NONE,
             outcome: Outcome::Always,
             journal: "Hand the glocolite to a gate guard.",
             log: "Mission complete: To the Forsaken Mines.",
             reminders: &[],
-            evidence: "235/1006 (also 234, 236, 237) msg 6545",
+            evidence: "235/1010 (also 234, 236, 237), which LandSandBoat plays for the first glocolite; 1006 (msg 6545) is a repeat's",
             grant: K,
             take: K,
         },
@@ -1304,10 +1388,10 @@ const BASTOK_3: [Step; 33] = {
         Step {
             mission: "3-3",
             title: "Jeuno",
-            trigger: Trigger::Talk(&[talk(BASTOK_EMBASSY, 41)]),
+            trigger: Trigger::Talk(&[talk(GOGGEHN, 41)]),
             params: NONE,
             outcome: Outcome::Always,
-            journal: "Present the letter at the Bastokan Embassy in Ru'Lude Gardens.",
+            journal: "Present the letter to Goggehn at the Bastokan Embassy in Ru'Lude Gardens.",
             log: "The ambassador is not at the embassy: he went to Delkfutt's Tower.",
             reminders: &BASTOK_BUSY,
             evidence: "243/41 (Goggehn, Wolfgang, Monberaux) msgs 9981-10022",
@@ -1320,7 +1404,7 @@ const BASTOK_3: [Step; 33] = {
             trigger: Trigger::Talk(&[talk(ALTAIR_DOOR, 1)]),
             params: NONE,
             outcome: Outcome::Always,
-            journal: "Search Delkfutt's Tower on Qufim Island for the ambassador (its lower floors).",
+            journal: "Find the ambassador behind his Cermet Door in the basement of Delkfutt's Tower, on Qufim Island. It opens with a Delkfutt Key: Porphyrion on the tenth floor has one.",
             log: "You find Ambassador Altair, who heads back to the embassy.",
             reminders: &[talk(GOGGEHN, 66)],
             evidence: "184/1 (Cermet Door 0x010b811a) msgs 169-174",
@@ -1330,10 +1414,10 @@ const BASTOK_3: [Step; 33] = {
         Step {
             mission: "3-3",
             title: "Jeuno",
-            trigger: Trigger::Talk(&[talk(BASTOK_EMBASSY, 38)]),
+            trigger: Trigger::Talk(&[talk(GOGGEHN, 38)]),
             params: NONE,
             outcome: Outcome::Always,
-            journal: "Return to the Bastokan Embassy in Ru'Lude Gardens.",
+            journal: "Return to Goggehn at the Bastokan Embassy in Ru'Lude Gardens.",
             log: "Mission complete: Jeuno. You are now Bastok rank 4 and posted to the Jeuno embassy.",
             reminders: &[talk(GOGGEHN, 139)],
             evidence: "243/38 (Door:Bastokan Emb., Altair) msgs 10034-10049",
@@ -1394,6 +1478,8 @@ pub const TOSUKA_PORIKA: Npc = npc(238, 0x010, "Tosuka-Porika");
 pub const MORENO_TOENO: Npc = npc(238, 0x035, "Moreno-Toeno");
 pub const NANAA_MIHGO: Npc = npc(241, 0x072, "Nanaa Mihgo");
 pub const SEMIH_LAFIHNA: Npc = npc(242, 0x016, "Semih Lafihna");
+/// The Sibyl Guard upstairs in Heavens Tower (LandSandBoat's 3-1).
+pub const RHY_EPOCAN: Npc = npc(242, 0x023, "Rhy Epocan");
 pub const ZUBABA: Npc = npc(242, 0x026, "Zubaba");
 pub const VESTAL_CHAMBER: Npc = npc(242, 0x01c, "Door:Vestal Chamber");
 /// The four gatehouse captains, each with its own event for one purpose
@@ -1611,7 +1697,19 @@ const WINDURST_1: [Step; 13] = [
     },
 ];
 
+/// The six Fossil Rocks of the Maze of Shakhrami that may hold the lapis
+/// coral (2-1), at LandSandBoat's npc_list spots.
+pub const FOSSIL_ROCKS: [Npc; 6] = [
+    npc(198, 0x202, "Fossil Rock").at([-85.317, -18.466, -27.883]),
+    npc(198, 0x203, "Fossil Rock").at([127.608, -18.585, -127.815]),
+    npc(198, 0x204, "Fossil Rock").at([133.568, -18.164, -67.296]),
+    npc(198, 0x205, "Fossil Rock").at([-11.161, -19.183, 159.821]),
+    npc(198, 0x206, "Fossil Rock").at([17.385, -18.344, 184.692]),
+    npc(198, 0x207, "Fossil Rock").at([49.065, -18.86, 152.476]),
+];
+
 /// One of the School of Magic's skills-test defeats (2-2), numbered.
+/// A save from before the count of thirty ([`routes`]) goes on by these.
 macro_rules! testing_defeats {
     ($($n:literal $m:literal),*) => {
         [$(Step {
@@ -1631,7 +1729,7 @@ macro_rules! testing_defeats {
 }
 const TESTING_DEFEATS: [Step; 5] = testing_defeats!("0" "1", "1" "2", "2" "3", "3" "4", "4" "5");
 /// The magic doll's count Moreno-Toeno reads out (parameter 3, msg 7734).
-pub const TESTING_COUNT: i32 = 5;
+pub const TESTING_COUNT: i32 = TALLY as i32;
 
 /// Gate N2: Windurst rank 2 (2-1 Lost for Words, 2-2 A Testing Time, 2-3
 /// The Three Kingdoms through San d'Oria first, then Bastok).
@@ -1679,13 +1777,13 @@ const WINDURST_2: [Step; 27] = {
         Step {
             mission: "2-1",
             title: "Lost for Words",
-            trigger: Trigger::Arrive(198),
+            trigger: Trigger::Examine(&FOSSIL_ROCKS),
             params: NONE,
             outcome: Outcome::Always,
-            journal: "Search the rocks of the Maze of Shakhrami in Tahrongi Canyon for lapis coral.",
-            log: "Obtained key item: Lapis Coral.",
+            journal: "Search the Fossil Rocks of the Maze of Shakhrami for lapis coral. Only one of the six holds any.",
+            log: "You find lapis coral in a fossil rock. Obtained key item: Lapis Coral.",
             reminders: &[talk(NANAA_MIHGO, 166)],
-            evidence: "241/165 msg 7792 (the Maze of Shakhrami, zone 198, placed in the Tahrongi Canyon; engine-authored: arriving there finds the coral)",
+            evidence: "241/165 msg 7792 (the Maze of Shakhrami, zone 198, below the Tahrongi Canyon); LandSandBoat: one of the six Fossil Rocks, drawn for each player; ENGINE: which one changes with the Vana'diel day",
             grant: &[KeyItem::LapisCoral],
             take: K,
         },
@@ -1744,13 +1842,13 @@ const WINDURST_2: [Step; 27] = {
         Step {
             mission: "2-2",
             title: "A Testing Time",
-            trigger: Trigger::Talk(&[talk(MORENO_TOENO, 181)]),
+            trigger: Trigger::Talk(&[talk(MORENO_TOENO, 182)]),
             params: NONE,
             outcome: Outcome::Equals(2),
             journal: "See Moreno-Toeno at the School of Magic in Windurst Waters.",
-            log: "Obtained key item: Magic Doll.",
+            log: "You have one Vana'diel day for thirty defeats. Obtained key item: Magic Doll.",
             reminders: &GATE_2_2_REMIND,
-            evidence: "238/181 msgs 7690-7703; 0x1001 = 2 on accepting, 1 on refusing",
+            evidence: "238/182; 0x1001 = 2 on accepting (LandSandBoat plays it to a first-time candidate)",
             grant: &[KeyItem::MagicDoll],
             take: K,
         },
@@ -1927,13 +2025,13 @@ const WINDURST_2: [Step; 27] = {
         Step {
             mission: "2-3",
             title: "The Three Kingdoms",
-            trigger: Trigger::Talk(&[talk(KUPIPI, 235)]),
+            trigger: Trigger::Talk(&[talk_with(KUPIPI, 101, [0, 0, 35, 0, 0, 0, 0, 0])]),
             params: NONE,
             outcome: Outcome::Always,
             journal: "Return to Kupipi in Heavens Tower.",
             log: "Mission complete: The Three Kingdoms. You are now Windurst rank 3.",
             reminders: &[talk(PATT_POTT, 259)],
-            evidence: "242/235 msgs 521-524",
+            evidence: "242/101 (Kupipi; LandSandBoat's end of 2-3, its third parameter the Adventurer's Certificate, key item 35)",
             grant: K,
             take: &[KeyItem::LetterOfIntroduction],
         },
@@ -1976,10 +2074,10 @@ const WINDURST_3: [Step; 13] = [
     Step {
         mission: "3-1",
         title: "To Each His Own Right",
-        trigger: Trigger::Talk(&[talk(SEMIH_LAFIHNA, 107)]),
+        trigger: Trigger::Talk(&[talk(RHY_EPOCAN, 107)]),
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Meet Semih Lafihna at the Planetarium of Heavens Tower.",
+        journal: "Speak with Rhy Epocan upstairs in Heavens Tower.",
         log: "Semih Lafihna orders you to follow Ajido-Marujido.",
         reminders: &GATE_3_1_REMIND,
         evidence: "242/107 (Semih Lafihna, Ajido-Marujido) msgs 149-178",
@@ -2002,10 +2100,10 @@ const WINDURST_3: [Step; 13] = [
     Step {
         mission: "3-1",
         title: "To Each His Own Right",
-        trigger: Trigger::Talk(&[talk(SEMIH_LAFIHNA, 114)]),
+        trigger: Trigger::Talk(&[talk(RHY_EPOCAN, 114)]),
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Report to Semih Lafihna in Heavens Tower.",
+        journal: "Report to Rhy Epocan upstairs in Heavens Tower.",
         log: "Mission complete: To Each His Own Right.",
         reminders: &[],
         evidence: "242/114 msgs 191-199",
@@ -2093,10 +2191,10 @@ const WINDURST_3: [Step; 13] = [
     Step {
         mission: "3-3",
         title: "A New Journey",
-        trigger: Trigger::Talk(&[talk(WINDURST_EMBASSY, 43)]),
+        trigger: Trigger::Talk(&[talk(PAKH_JATALFIH, 43)]),
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Go to the Windurstian Embassy in Ru'Lude Gardens.",
+        journal: "See Pakh Jatalfih at the Windurstian Embassy in Ru'Lude Gardens.",
         log: "The ambassador is not at the embassy: he went to Delkfutt's Tower.",
         reminders: &[],
         evidence: "243/43 (Pakh Jatalfih, Wolfgang, Monberaux) msgs 9982-10023",
@@ -2109,7 +2207,7 @@ const WINDURST_3: [Step; 13] = [
         trigger: Trigger::Talk(&[talk(HEIMJI_DOOR, 2)]),
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Search Delkfutt's Tower on Qufim Island for the ambassador (its lower floors).",
+        journal: "Find the ambassador behind his Cermet Door in the basement of Delkfutt's Tower, on Qufim Island. It opens with a Delkfutt Key: Porphyrion on the tenth floor has one.",
         log: "You find Ambassador Heimji-Keimji, who heads back to the embassy.",
         reminders: &[talk(PAKH_JATALFIH, 68)],
         evidence: "184/2 (Cermet Door 0x010b811c) msgs 175-180",
@@ -2119,10 +2217,10 @@ const WINDURST_3: [Step; 13] = [
     Step {
         mission: "3-3",
         title: "A New Journey",
-        trigger: Trigger::Talk(&[talk(WINDURST_EMBASSY, 40)]),
+        trigger: Trigger::Talk(&[talk(PAKH_JATALFIH, 40)]),
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Return to the Windurstian Embassy in Ru'Lude Gardens.",
+        journal: "Return to Pakh Jatalfih at the Windurstian Embassy in Ru'Lude Gardens.",
         log: "Mission complete: A New Journey. You are now Windurst rank 4 and posted to the Jeuno embassy.",
         reminders: &[talk(PAKH_JATALFIH, 141)],
         evidence: "243/40 (Door:Windurstian Emb., Heimji-Keimji) msgs 10035-10050",
@@ -2294,7 +2392,7 @@ const BASTOK_4: [Step; 9] = [
         NONE,
         Outcome::Always,
         "Find the magicite in the Quadav's Qulun Dome beyond Beadeaux.",
-        "You find the magicite of Qulun Dome (1 of 3).",
+        "You find the magicite of Qulun Dome.",
         &[talk(ALDO, 161)],
         "148/0 (player block; Lion, Shadow of Darkness, Magicite, Raogrimm, Cornelia, Ulrich) msgs 7216-7250 (the Raogrimm flashback, then the Shadow Lord named); 245/161 msgs 7170-7171",
         K,
@@ -2307,7 +2405,7 @@ const BASTOK_4: [Step; 9] = [
         NONE,
         Outcome::Always,
         "Find the magicite in the Orcs' Monastic Cavern beyond Davoi.",
-        "You find the magicite of the Monastic Cavern (2 of 3).",
+        "You find the magicite of the Monastic Cavern.",
         &[talk(ALDO, 161)],
         "150/1 (Magicite, Lion, Shadow of Darkness) msgs 7268-7277 (150/0 is the same scene with San d'Oria's Francmage flashback)",
         K,
@@ -2320,7 +2418,7 @@ const BASTOK_4: [Step; 9] = [
         NONE,
         Outcome::Always,
         "Find the magicite in the Yagudo's Altar Room in Castle Oztroja.",
-        "You find the magicite of the Altar Room (3 of 3).",
+        "You find the magicite of the Altar Room.",
         &[talk(ALDO, 161)],
         "152/42 (Magicite, Lion, Shadow of Darkness) msgs 7089-7101 (152/44 is the same scene with Windurst's Star Sibyl flashback)",
         K,
@@ -2345,8 +2443,8 @@ const BASTOK_4: [Step; 9] = [
         Trigger::Talk(&[talk(BASTOK_JEUNO.staff, BASTOK_JEUNO.back)]),
         NONE,
         Outcome::Always,
-        "Return to the Bastokan Embassy.",
-        "Goggehn hands you the embassy's dispatch for the administration. Obtained key item: Embassy Dispatch.",
+        "Return to Goggehn at the Bastokan Embassy.",
+        "Mission complete: Magicite. You are now Bastok rank 5. Obtained key item: Embassy Dispatch.",
         &[],
         "243/35 (Goggehn) msgs 10156-10158",
         DISPATCH,
@@ -2389,7 +2487,7 @@ const BASTOK_5: [Step; 12] = [
         &[],
         "235/1001 (also 234, 236, 237) msg 6504 option 14; msgs 6549-6550; 0x1001 = 14",
         K,
-        K,
+        DISPATCH,
     ),
     st(
         "5-1",
@@ -2407,7 +2505,7 @@ const BASTOK_5: [Step; 12] = [
     st(
         "5-1",
         "Darkness Rising",
-        Trigger::Talk(&[talk(ZEID, 1)]),
+        Trigger::Scene(&[talk(ZEID, 1)]),
         NONE,
         Outcome::Always,
         "Cross Ranguemont Pass and the Beaucedine Glacier to the ruins of Fei'Yin.",
@@ -2472,7 +2570,7 @@ const BASTOK_5: [Step; 12] = [
     st(
         "5-2",
         "Xarcabard, Land of Truths",
-        Trigger::Talk(&[talk(PRESIDENTS_OFFICE, 602)]),
+        Trigger::Talk(&[talk(PRESIDENTS_OFFICE, 602), talk(KARST, 602)]),
         NONE,
         Outcome::Always,
         "Go to the President's Office for President Karst's briefing.",
@@ -2524,7 +2622,7 @@ const BASTOK_5: [Step; 12] = [
     st(
         "5-2",
         "Xarcabard, Land of Truths",
-        Trigger::Talk(&[talk(PRESIDENTS_OFFICE, 603)]),
+        Trigger::Talk(&[talk(PRESIDENTS_OFFICE, 603), talk(KARST, 603)]),
         NONE,
         Outcome::Always,
         "Report to the President's Office in the Metalworks.",
@@ -2590,7 +2688,7 @@ const WINDURST_4: [Step; 9] = [
         [0, 3, 0, 0, 0, 0, 0, 0],
         Outcome::Always,
         "Find the magicite in the Yagudo's Altar Room in Castle Oztroja.",
-        "You find the magicite of the Altar Room (1 of 3).",
+        "You find the magicite of the Altar Room.",
         &[talk(ALDO, 161)],
         "152/44: Windurst's Star Sibyl and Karaha-Baruha flashback, with Toraimarai Canal169, Castle Oztroja151 and Heavens Tower242 scene switches. Parameter 1 = 3 selects the shared 152/42 pickup ending. The zero-parameter graphical fixture reached teardown after 33 flashback pages; full-branch capture, actor placement and motion fidelity remain to verify; 245/161 reminder",
         K,
@@ -2603,7 +2701,7 @@ const WINDURST_4: [Step; 9] = [
         NONE,
         Outcome::Always,
         "Find the magicite in the Orcs' Monastic Cavern beyond Davoi.",
-        "You find the magicite of the Monastic Cavern (2 of 3).",
+        "You find the magicite of the Monastic Cavern.",
         &[talk(ALDO, 161)],
         "150/1 msgs 7268-7277 (as Bastok 4-1)",
         K,
@@ -2616,7 +2714,7 @@ const WINDURST_4: [Step; 9] = [
         NONE,
         Outcome::Always,
         "Find the magicite in the Quadav's Qulun Dome beyond Beadeaux.",
-        "You find the magicite of Qulun Dome (3 of 3).",
+        "You find the magicite of Qulun Dome.",
         &[talk(ALDO, 161)],
         "148/0 msgs 7216-7250 (Qulun Dome's only magicite event; it holds the Raogrimm flashback)",
         K,
@@ -2641,8 +2739,8 @@ const WINDURST_4: [Step; 9] = [
         Trigger::Talk(&[talk(WINDURST_JEUNO.staff, WINDURST_JEUNO.back)]),
         NONE,
         Outcome::Always,
-        "Return to the Windurstian Embassy.",
-        "Pakh Jatalfih hands you the embassy's dispatch for Windurst. Obtained key item: Embassy Dispatch.",
+        "Return to Pakh Jatalfih at the Windurstian Embassy.",
+        "Mission complete: Magicite. You are now Windurst rank 5. Obtained key item: Embassy Dispatch.",
         &[],
         "243/37 (Pakh Jatalfih) msgs 10161-10163",
         DISPATCH,
@@ -2683,7 +2781,7 @@ const WINDURST_5: [Step; 12] = [
         &[],
         "241/205 msgs 7867-7869; 241/114 msg 7632 option 14 (also 238/236, 239/153, 240/168)",
         K,
-        K,
+        DISPATCH,
     ),
     st(
         "5-1",
@@ -2701,7 +2799,7 @@ const WINDURST_5: [Step; 12] = [
     st(
         "5-1",
         "The Final Seal",
-        Trigger::Talk(&[talk(ZEID, 1)]),
+        Trigger::Scene(&[talk(ZEID, 1)]),
         NONE,
         Outcome::Always,
         "Cross Ranguemont Pass and the Beaucedine Glacier to the ruins of Fei'Yin.",
@@ -2843,8 +2941,11 @@ pub const GILGAMESH: Npc = npc(252, 0x003, "Gilgamesh");
 /// Port Bastok (236): Hilda of the Steaming Sheep.
 pub const HILDA: Npc = npc(236, 0x040, "Hilda");
 /// Full Moon Fountain (170): Ajido-Marujido (the speaker of the area's
-/// DIRECTOR event 50).
-pub const AJIDO_FOUNTAIN: Npc = npc(170, 0x09c, "Ajido-Marujido");
+/// DIRECTOR event 50). ENGINE: he stands beside the [`FOUNTAIN_SPIRAL`].
+pub const AJIDO_FOUNTAIN: Npc = npc(170, 0x09c, "Ajido-Marujido").at([-300.257, -9.5, -260.069]);
+/// Full Moon Fountain: the Moon Spiral that leads to its battlefield
+/// (LandSandBoat's MS_Entrance and its npc_list spot).
+pub const FOUNTAIN_SPIRAL: Npc = npc(170, 0x08e, "Moon Spiral").at([-303.257, -9.5, -260.069]);
 
 /// Gate N5: the engine-authored character level of rank 6's fights (the
 /// monsters of Ifrit's Cauldron, the four Cardian aces lv 58-60 and the
@@ -2902,13 +3003,16 @@ const BASTOK_6: [Step; 11] = [
     st(
         "6-1",
         "Return of the Talekeeper",
-        Trigger::Arrive(125),
+        Trigger::Defeat {
+            zone: 125,
+            name: "Sphinx",
+        },
         NONE,
         Outcome::Always,
-        "Search the western Altepa Desert for the Revelation Rock.",
-        "You find a genuine moonpebble by the Revelation Rock. Obtained key item: Altepa Moonpebble.",
+        "Examine the ??? by the Revelation Rock of the western Altepa Desert and defeat the two Sphinxes it calls.",
+        "The Sphinxes fall, and you find a genuine moonpebble by the Revelation Rock. Obtained key item: Altepa Moonpebble.",
         &[talk(DRAKE_FANG, 201)],
-        "172/200 msgs 7362-7363; 234/180 msg 11482; Western Altepa's 0x0107d243 has no client event (engine-authored: arriving in Western Altepa 125 finds it); 172/201 msg 7367",
+        "172/200 msgs 7362-7363; 234/180 msg 11482; LandSandBoat: the ??? at (-325, 0, -111) calls the Eastern and the Western Sphinx and gives the moonpebble once both have fallen; ENGINE: their fall gives it (formation 22); 172/201 msg 7367",
         MOONPEBBLE,
         K,
     ),
@@ -2969,14 +3073,14 @@ const BASTOK_6: [Step; 11] = [
         "The Pirates' Cove",
         Trigger::Defeat {
             zone: 205,
-            name: "",
+            name: "Salamander",
         },
         NONE,
         Outcome::Always,
-        "Defeat the beast Gilgamesh named and take its prize.",
+        "Examine the ??? at the lava falls of Ifrit's Cauldron with an Adaman Ore in hand, and defeat Salamander and Magma for their prize.",
         "The beast falls; you take its prize for Gilgamesh.",
         &[],
-        "252/98 msgs 10373-10374 (the beast of Ifrit's Cauldron, zone 205); engine-authored stand-in: the beast that appears at the lava falls is not placed, so any monster of the cauldron holds the prize",
+        "252/98 msgs 10373-10374 (the beast of Ifrit's Cauldron, zone 205); LandSandBoat: Adaman Ore traded to the ??? at (171, 0, -25) calls Salamander and Magma, which drop the Frag Rock; ENGINE: the ore is taken with the victory, and their fall gives the prize itself (formation 23)",
         K,
         K,
     ),
@@ -3040,13 +3144,16 @@ const BASTOK_7: [Step; 10] = [
     st(
         "7-1",
         "The Final Image",
-        Trigger::Arrive(122),
+        Trigger::Defeat {
+            zone: 122,
+            name: "Mokkurkalfi",
+        },
         NONE,
         Outcome::Always,
-        "Go through the Sanctuary of Zi'Tah to Ro'Maeve and gather the cermet.",
-        "You gather cermet from the ruins of Ro'Maeve.",
+        "Go through the Sanctuary of Zi'Tah to Ro'Maeve, examine the ??? among its ruins and defeat the two Mokkurkalfi it calls.",
+        "The Mokkurkalfi fall, and you gather cermet from the ruins of Ro'Maeve.",
         &[],
-        "237/763 msg 8651 (the cermet is a message item; Ro'Maeve 122's owned events order no fight and hold no client event for it); engine-authored: arriving in Ro'Maeve gathers it",
+        "237/763 msg 8651 (the cermet is a message item; Ro'Maeve 122's owned events order no fight and hold no client event for it); LandSandBoat: the ??? at (102, -4, -114) calls two Mokkurkalfi and gives the cermet once they have fallen; ENGINE: their fall gives it (formation 24)",
         K,
         K,
     ),
@@ -3079,7 +3186,7 @@ const BASTOK_7: [Step; 10] = [
     st(
         "7-2",
         "On My Way",
-        Trigger::Talk(&[talk(PRESIDENTS_OFFICE, 765)]),
+        Trigger::Talk(&[talk(PRESIDENTS_OFFICE, 765), talk(KARST, 765)]),
         NONE,
         Outcome::Always,
         "Go to the President's Office for President Karst's orders.",
@@ -3105,13 +3212,13 @@ const BASTOK_7: [Step; 10] = [
     st(
         "7-2",
         "On My Way",
-        Trigger::Arrive(143),
+        ON_MY_WAY_FIGHT,
         NONE,
         Outcome::Always,
-        "Look for Hani in the Palborough Mines.",
+        "Follow Hani through the Palborough Mines to the Waughroon Shrine, and win the battle On My Way at its Burning Circle.",
         "The Quadav hold Hani; you take his letter from Werei to deliver. Obtained key item: Letter from Werei.",
         &[talk(HILDA, 255)],
-        "236/255 msg 8434; 237/766 msg 8730, msg 8732; the Palborough Mines' owned events hold no Hani event (engine-authored: arriving in the Palborough Mines 143 finds the letter)",
+        "236/255 msg 8434; 237/766 msg 8730, msg 8732; LandSandBoat: the prize of the Waughroon Shrine's battlefield On My Way (`bcnm`)",
         WEREI_LETTER,
         K,
     ),
@@ -3131,7 +3238,7 @@ const BASTOK_7: [Step; 10] = [
     st(
         "7-2",
         "On My Way",
-        Trigger::Talk(&[talk(PRESIDENTS_OFFICE, 766)]),
+        Trigger::Talk(&[talk(PRESIDENTS_OFFICE, 766), talk(KARST, 766)]),
         NONE,
         Outcome::Always,
         "Report to President Karst at the President's Office.",
@@ -3139,7 +3246,7 @@ const BASTOK_7: [Step; 10] = [
         &BASTOK_BUSY,
         "237/766 (player block; Karst) msgs 8730-8733",
         K,
-        K,
+        WEREI_LETTER,
     ),
 ];
 
@@ -3176,7 +3283,7 @@ macro_rules! ace {
             },
             NONE,
             Outcome::Always,
-            "Defeat the Cardian aces guarding Full Moon Fountain.",
+            "Enter the battlefield at the Moon Spiral of Full Moon Fountain and defeat the Cardian aces.",
             $log,
             &[talk(HAKKURU_RINKURU, 459)],
             "Full Moon Fountain (170) owned entity rows 4-7 (slot 6890): Ace of Cups/Batons/Swords/Coins; 194/71 (the Cardians guard their territory); engine-authored: the owned battlefield's four aces as area hostiles of the baked Full Moon Fountain, one Defeat step each",
@@ -3244,7 +3351,7 @@ const WINDURST_6: [Step; 17] = [
         "Find the laboratory below West Sarutabaruta's southwest tower and work its switch.",
         "You work the laboratory switch, and the magic towers come to life.",
         &[talk(HAKKURU_RINKURU, 457)],
-        "194/68 (the laboratory gate, Outer Horutoto Ruins); 240/456 msgs 12243-12244; stand-in: the four Jacks that guard the gate are not fought (the gate opens at once)",
+        "194/68 (the laboratory gate, Outer Horutoto Ruins); 240/456 msgs 12243-12244; the four Jacks at the gate are fought first (the step before, formation 26)",
         K,
         LAB_KEY,
     ),
@@ -3352,6 +3459,17 @@ pub const ANIMASTERY_TOME: Npc = npc(169, 0x188, "Tome of Magic").at([142.0, -13
 pub const KERUTOTO: Npc = npc(238, 0x02f, "Kerutoto");
 pub const VANONO: Npc = npc(250, 0x017, "Vanono");
 pub const ROMAA_MIHGO: Npc = npc(250, 0x03b, "Romaa Mihgo");
+/// The Cermet Door of Delkfutt's basement the San d'Orian ambassador is behind
+/// (San d'Oria 3-3, `nation_mission::appointment`).
+pub const AMBASSADOR_DOOR: Npc = npc(184, 0x118, "Cermet Door");
+/// The Granite Door of the room Rukususu reads in (`_4fx`).
+pub const UGGALEPIH_DOOR: Npc = npc(159, 0x1ae, "Granite Door").at([340.0, 0.0, 329.0]);
+/// Whether locked door `id` lets out someone who stands behind it: Windurst
+/// 7-2's scene may set the player down in Rukususu's room (LandSandBoat's
+/// door has an exit event north of z 332).
+pub fn opens_from_inside(id: u32, feet: glam::Vec3) -> bool {
+    id == UGGALEPIH_DOOR.id && feet.z > 332.0 && (feet.x - 340.0).abs() < 12.0
+}
 pub const RUKUSUSU_TEMPLE: Npc = npc(159, 0x1b1, "Rukususu").at([339.1, 0.0, 334.1]);
 
 /// Gate N5: rank 8's fights (the three Antica of 8-1, lv 62-64, with the five
@@ -3392,7 +3510,7 @@ const BASTOK_8: [Step; 14] = [
         Outcome::Equals(20),
         "Ask a gate guard for your next mission.",
         "Mission accepted: The Chains That Bind Us.",
-        &[],
+        &[talk(GUMBAH, 177)],
         "235/1001 msg 6504 option 20; msgs 8155-8156; 0x1001 = 20",
         K,
         K,
@@ -3507,11 +3625,11 @@ const BASTOK_8: [Step; 14] = [
     st(
         "8-2",
         "Enter the Talekeeper",
-        Trigger::Talk(&[talk(GUMBAH, 176)]),
+        Trigger::Scene(&[talk(GUMBAH, 176)]),
         NONE,
         Outcome::Always,
-        "Go to the Galka gathered in the Bastok Mines.",
-        "Gumbah, now the Talekeeper, calms the Mines District's Galka.",
+        "Walk from the Zeruhn Mines into the Bastok Mines, where the Galka have gathered.",
+        "Gumbah, now the Talekeeper, calms the Mines District's Galka. Mission complete: Enter the Talekeeper. You are now Bastok rank 9.",
         &[],
         "234/176 (player block; Gumbah, Deidogg, Echo Hawk, Medicine Eagle and the Galka of the Mines) msgs 11566-11604",
         K,
@@ -3647,13 +3765,13 @@ const WINDURST_7: [Step; 10] = [
     st(
         "7-2",
         "Awakening of the Gods",
-        Trigger::Talk(&[talk(RUKUSUSU_TEMPLE, 23)]),
+        Trigger::Talk(&[talk(UGGALEPIH_DOOR, 23), talk(RUKUSUSU_TEMPLE, 23)]),
         NONE,
         Outcome::Always,
-        "Find Minister Rukususu in the Temple of Uggalepih.",
+        "Find Minister Rukususu in the Temple of Uggalepih: examine the Granite Door of the room he is reading in.",
         "In the Temple of Uggalepih, Rukususu reads Iru-Kuiru's books.",
         &[talk(ROMAA_MIHGO, 267)],
-        "159/23 (EVENTER; Rukususu, Grav'iton) msgs 7385-7418; 250/267 msg 10464; 159/24 is the following step's nonadvancing reminder",
+        "159/23 (EVENTER; Rukususu, Grav'iton) msgs 7385-7418; 250/267 msg 10464; 159/24 is the following step's nonadvancing reminder; LandSandBoat plays 23 at the Granite Door (340, 0, 331) for a Cursed Key and sets the player down inside; ENGINE: no key is asked for",
         K,
         K,
     ),
@@ -3701,7 +3819,7 @@ const BASTOK_9: [Step; 6] = [
         Outcome::Equals(22),
         "Ask a gate guard for your next mission.",
         "Mission accepted: The Salt of the Earth.",
-        &[],
+        &[talk(IRON_EATER, 769)],
         "235/1001 (also 234, 236, 237) msg 6504 option 22; msgs 8159-8161; 0x1001 = 22",
         K,
         K,
@@ -3735,13 +3853,16 @@ const BASTOK_9: [Step; 6] = [
     st(
         "9-1",
         "The Salt of the Earth",
-        Trigger::Arrive(212),
+        Trigger::Defeat {
+            zone: 212,
+            name: "Gigaplasm",
+        },
         NONE,
         Outcome::Always,
-        "Find the salt in the Gustav Tunnel.",
-        "You find the senator's salt in the Gustav Tunnel.",
+        "Examine the ??? deep in the Gustav Tunnel and defeat the Gigaplasm it calls.",
+        "The Gigaplasm falls, and you find the senator's salt in the Gustav Tunnel.",
         &[talk(DANCING_WOLF, 103)],
-        "247/102 msgs 10340-10341; the salt is a message item (237/773 msg 8814 names it through a parameter) and the Gustav Tunnel's owned events (212) hold no client event for it (its 0x010d414c has none); engine-authored: arriving in the Gustav Tunnel (baked from the owned landscape, N6 overlay) finds it; 247/103 msg 10343 reminder",
+        "247/102 msgs 10340-10341; the salt is a message item (237/773 msg 8814 names it through a parameter) and the Gustav Tunnel's owned events (212) hold no client event for it (its 0x010d414c has none); LandSandBoat: the ??? at (-130, 1.3, 252.7) calls the Gigaplasm and gives the salt once it has fallen; ENGINE: its fall gives it (formation 25); 247/103 msg 10343 reminder",
         K,
         K,
     ),
@@ -3814,10 +3935,10 @@ const BASTOK_10: [Step; 10] = [
     st(
         "9-2",
         "Where Two Paths Converge",
-        Trigger::Talk(&[talk(PRESIDENTS_OFFICE, 780)]),
+        Trigger::Talk(&[talk(IRON_EATER, 780)]),
         NONE,
         Outcome::Always,
-        "Report to President Karst at the President's Office.",
+        "See Iron Eater by the President's Office.",
         "Karst dismisses Volker and sends you to Castle Zvahl after Zeid.",
         &BASTOK_BUSY,
         "237/780 (player block; Karst, Cid, Volker, Iron Eater, Door:President's Office, Raogrimm, Cornelia, Ulrich) msgs 8868-8911",
@@ -3886,10 +4007,10 @@ const BASTOK_10: [Step; 10] = [
     st(
         "9-2",
         "Where Two Paths Converge",
-        Trigger::Talk(&[talk(PRESIDENTS_OFFICE, 782)]),
+        Trigger::Talk(&[talk(IRON_EATER, 782)]),
         NONE,
         Outcome::Always,
-        "Report to President Karst at the President's Office.",
+        "Report to Iron Eater by the President's Office.",
         "Mission complete: Where Two Paths Converge. You are now Bastok rank 10.",
         &BASTOK_BUSY,
         "237/782 (player block; Lucius, Karst, Cid, Naji, Volker, Ayame, Iron Eater, Cornelia, Door:President's Office...) msgs 8912-8983",
@@ -3938,7 +4059,7 @@ pub const LABORATORY_GATE: Npc = npc(194, 0x1aa, "Gate: Magical Gizmo").at([-291
 /// spawn ring) and the Temple of Uggalepih's '???' under the rubble (event 68).
 pub const QUHAU_SPRING: Npc = npc(122, 0x113, "Qu'Hau Spring").at([1.8, 29.3, 64.1]);
 pub const ORACLES_DIRECTOR: Npc = npc(168, 0x0f6, "DIRECTOR");
-pub const UGGALEPIH_RUBBLE: Npc = npc(159, 0x1b8, "???").at([-220.1, 0.0, -20.0]);
+pub const UGGALEPIH_RUBBLE: Npc = npc(159, 0x1b8, "???").at([-239.442, 1.0, -18.87]);
 
 /// Gate N6: Windurst 8-1's opponent (the owned text names only an Orc
 /// carrying the Curse Wand: LandSandBoat's drop table gives it to this
@@ -4303,13 +4424,13 @@ const WINDURST_9: [Step; 8] = [
     st(
         "9-1",
         "Doll of the Dead",
-        Trigger::Talk(&[talk(AJIDO_FOUNTAIN, 61)]),
+        Trigger::Scene(&[talk(AJIDO_FOUNTAIN, 61)]),
         NONE,
         Outcome::Always,
         "Hurry to Full Moon Fountain after the Star Sibyl.",
         "Mission complete: Doll of the Dead. The Joker brings the lost soul home.",
         &[talk(APURURU, 623)],
-        "170/61 (DIRECTOR; the Sibyl Guards, Star Sibyl, Ajido-Marujido, Semih Lafihna, Joker, the Cardians) (no fight: the fountain's battlefield menu has no 9-1 entry); engine-authored: played by talking to Ajido-Marujido, as N5's 170/50; 241/623",
+        "170/61 (DIRECTOR; the Sibyl Guards, Star Sibyl, Ajido-Marujido, Semih Lafihna, Joker, the Cardians) (no fight: the fountain's battlefield menu has no 9-1 entry); LandSandBoat plays it on entering the fountain; 241/623",
         K,
         K,
     ),
@@ -4326,7 +4447,7 @@ macro_rules! moon {
             },
             NONE,
             Outcome::Always,
-            "Fight the dark servants at Full Moon Fountain.",
+            "Fight the dark servants through the Moon Spiral of Full Moon Fountain.",
             $log,
             &[talk(APURURU, 652), talk(AJIDO_FOUNTAIN, 62)],
             "170/32000 msg 7750 (the Moon Reading entry); Full Moon Fountain (170) owned rows 1 and 4-7 (slot 6890): Fenrir Prime and the four aces. Engine-authored formation admission completes the remaining sequential objectives atomically. Talking to Ajido-Marujido plays the owned 170/62 pre-fight scene without advancing the objective; 170/32004",
@@ -4381,13 +4502,13 @@ const WINDURST_10: [Step; 16] = [
     st(
         "9-2",
         "Moon Reading",
-        Trigger::Talk(&[talk(ORACLES_DIRECTOR, 3)]),
+        Trigger::Scene(&[talk(ORACLES_DIRECTOR, 3)]),
         NONE,
         Outcome::Always,
-        "Collect the verse in the Chamber of Oracles.",
+        "Collect the verse in the Chamber of Oracles, beyond the Quicksand Caves.",
         "You hear a verse in the Chamber of Oracles. Obtained key item: Verse of the Oracles.",
         &[talk(APURURU, 636)],
-        "168/3 (DIRECTOR 0x010a80f6); 242/384 names the Chamber of Oracles",
+        "168/3 (DIRECTOR 0x010a80f6); 242/384 names the Chamber of Oracles; LandSandBoat plays it on entering the Chamber",
         VERSE_ORACLES,
         K,
     ),
@@ -4694,35 +4815,38 @@ pub struct Cue {
 }
 
 /// The step that comes next for a nation's rank (`active` and `stage` from
-/// the saved progress): step 0 (accept) while not active, else `stage + 1`.
+/// the saved progress): step 0 (accept) while not active, else the one that
+/// follows the last one done ([`routes`]).
 pub fn next_step(line: &Line, active: bool, stage: u8) -> Option<usize> {
-    let i = if active { usize::from(stage) + 1 } else { 0 };
-    if i < line.steps.len() {
-        return Some(i);
-    }
-    let fork = line.fork().filter(|_| i > FORK_STAGE)?;
-    match (i - FORK_STAGE).cmp(&fork.steps.len()) {
-        std::cmp::Ordering::Less => Some(i),
-        std::cmp::Ordering::Equal => Some(fork.back),
-        std::cmp::Ordering::Greater => None,
-    }
+    routes::open(line, active, stage).first().copied()
 }
 
 /// Whether step `i` accepts a mission (the first step of its number).
 pub fn accepts(line: &Line, i: usize) -> bool {
     let of = |i: usize| line.steps.get(i).map(|s| s.mission);
-    i == 0 || i < line.steps.len() && of(i - 1) != of(i)
+    i == 0 || routes::opening(line, i) || i < line.steps.len() && of(i - 1) != of(i)
 }
 
-/// The steps that may come next: [`next_step`], and where the line forks
-/// the other order's first step.
+/// The steps that may come next: [`next_step`], where the line forks the
+/// other order's first step, and what else is left of a set.
 pub fn choices(line: &Line, active: bool, stage: u8) -> impl Iterator<Item = usize> {
-    let next = next_step(line, active, stage);
-    let other = line
-        .fork()
-        .filter(|f| next == Some(f.at))
-        .map(|_| FORK_STAGE);
-    next.into_iter().chain(other)
+    routes::open(line, active, stage).into_iter()
+}
+
+/// What to do next, in words: the next step's journal line, or for a set
+/// done in any order the lines of everything left of it.
+pub fn journal(line: &Line, active: bool, stage: u8) -> Option<String> {
+    let first = line.step(next_step(line, active, stage)?)?;
+    let set = routes::left_of_set(line, active, stage);
+    if set.len() < 2 {
+        return Some(first.journal.to_owned());
+    }
+    let mut out = "In any order:".to_owned();
+    for step in set.into_iter().filter_map(|i| line.step(i)) {
+        out.push(' ');
+        out.push_str(step.journal);
+    }
+    Some(out)
 }
 
 fn make_cue(line: &Line, i: usize, t: &Talk, advances: bool) -> Cue {
@@ -4809,12 +4933,9 @@ pub fn area_npcs(zone: u16) -> Vec<Npc> {
         }
     };
     for line in LINES.iter().filter(|l| served(l)) {
-        for step in line
-            .steps
-            .iter()
-            .chain(line.fork().map_or(&[][..], |f| f.steps))
-        {
+        for (_, step) in line.all_steps() {
             match step.trigger {
+                Trigger::Examine(marks) => marks.iter().for_each(|m| add(&talk(*m, 0))),
                 Trigger::Talk(talks) => talks.iter().for_each(&mut add),
                 // Gate N3: a battlefield's entrance speaks while it is next.
                 Trigger::Battlefield { entrance, .. } | Trigger::Fight { entrance, .. } => {
@@ -4831,6 +4952,15 @@ pub fn area_npcs(zone: u16) -> Vec<Npc> {
     for t in TELEPOINTS {
         add(&talk(t, 0));
     }
+    // The marks that call an opponent.
+    for e in &ENCOUNTERS {
+        add(&talk(e.entrance, 0));
+    }
+    for l in &LURES {
+        add(&talk(l.mark, 0));
+    }
+    // San d'Oria's own door no area plan holds.
+    add(&talk(AMBASSADOR_DOOR, 0));
     out
 }
 
@@ -4839,6 +4969,7 @@ pub fn area_npcs(zone: u16) -> Vec<Npc> {
 pub fn object(id: u32) -> bool {
     npc_name(id).is_some_and(|name| {
         name == "???"
+            || name == "Fossil Rock"
             || name == "DIRECTOR"
             || name == "Telepoint"
             || name.starts_with("Door:")
@@ -4847,6 +4978,7 @@ pub fn object(id: u32) -> bool {
                 " Door",
                 " Wall",
                 " Spring",
+                " Spiral",
                 "Tome of Magic",
                 "Burning Circle",
                 "Throne Room",
@@ -4887,8 +5019,23 @@ pub fn placement(
     placement_for(collision, spawn, slot, taken, None)
 }
 
+/// Where an NPC's `home` stands on the area's floor: the floor within 0.5
+/// units of its height, else (a mark's spot is its middle, or sunk in the
+/// ground) the floor up to 1.2 units over it or 2.5 under it.
+pub fn home_stand(
+    collision: &crate::collision::CollisionWorld,
+    [x, y, z]: [f32; 3],
+) -> Option<glam::Vec3> {
+    [(0.5, 0.5), (1.2, 2.5)].into_iter().find_map(|(up, down)| {
+        collision
+            .ground(glam::Vec2::new(x, z), y + up)
+            .filter(|hit| hit.height >= y - down)
+            .map(|hit| glam::Vec3::new(x, hit.height, z))
+    })
+}
+
 /// [`placement`], preferring an NPC's owned-evidence `home` when the area's
-/// floor holds it (the floor within 0.5 units of its height).
+/// floor holds it ([`home_stand`]).
 pub fn placement_for(
     collision: &crate::collision::CollisionWorld,
     spawn: glam::Vec3,
@@ -4896,12 +5043,8 @@ pub fn placement_for(
     taken: &[glam::Vec3],
     home: Option<[f32; 3]>,
 ) -> Option<glam::Vec3> {
-    if let Some([x, y, z]) = home {
-        if let Some(hit) = collision.ground(glam::Vec2::new(x, z), y + 0.5) {
-            if (hit.height - y).abs() <= 0.5 {
-                return Some(glam::Vec3::new(x, hit.height, z));
-            }
-        }
+    if let Some(at) = home.and_then(|home| home_stand(collision, home)) {
+        return Some(at);
     }
     for radius in [4.5f32, 3.5, 2.5] {
         for k in 0..20 {
@@ -4936,16 +5079,58 @@ pub fn reading(nation: Nation, rank: u8, active: bool, stage: u8, zone: u16) -> 
         })
 }
 
-/// The step an arrival in `zone` carries out, if the next step is one.
-pub fn arrival(nation: Nation, rank: u8, active: bool, stage: u8, zone: u16) -> Option<usize> {
-    let line = line(nation, rank)?;
-    let i = next_step(line, active, stage)?;
-    (active && line.step(i)?.trigger.arrives(zone)).then_some(i)
+/// The step an arrival in `zone` carries out, if one that may come next is
+/// one. `from` is the area the character left for it, when that is known
+/// ([`routes::from`]).
+pub fn arrival(
+    nation: Nation,
+    rank: u8,
+    active: bool,
+    stage: u8,
+    from: Option<u16>,
+    zone: u16,
+) -> Option<usize> {
+    let line = line(nation, rank).filter(|_| active)?;
+    choices(line, active, stage).find(|i| {
+        line.step(*i).is_some_and(|s| s.trigger.arrives(zone))
+            && routes::from(line, *i).is_none_or(|f| from == Some(f))
+    })
 }
+
+/// The marks the next step searches, if it is such a step, and the one that
+/// holds the find on Vana'diel day `day`.
+pub fn search(
+    nation: Nation,
+    rank: u8,
+    active: bool,
+    stage: u8,
+    day: u32,
+) -> Option<(&'static [Npc], Npc)> {
+    let line = line(nation, rank).filter(|_| active)?;
+    match line.step(next_step(line, active, stage)?)?.trigger {
+        Trigger::Examine(marks) => Some((marks, marks[day as usize % marks.len()])),
+        _ => None,
+    }
+}
+
+/// The step before the School of Magic's count of defeats (Windurst 2-2),
+/// when the next step is one of it with something counted already.
+pub fn tally_start(nation: Nation, rank: u8, active: bool, stage: u8) -> Option<u8> {
+    let counted = usize::from(stage)
+        .checked_sub(EXTRA_STAGE)
+        .is_some_and(|k| k + 1 < TALLY);
+    (active && nation == Nation::Windurst && rank == 2 && counted).then_some(TALLY_START)
+}
+/// Moreno-Toeno hands the magic doll over.
+const TALLY_START: u8 = 8;
 
 /// Leaving Beadeaux for the Pashhow Marshlands with Copper Quadav still to
 /// defeat (Bastok 3-1), where Naji asks how it goes.
 pub const MUSKETEER_REMINDER: Talk = talk(AYAME_PASHHOW, 10);
+
+/// Kupipi's welcome on entering Heavens Tower (Bastok 2-3 through Windurst
+/// first, LandSandBoat's `2_3_2`).
+const TOWER_WELCOME: Talk = talk(KUPIPI, 42);
 
 /// The event a nation's mission plays on going from area `from` to `zone`
 /// that carries nothing out.
@@ -4957,6 +5142,11 @@ pub fn arrival_reminder(
     from: u16,
     zone: u16,
 ) -> Option<Talk> {
+    if (nation, rank, active, usize::from(stage), zone)
+        == (Nation::Bastok, 2, true, FORK_STAGE, TOWER_WELCOME.npc.zone)
+    {
+        return Some(TOWER_WELCOME);
+    }
     let waits = from == AYAME_BEADEAUX.zone
         && zone == MUSKETEER_REMINDER.npc.zone
         && defeat(
@@ -5045,14 +5235,106 @@ pub struct Encounter {
     pub entrance: Npc,
 }
 
-pub const ENCOUNTERS: [Encounter; 6] = [
+/// The marks that call a mission's opponents, at LandSandBoat's npc_list
+/// spots (its mission scripts name them).
+pub const ALTEPA_MARK: Npc = npc(125, 0x21d, "???").at([-328.479, -0.068, -112.932]);
+pub const CAULDRON_MARK: Npc = npc(205, 0x13e, "???").at([172.558, 0.552, -27.431]);
+pub const ROMAEVE_MARK: Npc = npc(122, 0x117, "???").at([105.196, 4.134, -117.103]);
+pub const GUSTAV_MARK: Npc = npc(212, 0x13c, "???").at([-130.734, -1.256, 252.696]);
+
+const fn call(nation: Nation, rank: u8, stage: u8, formation: u32, entrance: Npc) -> Encounter {
+    Encounter {
+        nation,
+        rank,
+        first_stage: stage,
+        last_stage: stage,
+        formation,
+        entrance,
+    }
+}
+
+/// A chunk of Adaman Ore, which the ??? of Ifrit's Cauldron asks for.
+pub const ADAMAN_ORE: u16 = 646;
+/// The item a called fight costs (Bastok 6-2). ENGINE: it is taken with the
+/// victory, so a lost attempt costs nothing.
+pub fn price(formation: u32) -> Option<u16> {
+    (formation == 23).then_some(ADAMAN_ORE)
+}
+
+/// A mark that calls one monster for an item traded to it, while the served
+/// rank is at the collection of what that monster drops. The monster is a
+/// field spawn of the released area: it stays there unseen, whoever passes,
+/// until it is called (`authority::nation_event_actions`), so no area and no
+/// saved population changes for it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lure {
+    pub nation: Nation,
+    pub rank: u8,
+    /// The stage before the collection.
+    pub stage: u8,
+    pub mark: Npc,
+    /// What the mark takes, exactly one.
+    pub item: u16,
+    pub monster: u32,
+    /// What the monster drops.
+    pub prize: u16,
+    /// Seconds the mark stays away after the monster is gone.
+    pub rest: u32,
+}
+
+/// The pool of the Gusgen Mines (LandSandBoat's qm2 and its npc_list spot;
+/// the quest Blade of Death ends at the same mark, `quest_log::points`).
+pub const GUSGEN_POOL: Npc = npc(196, 0x152, "???").at([210.118, 59.223, -101.762]);
+
+pub const LURES: [Lure; 1] = [Lure {
+    nation: Nation::Bastok,
+    rank: 3,
+    stage: 25,
+    mark: GUSGEN_POOL,
+    item: 4358,
+    monster: 0x010c_4006,
+    prize: GLOCOLITE as u16,
+    rest: 180,
+}];
+
+/// The lure of mark `npc`.
+pub fn lure(npc: u32) -> Option<&'static Lure> {
+    LURES.iter().find(|l| l.mark.id == npc)
+}
+
+/// The lure that calls monster `id`: it is in the field only while called.
+pub fn lured(id: u32) -> Option<&'static Lure> {
+    LURES.iter().find(|l| l.monster == id)
+}
+
+/// The lure whose prize the served rank collects at `stage`, or has collected
+/// and not handed over yet.
+pub fn lure_at(nation: Nation, rank: u8, active: bool, stage: u8) -> Option<&'static Lure> {
+    LURES.iter().find(|l| {
+        active && (l.nation, l.rank) == (nation, rank) && (l.stage..=l.stage + 1).contains(&stage)
+    })
+}
+
+pub const ENCOUNTERS: [Encounter; 12] = [
+    call(Nation::Bastok, 6, 2, 22, ALTEPA_MARK),
+    call(Nation::Bastok, 6, 7, 23, CAULDRON_MARK),
+    call(Nation::Bastok, 7, 1, 24, ROMAEVE_MARK),
+    call(Nation::Bastok, 9, 2, 25, GUSTAV_MARK),
+    call(Nation::Windurst, 6, 1, 26, LABORATORY_GATE),
+    call(
+        Nation::Windurst,
+        8,
+        (EXTRA_STAGE + 4) as u8,
+        27,
+        CRACKED_WALL,
+    ),
     Encounter {
         nation: Nation::Windurst,
         rank: 6,
         first_stage: 3,
         last_stage: 6,
         formation: 16,
-        entrance: AJIDO_FOUNTAIN,
+        entrance: FOUNTAIN_SPIRAL,
     },
     Encounter {
         nation: Nation::Windurst,
@@ -5092,7 +5374,7 @@ pub const ENCOUNTERS: [Encounter; 6] = [
         first_stage: 6,
         last_stage: 10,
         formation: 21,
-        entrance: AJIDO_FOUNTAIN,
+        entrance: FOUNTAIN_SPIRAL,
     },
 ];
 
@@ -5175,7 +5457,7 @@ pub fn battlefield_victory(
 /// through parameters set by the script itself), and (Gate N2) the items the
 /// engine names through parameter 7: the faded crystal (237/506), the
 /// lizard egg (235/1001 msg 6533, 237/372) and glocolite (235/1001 msg
-/// 6544, 234/54, 235/1006).
+/// 6544, 234/54, 235/1010).
 pub const MESSAGE_ITEMS: &[u32] = &[
     606,
     607,
@@ -5193,18 +5475,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_line_starts_with_an_accept_talk_and_ends_with_a_talk() {
+    fn every_line_starts_with_an_accept_talk_and_ends_with_a_talk_or_a_scene() {
         for line in &LINES {
             assert!(matches!(line.steps[0].trigger, Trigger::Talk(_)));
+            let last = *routes::walk(line).last().unwrap();
+            assert!(routes::ends(line, last), "{:?} {}", line.nation, line.rank);
             assert!(matches!(
-                line.steps.last().unwrap().trigger,
-                Trigger::Talk(_)
+                line.step(last).unwrap().trigger,
+                Trigger::Talk(_) | Trigger::Scene(_)
             ));
-            assert!(
-                line.steps.len() <= usize::from(crate::other_nations::MAX_STAGE) + 1,
-                "stage fits the saved byte"
-            );
-            for step in line.steps {
+            for (i, step) in line.all_steps() {
+                assert!(
+                    i <= usize::from(crate::other_nations::MAX_STAGE),
+                    "stage fits the saved byte"
+                );
                 assert!(!step.evidence.is_empty() && !step.journal.is_empty());
                 assert!(!step.mission.is_empty() && !step.title.is_empty());
             }
@@ -5217,7 +5501,12 @@ mod tests {
     fn each_line_returns_every_key_item_it_hands_over() {
         for line in &LINES {
             let mut held = crate::key_items::KeyItems::default();
-            for (i, step) in line.steps.iter().enumerate() {
+            // The embassy's dispatch opens the next rank.
+            if line.rank == 5 {
+                held.grant(KeyItem::EmbassyDispatch);
+            }
+            for i in routes::walk(line) {
+                let step = line.step(i).unwrap();
                 for k in step.grant {
                     assert!(k.nation());
                     assert!(
@@ -5236,6 +5525,9 @@ mod tests {
                     );
                 }
             }
+            if line.rank == 4 {
+                assert!(held.take(KeyItem::EmbassyDispatch));
+            }
             assert!(
                 !held.used(),
                 "{:?} rank {} ends holding keys",
@@ -5248,9 +5540,9 @@ mod tests {
     #[test]
     fn ids_are_owned_entity_ids_of_their_zone() {
         for zone in [
-            109, 122, 143, 145, 147, 148, 149, 150, 152, 153, 159, 165, 168, 169, 170, 172, 174,
-            184, 192, 194, 204, 206, 208, 231, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242,
-            243, 245, 247, 250, 252,
+            109, 122, 125, 145, 147, 148, 149, 150, 152, 153, 159, 165, 168, 169, 170, 172, 174,
+            184, 192, 194, 198, 204, 205, 206, 208, 212, 231, 233, 234, 235, 236, 237, 238, 239,
+            240, 241, 242, 243, 245, 247, 250, 252,
         ] {
             for n in area_npcs(zone) {
                 assert_eq!(n.id >> 24, 1);
@@ -5296,10 +5588,10 @@ mod tests {
         assert!(m.outcome.accepts(1) && !m.outcome.accepts(31));
         assert_eq!(talk_cue(n, 1, true, 3, CID.id).unwrap().event, 503);
         // The reading is a geyser's, not the arrival's.
-        assert_eq!(arrival(n, 1, true, 4, 191), None);
+        assert_eq!(arrival(n, 1, true, 4, None, 191), None);
         assert!(reading(n, 1, true, 4, 191));
         assert!(!reading(n, 1, true, 4, 107));
-        assert_eq!(arrival(n, 1, true, 4, 107), None);
+        assert_eq!(arrival(n, 1, true, 4, None, 107), None);
         assert_eq!(talk_cue(n, 1, true, 4, CID.id).unwrap().event, 502);
         assert_eq!(talk_cue(n, 1, true, 5, CID.id).unwrap().event, 504);
         assert_eq!(
@@ -5334,14 +5626,14 @@ mod tests {
             90
         );
         assert_eq!(talk_cue(n, 1, true, 0, RAKOH_BUUMA.id).unwrap().event, 127);
-        assert_eq!(arrival(n, 1, true, 1, 116), Some(2));
+        assert_eq!(arrival(n, 1, true, 1, None, 116), Some(2));
         assert_eq!(
             talk_cue(n, 1, true, 2, HAKKURU_RINKURU.id).unwrap().event,
             94
         );
         assert_eq!(talk_cue(n, 1, true, 3, RAKOH_BUUMA.id).unwrap().event, 132);
         assert_eq!(talk_cue(n, 1, true, 4, APURURU.id).unwrap().event, 137);
-        assert_eq!(arrival(n, 1, true, 5, 116), Some(6));
+        assert_eq!(arrival(n, 1, true, 5, None, 116), Some(6));
         assert_eq!(talk_cue(n, 1, true, 6, APURURU.id).unwrap().event, 145);
         assert_eq!(talk_cue(n, 1, true, 7, RAKOH_BUUMA.id).unwrap().event, 149);
         assert_eq!(talk_cue(n, 1, true, 8, LEEPE_HOPPE.id).unwrap().event, 140);
@@ -5386,7 +5678,7 @@ mod tests {
         let cid = talk_cue(n, 2, true, 2, CID.id).unwrap();
         assert_eq!((cid.event, cid.params[7]), (506, FADED_CRYSTAL));
         // The crystal and the egg are items; no arrival or kill stands in.
-        assert_eq!(arrival(n, 2, true, 1, 108), None);
+        assert_eq!(arrival(n, 2, true, 1, None, 108), None);
         assert_eq!(
             collection(n, 2, true, 1),
             Some((1, &[FADED_CRYSTAL as u16][..]))
@@ -5418,6 +5710,10 @@ mod tests {
         assert_eq!(talk_cue(n, 2, true, 13, MELEK.id).unwrap().event, 61);
         assert_eq!(talk_cue(n, 2, true, 14, KUPIPI.id).unwrap().event, 242);
         assert!(battlefield(n, 2, true, 15, 146).is_some());
+        // Windurst first: Kupipi's welcome on entering Heavens Tower.
+        let welcome = arrival_reminder(n, 2, true, 40, 241, 242).unwrap();
+        assert_eq!((welcome.npc.zone, welcome.event), (242, 42));
+        assert_eq!(arrival_reminder(n, 2, true, 41, 241, 242), None);
         let done = talk_cue(n, 2, true, 18, NAJI.id).unwrap();
         assert_eq!((done.event, done.advances), (714, true));
         assert_eq!(next_step(line(n, 2).unwrap(), true, 19), None);
@@ -5438,7 +5734,7 @@ mod tests {
         // The rendezvous and the regrouping play on arriving; no musketeer
         // stands in either area to be looked for.
         let scene = |stage: u8, zone: u16| {
-            let i = arrival(n, 3, true, stage, zone)?;
+            let i = arrival(n, 3, true, stage, None, zone)?;
             Some((i, l3.steps[i].trigger.events()[0].event))
         };
         assert_eq!(scene(1, 147), Some((2, 120)));
@@ -5453,19 +5749,25 @@ mod tests {
         assert_eq!(naji(21, 147), Some(10));
         assert_eq!(naji(2, 110), None);
         assert_eq!(naji(22, 147), None);
+        // No defeat counts by itself: the glocolite does.
+        assert!(defeat(n, 3, true, 25, 196, "Blind Moby").is_none());
+        assert!(defeat(n, 3, true, 25, 196, "Ghoul").is_none());
+        for stage in [25, 26] {
+            let of: &[u16] = &[GLOCOLITE as u16];
+            assert_eq!(collection(n, 3, true, stage), Some((25, of)));
+            assert_eq!(lure_at(n, 3, true, stage), Some(&LURES[0]));
+        }
+        assert_eq!(lure_at(n, 3, true, 24), None);
+        assert_eq!(lure_at(n, 3, true, 27), None);
+        let moby = crate::field_spawns::spawn(LURES[0].monster).unwrap();
+        assert_eq!((moby.zone, moby.name.as_str()), (196, "Blind Moby"));
         let g = talk_cue(n, 3, true, 26, RASHID.id).unwrap();
-        assert_eq!((g.event, g.params[7]), (1006, GLOCOLITE));
-        assert_eq!(
-            talk_cue(n, 3, true, 29, BASTOK_EMBASSY.id).unwrap().event,
-            41
-        );
+        assert_eq!((g.event, g.params[7]), (1010, GLOCOLITE));
+        assert_eq!(talk_cue(n, 3, true, 29, GOGGEHN.id).unwrap().event, 41);
         // The ambassador is found behind his door (no fight: the owned
         // events order none).
         assert_eq!(talk_cue(n, 3, true, 30, ALTAIR_DOOR.id).unwrap().event, 1);
-        assert_eq!(
-            talk_cue(n, 3, true, 31, BASTOK_EMBASSY.id).unwrap().event,
-            38
-        );
+        assert_eq!(talk_cue(n, 3, true, 31, GOGGEHN.id).unwrap().event, 38);
         assert_eq!(next_step(l3, true, 32), None);
     }
 
@@ -5480,11 +5782,39 @@ mod tests {
         );
         let nanaa = talk_cue(n, 2, true, 1, NANAA_MIHGO.id).unwrap();
         assert!(nanaa.outcome.accepts(1) && !nanaa.outcome.accepts(2));
-        assert_eq!(arrival(n, 2, true, 2, 198), Some(3));
-        assert_eq!(arrival(n, 2, true, 2, 117), None);
-        for stage in 8..13 {
-            assert!(defeat(n, 2, true, stage, 117, "Canyon Rarab").is_some());
+        // One of the six Fossil Rocks, another one each day.
+        assert_eq!(arrival(n, 2, true, 2, None, 198), None);
+        let holders: Vec<u32> = (0..6)
+            .map(|day| search(n, 2, true, 2, day).unwrap().1.id)
+            .collect();
+        assert_eq!(holders, FOSSIL_ROCKS.map(|r| r.id));
+        assert_eq!(search(n, 2, true, 3, 0), None);
+        assert_eq!(search(n, 2, false, 2, 0), None);
+        // Thirty defeats after the doll; an older save's five go on.
+        assert_eq!(talk_cue(n, 2, true, 7, MORENO_TOENO.id).unwrap().event, 182);
+        assert_eq!(
+            defeat(n, 2, true, 8, 117, "Canyon Rarab"),
+            Some(EXTRA_STAGE)
+        );
+        for stage in 9..13 {
+            assert_eq!(
+                defeat(n, 2, true, stage, 117, "Canyon Rarab"),
+                Some(usize::from(stage) + 1)
+            );
         }
+        let tally = EXTRA_STAGE as u8;
+        for k in 0..TALLY as u8 - 1 {
+            assert_eq!(
+                defeat(n, 2, true, tally + k, 117, "Canyon Rarab"),
+                Some(usize::from(tally + k) + 1)
+            );
+            assert_eq!(tally_start(n, 2, true, tally + k), Some(8));
+        }
+        let last = tally + TALLY as u8 - 1;
+        assert_eq!(tally_start(n, 2, true, last), None, "counted out");
+        assert_eq!(defeat(n, 2, true, last, 117, "Canyon Rarab"), None);
+        let result = talk_cue(n, 2, true, last, MORENO_TOENO.id).unwrap();
+        assert_eq!((result.step, result.event), (14, 200));
         let result = talk_cue(n, 2, true, 13, MORENO_TOENO.id).unwrap();
         assert_eq!((result.event, result.params[3]), (200, TESTING_COUNT));
         assert_eq!(talk_cue(n, 2, true, 16, KASARORO.id).unwrap().event, 546);
@@ -5492,24 +5822,27 @@ mod tests {
         assert_eq!(talk_cue(n, 2, true, 20, PATT_POTT.id).unwrap().event, 256);
         assert_eq!(talk_cue(n, 2, true, 22, GROHM.id).unwrap().event, 426);
         let done = talk_cue(n, 2, true, 25, KUPIPI.id).unwrap();
-        assert_eq!((done.event, done.advances), (235, true));
+        assert_eq!((done.event, done.advances, done.params[2]), (101, true, 35));
         // Rank 3 ends at the Windurstian Embassy in Jeuno.
         assert_eq!(
             talk_cue(n, 3, false, 0, JANSHURA_RASHURA.id).unwrap().event,
             142
         );
-        assert_eq!(arrival(n, 3, true, 1, 151), Some(2));
+        assert_eq!(talk_cue(n, 3, true, 0, RHY_EPOCAN.id).unwrap().event, 107);
+        assert_eq!(arrival(n, 3, true, 1, None, 151), Some(2));
+        assert_eq!(talk_cue(n, 3, true, 2, RHY_EPOCAN.id).unwrap().event, 114);
         assert_eq!(
             talk_cue(n, 3, true, 8, VESTAL_CHAMBER.id).unwrap().event,
             153
         );
         assert_eq!(talk_cue(n, 3, true, 10, HEIMJI_DOOR.id).unwrap().event, 2);
-        let last = talk_cue(n, 3, true, 11, WINDURST_EMBASSY.id).unwrap();
+        assert_eq!(talk_cue(n, 3, true, 9, PAKH_JATALFIH.id).unwrap().event, 43);
+        let last = talk_cue(n, 3, true, 11, PAKH_JATALFIH.id).unwrap();
         assert_eq!((last.zone, last.event), (243, 40));
         assert_eq!(next_step(line(n, 3).unwrap(), true, 12), None);
         // Windurst 2-3: San d'Oria first ends in Waughroon Shrine; Bastok
         // first asks for real Mythril Sand and ends in Horlais Peak.
-        assert_eq!(arrival(n, 2, true, 23, 143), None);
+        assert_eq!(arrival(n, 2, true, 23, None, 143), None);
         assert!(battlefield(n, 2, true, 23, 144).is_some());
         let l2 = line(n, 2).unwrap();
         assert_eq!(choices(l2, true, 16).collect::<Vec<_>>(), vec![17, 40]);
@@ -5558,7 +5891,8 @@ mod tests {
                 assert_eq!((altar.event, altar.params), (42, NONE));
             }
             // Rank 5: the Fei'Yin seal, the Archlich, the Shadow Lord.
-            assert_eq!(talk_cue(n, 5, true, 1, ZEID.id).unwrap().event, 1);
+            assert_eq!(arrival(n, 5, true, 1, None, 204), Some(2));
+            assert_eq!(talk_cue(n, 5, true, 1, ZEID.id), None);
             assert_eq!(
                 battlefield(n, 5, true, 2, 206),
                 Some((RANK_FIVE_FORMATION, BURNING_CIRCLE.id, ARCHLICH))
@@ -5582,7 +5916,22 @@ mod tests {
             assert!(area_npcs(206).iter().any(|x| x.id == BURNING_CIRCLE.id));
             assert!(area_npcs(165).iter().any(|x| x.id == THRONE_ROOM.id));
         }
+        // The embassy's staff end 4-1 and send the character home, where the
+        // dispatch opens 5-1 as well as the gate guards do.
         let n = Nation::Bastok;
+        for (n, staff, event, home, opening) in [
+            (n, GOGGEHN, 35, NAJI, 720),
+            (Nation::Windurst, PAKH_JATALFIH, 37, VESTAL_CHAMBER, 166),
+        ] {
+            let done = talk_cue(n, 4, true, 6, staff.id).unwrap();
+            assert_eq!((done.event, done.advances), (event, true));
+            assert!(routes::ends(line(n, 4).unwrap(), usize::from(done.step)));
+            let open = talk_cue(n, 5, false, 0, home.id).unwrap();
+            assert_eq!((open.event, open.advances), (opening, true));
+            assert!(accepts(line(n, 5).unwrap(), usize::from(open.step)));
+            assert_eq!(arrival(n, 5, true, open.step, None, 204), Some(2));
+        }
+        // An older save past the embassy still reports home.
         assert_eq!(talk_cue(n, 4, true, 7, NAJI.id).unwrap().event, 720);
         assert_eq!(talk_cue(n, 4, true, 7, MALDUC.id).unwrap().event, 1007);
         let m = talk_cue(n, 5, false, 0, CLEADES.id).unwrap();
@@ -5662,8 +6011,13 @@ mod tests {
             180
         );
         assert_eq!(talk_cue(n, 6, true, 1, DRAKE_FANG.id).unwrap().event, 200);
-        assert_eq!(arrival(n, 6, true, 2, 125), Some(3));
-        assert_eq!(arrival(n, 6, true, 2, 114), None);
+        // The ??? of Western Altepa and its two Sphinxes.
+        assert_eq!(arrival(n, 6, true, 2, None, 125), None);
+        assert_eq!(
+            battlefield(n, 6, true, 2, 125).map(|(f, mark, _)| (f, mark)),
+            Some((22, ALTEPA_MARK.id))
+        );
+        assert_eq!(defeat(n, 6, true, 2, 125, "Eastern Sphinx"), Some(3));
         let r = talk_cue(n, 6, true, 2, DRAKE_FANG.id).unwrap();
         assert_eq!((r.event, r.advances), (201, false));
         assert_eq!(
@@ -5676,8 +6030,13 @@ mod tests {
             .accepts(17));
         assert_eq!(talk_cue(n, 6, true, 5, NAJI.id).unwrap().event, 761);
         assert_eq!(talk_cue(n, 6, true, 6, GILGAMESH.id).unwrap().event, 98);
-        // Any monster of Ifrit's Cauldron stands for the beast of the falls.
-        assert_eq!(defeat(n, 6, true, 7, 205, "Volcanic Bomb"), Some(8));
+        // Salamander and Magma at the lava falls.
+        assert_eq!(defeat(n, 6, true, 7, 205, "Salamander"), Some(8));
+        assert_eq!(defeat(n, 6, true, 7, 205, "Volcanic Bomb"), None);
+        assert_eq!(
+            battlefield(n, 6, true, 7, 205).map(|(f, mark, _)| (f, mark)),
+            Some((23, CAULDRON_MARK.id))
+        );
         assert_eq!(defeat(n, 6, true, 7, 159, "Tonberry Stabber"), None);
         assert_eq!(talk_cue(n, 6, true, 8, GILGAMESH.id).unwrap().event, 99);
         assert_eq!(talk_cue(n, 6, true, 9, NAJI.id).unwrap().event, 762);
@@ -5688,7 +6047,10 @@ mod tests {
             .outcome
             .accepts(18));
         assert_eq!(talk_cue(n, 7, true, 0, CID.id).unwrap().event, 763);
-        assert_eq!(arrival(n, 7, true, 1, 122), Some(2));
+        assert_eq!(
+            battlefield(n, 7, true, 1, 122).map(|(f, mark, _)| (f, mark)),
+            Some((24, ROMAEVE_MARK.id))
+        );
         assert_eq!(talk_cue(n, 7, true, 2, CID.id).unwrap().event, 764);
         assert!(talk_cue(n, 7, true, 3, MALDUC.id)
             .unwrap()
@@ -5699,8 +6061,12 @@ mod tests {
             765
         );
         assert_eq!(talk_cue(n, 7, true, 5, HILDA.id).unwrap().event, 255);
-        assert_eq!(arrival(n, 7, true, 6, 143), Some(7));
-        assert_eq!(talk_cue(n, 7, true, 7, GUMBAH.id).unwrap().event, 177);
+        // The letter is the prize of On My Way; Karst then, and Gumbah's
+        // scene afterwards, or for a save on its way to him.
+        assert_eq!(arrival(n, 7, true, 6, None, 143), None);
+        assert_eq!(fight(n, 7, true, 6, 144).unwrap().0, ON_MY_WAY_KEY);
+        assert_eq!(talk_cue(n, 7, true, 7, KARST.id).unwrap().event, 766);
+        assert_eq!(talk_cue(n, 8, false, 0, GUMBAH.id).unwrap().event, 177);
         assert_eq!(
             talk_cue(n, 7, true, 8, PRESIDENTS_OFFICE.id).unwrap().event,
             766
@@ -5726,7 +6092,7 @@ mod tests {
                 .event,
             46
         );
-        assert_eq!(arrival(w, rank, true, step, 192), None);
+        assert_eq!(arrival(w, rank, true, step, None, 192), None);
         let (step, rank) = find(GATE_OF_LIGHT.id);
         let c = talk_cue(w, rank, true, step, GATE_OF_LIGHT.id).unwrap();
         assert_eq!((c.zone, c.event, c.params[1]), (192, 41, 66));
@@ -5744,15 +6110,27 @@ mod tests {
             talk_cue(w, 6, true, 0, HAKKURU_RINKURU.id).unwrap().event,
             456
         );
-        assert_eq!(arrival(w, 6, true, 1, 194), None);
+        // The Jacks at the gate, the gate, and the fountain's scene, which
+        // ends 6-1. An older save past the gate does the old steps.
+        assert_eq!(arrival(w, 6, true, 1, None, 194), None);
         assert_eq!(
-            talk_cue(w, 6, true, 1, LABORATORY_GATE.id).unwrap().event,
+            battlefield(w, 6, true, 1, 194).map(|(f, gate, _)| (f, gate)),
+            Some((26, LABORATORY_GATE.id))
+        );
+        let jacks = EXTRA_STAGE as u8;
+        assert_eq!(
+            talk_cue(w, 6, true, jacks, LABORATORY_GATE.id)
+                .unwrap()
+                .event,
             68
         );
+        assert_eq!(arrival(w, 6, true, 2, None, 170), Some(EXTRA_STAGE + 1));
         assert_eq!(
-            talk_cue(w, 6, true, 2, HAKKURU_RINKURU.id).unwrap().event,
-            459
+            talk_cue(w, 6, true, jacks + 1, MOKYOKYO.id).unwrap().event,
+            705
         );
+        let after = talk_cue(w, 6, true, 2, HAKKURU_RINKURU.id).unwrap();
+        assert_eq!((after.event, after.advances), (459, false));
         for (k, name) in FOUNTAIN_ACES.iter().enumerate() {
             let stage = 3 + k as u8;
             assert_eq!(
@@ -5812,7 +6190,15 @@ mod tests {
         assert_eq!(talk_cue(n, 8, true, 8, DRAKE_FANG.id).unwrap().event, 202);
         assert_eq!(talk_cue(n, 8, true, 9, KUFTAL_WOOD.id).unwrap().event, 13);
         assert_eq!(talk_cue(n, 8, true, 10, DRAKE_FANG.id).unwrap().event, 204);
-        assert_eq!(talk_cue(n, 8, true, 11, GUMBAH.id).unwrap().event, 176);
+        // The Galka's gathering plays on the way out of the Zeruhn Mines and
+        // ends 8-2; Iron Eater's word about it comes afterwards.
+        assert_eq!(talk_cue(n, 8, true, 11, GUMBAH.id), None);
+        assert_eq!(arrival(n, 8, true, 11, None, 234), None);
+        assert_eq!(arrival(n, 8, true, 11, Some(235), 234), None);
+        assert_eq!(arrival(n, 8, true, 11, Some(172), 234), Some(12));
+        assert!(routes::ends(line(n, 8).unwrap(), 12));
+        let after = talk_cue(n, 9, false, 0, IRON_EATER.id).unwrap();
+        assert_eq!((after.event, after.advances), (769, false));
         assert_eq!(talk_cue(n, 8, true, 12, IRON_EATER.id).unwrap().event, 769);
         assert_eq!(next_step(line(n, 8).unwrap(), true, 13), None);
         // Windurst 7-1/7-2.
@@ -5843,6 +6229,15 @@ mod tests {
             talk_cue(w, 7, true, 7, RUKUSUSU_TEMPLE.id).unwrap().event,
             23
         );
+        // At the door of the room she reads in, which lets out again.
+        assert_eq!(
+            talk_cue(w, 7, true, 7, UGGALEPIH_DOOR.id).unwrap().event,
+            23
+        );
+        let at = |z| glam::Vec3::new(340., 0., z);
+        assert!(opens_from_inside(UGGALEPIH_DOOR.id, at(333.)));
+        assert!(!opens_from_inside(UGGALEPIH_DOOR.id, at(329.)));
+        assert!(!opens_from_inside(CRACKED_WALL.id, at(333.)));
         assert_eq!(talk_cue(w, 7, true, 8, LEEPE_HOPPE.id).unwrap().event, 742);
         assert_eq!(next_step(line(w, 7).unwrap(), true, 9), None);
         // Mission NPCs of the new areas.
@@ -5889,7 +6284,10 @@ mod tests {
         assert_eq!(talk_cue(n, 9, true, 1, DANCING_WOLF.id).unwrap().event, 102);
         let r = talk_cue(n, 9, true, 1, ALOIS.id).unwrap();
         assert_eq!((r.event, r.advances), (774, false));
-        assert_eq!(arrival(n, 9, true, 2, 212), Some(3));
+        assert_eq!(
+            battlefield(n, 9, true, 2, 212).map(|(f, mark, _)| (f, mark)),
+            Some((25, GUSTAV_MARK.id))
+        );
         assert_eq!(talk_cue(n, 9, true, 2, DANCING_WOLF.id).unwrap().event, 103);
         assert_eq!(talk_cue(n, 9, true, 3, DANCING_WOLF.id).unwrap().event, 104);
         assert_eq!(talk_cue(n, 9, true, 3, ALOIS.id).unwrap().event, 775);
@@ -5898,12 +6296,7 @@ mod tests {
         assert_eq!(next_step(line(n, 9).unwrap(), true, 5), None);
         let a = talk_cue(n, 10, false, 0, RASHID.id).unwrap();
         assert!(a.outcome.accepts(23) && a.params == menu(23));
-        assert_eq!(
-            talk_cue(n, 10, true, 0, PRESIDENTS_OFFICE.id)
-                .unwrap()
-                .event,
-            780
-        );
+        assert_eq!(talk_cue(n, 10, true, 0, IRON_EATER.id).unwrap().event, 780);
         assert_eq!(talk_cue(n, 10, true, 1, THRONE_ROOM.id).unwrap().event, 11);
         assert!(defeat(n, 10, true, 2, 165, "Zeid").is_some());
         assert!(defeat(n, 10, true, 2, 165, "Shadow of Rage").is_none());
@@ -5913,7 +6306,7 @@ mod tests {
         }
         assert!(defeat(n, 10, true, 6, 165, "Zeid").is_some());
         assert_eq!(talk_cue(n, 10, true, 7, THRONE_ROOM.id).unwrap().event, 13);
-        let end = talk_cue(n, 10, true, 8, PRESIDENTS_OFFICE.id).unwrap();
+        let end = talk_cue(n, 10, true, 8, IRON_EATER.id).unwrap();
         assert_eq!((end.event, end.advances), (782, true));
         // The Throne Room's 9-2 opponents are bound owned hostiles (rows 7-10).
         let catalog = crate::enemies::builtin().unwrap();
@@ -5932,7 +6325,7 @@ mod tests {
         state.adopt(n).unwrap();
         for rank in 1..=10u8 {
             let line = line(n, rank).unwrap();
-            for _ in line.steps {
+            for _ in routes::walk(line) {
                 state.perform_step(n).unwrap();
             }
             assert_eq!(state.progress(n).rank(), rank);
@@ -5972,15 +6365,9 @@ mod tests {
             talk_cue(n, 9, true, 4, MANDRAGORA_WARDEN.id).unwrap().event,
             13
         );
-        assert_eq!(
-            talk_cue(n, 9, true, 6, AJIDO_FOUNTAIN.id).unwrap().event,
-            61
-        );
+        assert_eq!(arrival(n, 9, true, 6, None, 170), Some(7));
         assert_eq!(talk_cue(n, 10, true, 1, QUHAU_SPRING.id).unwrap().event, 4);
-        assert_eq!(
-            talk_cue(n, 10, true, 2, ORACLES_DIRECTOR.id).unwrap().event,
-            3
-        );
+        assert_eq!(arrival(n, 10, true, 2, None, 168), Some(3));
         assert_eq!(
             talk_cue(n, 10, true, 3, UGGALEPIH_RUBBLE.id).unwrap().event,
             68
@@ -5988,8 +6375,10 @@ mod tests {
         for (stage, name) in (6u8..).zip(MOON_READING) {
             assert!(defeat(n, 10, true, stage, 170, name).is_some(), "{name}");
         }
-        let end = talk_cue(n, 10, true, 14, KUPIPI.id).unwrap();
-        assert_eq!((end.event, end.advances), (408, true));
+        // Walking into Windurst Walls ends the story.
+        assert_eq!(arrival(n, 10, true, 14, None, 239), Some(EXTRA_STAGE));
+        let word = talk_cue(n, 10, true, 14, KUPIPI.id).unwrap();
+        assert_eq!((word.event, word.advances), (408, false));
         assert_eq!(next_step(line(n, 10).unwrap(), true, 15), None);
         // The new opponents are bound owned hostiles.
         let catalog = crate::enemies::builtin().unwrap();
@@ -6000,7 +6389,11 @@ mod tests {
         // Rank 8 holds codes above 63 (the KEY2 record) and returns them all.
         let mut held = crate::key_items::KeyItems::default();
         let mut wide = false;
-        for step in line(n, 8).unwrap().steps {
+        let eight = line(n, 8).unwrap();
+        for step in routes::walk(eight)
+            .into_iter()
+            .map(|i| eight.step(i).unwrap())
+        {
             step.take.iter().for_each(|k| assert!(held.take(*k)));
             step.grant.iter().for_each(|k| assert!(held.grant(*k)));
             let bytes = held.encode().unwrap();
@@ -6012,7 +6405,7 @@ mod tests {
         let mut state = crate::other_nations::State::default();
         state.adopt(n).unwrap();
         for rank in 1..=10u8 {
-            for _ in line(n, rank).unwrap().steps {
+            for _ in routes::walk(line(n, rank).unwrap()) {
                 state.perform_step(n).unwrap();
             }
         }

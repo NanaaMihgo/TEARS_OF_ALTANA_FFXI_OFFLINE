@@ -919,6 +919,9 @@ fn promoted(state: &mut State, chain: &ql::Chain) {
     }
 }
 
+/// What a mark says while nobody needs it.
+pub(super) const NOTHING_HERE: &str = "Nothing out of the ordinary.";
+
 /// The points of `zone` (`ql::points`) where they stand on this collision
 /// (`ql::stand`): undrawn talk targets.
 pub(super) fn markers(collision: &crate::collision::CollisionWorld, zone: u16) -> Vec<super::Npc> {
@@ -930,7 +933,7 @@ pub(super) fn markers(collision: &crate::collision::CollisionWorld, zone: u16) -
                 id: p.id,
                 name: p.shown.clone(),
                 position,
-                pages: vec!["Nothing out of the ordinary.".into()],
+                pages: vec![NOTHING_HERE.into()],
             })
         })
         .collect()

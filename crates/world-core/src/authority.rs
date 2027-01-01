@@ -503,6 +503,12 @@ pub struct State {
     pub lifts: crate::lifts::Runtime,
     /// A geyser's throw in progress (`crate::geysers`), never saved.
     pub(crate) geyser: Option<crate::geysers::Flight>,
+    /// The Vana'diel day the School of Magic's defeats are counted on
+    /// (`nation_event_actions`); never saved.
+    pub(crate) doll_day: Option<u32>,
+    /// The missions' scenes on entering an area that carry nothing out (area,
+    /// event), each played once (`nation_event_actions`); never saved.
+    pub(crate) scenes_seen: Vec<(u16, u16)>,
     /// The wait after the player's spell (`cast_actions`), never saved.
     aftercast: cast_actions::Aftercast,
     /// re749: session roaming legs of ready field monsters; never encoded
@@ -1362,6 +1368,17 @@ impl State {
         }
         None
     }
+    /// Why the way from scene `source` to scene `destination` is closed for a
+    /// story key item: the Crest of Davoi into the Monastic Cavern, the Yagudo
+    /// Torch into the Altar Room. Both are ordinary key items that any nation
+    /// earns in Jeuno (`nation_mission::magicite`); a Bastok or Windurst
+    /// character past its own rank 4 has been through both already.
+    pub fn story_passage_blocker(&self, source: u64, destination: u64) -> Option<&'static str> {
+        if crate::limit_break::crests::Access::own_chain(self.career, self.other_nations) {
+            return None;
+        }
+        self.nation_mission.passage_blocker(source, destination)
+    }
     pub fn nation_rank(&self) -> u8 {
         self.finale.rank(
             self.rank_seven
@@ -1566,6 +1583,9 @@ impl State {
                     && area
                         .actor(crate::nation_mission::ENDRACION)
                         .is_some_and(|actor| actor.role == crate::area::Role::Interactable)
+                    // Grilau of Northern San d'Oria.
+                    || area.binding().scene == crate::nation_mission::NORTHERN_SCENE
+                        && area.binding().area_ordinal == 231
             })
     }
 
@@ -1595,9 +1615,9 @@ impl State {
             &self.npcs,
             self.selected_target,
         )
-        .is_none_or(|npc| npc.id != crate::nation_mission::ENDRACION)
+        .is_none_or(|npc| !crate::nation_mission::gate_guard(npc.id))
         {
-            return Some("Approach Endracion before accepting a repeat report");
+            return Some("Approach a gate guard before accepting a repeat report");
         }
         None
     }
@@ -1671,16 +1691,19 @@ impl State {
         {
             return Some("No room for the 1,000 gil reward");
         }
-        if self.conversation.npc_id() != Some(crate::nation_mission::ENDRACION)
+        if !self
+            .conversation
+            .npc_id()
+            .is_some_and(crate::nation_mission::gate_guard)
             || Conversation::talked_to(
                 &self.collision,
                 self.player.position,
                 &self.npcs,
                 self.selected_target,
             )
-            .is_none_or(|npc| npc.id != crate::nation_mission::ENDRACION)
+            .is_none_or(|npc| !crate::nation_mission::gate_guard(npc.id))
         {
-            return Some("Speak with Endracion at the city gate");
+            return Some("Speak with a gate guard of San d'Oria");
         }
         None
     }
@@ -2021,6 +2044,9 @@ impl State {
         let owned_battle = nation_event_actions::battlefield(self)
             .is_some_and(|(f, entrance)| f == formation_id && entrance == formation.trigger);
         if owned_battle {
+            if let Some(reason) = nation_event_actions::price_blocker(self, formation_id) {
+                return Some(reason);
+            }
         } else if formation_id == 1 {
             if let Some(reason) = self.nation_mission.rescue_entry_blocker() {
                 return Some(reason);
@@ -2203,7 +2229,19 @@ impl State {
                     && a.home.distance(area.standing(a)) > 100.
             })
             .map(|a| area.standing(a));
-        circle.into_iter().chain([spawn]).find_map(|at| {
+        // San d'Oria 9-1's fight on the island of Batallia Downs is entered by
+        // its ???, far from the birds.
+        let mark = (area.binding().area_ordinal == 105)
+            .then(|| area.actor(crate::nation_mission::finale::ISLAND_TRIGGER))
+            .flatten()
+            .filter(|a| area.moved(a.id))
+            .map(|a| area.standing(a));
+        // And Full Moon Fountain's by its Moon Spiral.
+        let spiral = (self.npcs.iter())
+            .find(|n| n.id == crate::nation_events::FOUNTAIN_SPIRAL.id)
+            .map(|n| n.position);
+        let marks = circle.into_iter().chain(mark).chain(spiral);
+        marks.chain([spawn]).find_map(|at| {
             [
                 Vec3::ZERO,
                 Vec3::X * 2.,
@@ -7741,6 +7779,11 @@ impl State {
         {
             return false;
         }
+        // A mission's ??? is away while the monster it called is about, and
+        // for a while after.
+        if let Some(l) = crate::nation_events::lure(id) {
+            return !nation_event_actions::lure_away(self, l);
+        }
         // re752: a field spawn is up only in its hour window (LandSandBoat's
         // night bats, and the day members of their slots), unless engaged.
         if self.field_dormant(id) && !self.round_for_actor(id).is_some_and(|r| r.active()) {
@@ -12493,6 +12536,8 @@ impl Authority {
                 field_doors: Default::default(),
                 lifts: Default::default(),
                 geyser: None,
+                doll_day: None,
+                scenes_seen: Vec::new(),
                 aftercast: Default::default(),
                 roam: Default::default(),
                 chase_range: crate::battle_group::CHASE_RANGE,
@@ -13361,6 +13406,7 @@ impl Authority {
                         crate::nation_mission::Id::DavoiReport
                     };
                     let before = self.state.nation_mission;
+                    let said = self.state.sandoria_event.map(|c| c.serial);
                     assert!(self.state.nation_mission.accept(mission));
                     self.state.battle.push(
                         self.state.clock.ticks(),
@@ -13368,6 +13414,17 @@ impl Authority {
                     );
                     // re779: the guard's list offers the repeat (1009).
                     sandoria_event_actions::offered(self.state.as_mut(), before, mission);
+                    let (guard, resident) = (
+                        Conversation::talked_to(
+                            &self.state.collision,
+                            self.state.player.position,
+                            &self.state.npcs,
+                            self.state.selected_target,
+                        )
+                        .map(|npc| npc.id),
+                        self.state.resident_talk,
+                    );
+                    sandoria_event_actions::said_by(self.state.as_mut(), guard, said, resident);
                     if let Some(npc) = self
                         .state
                         .npcs
@@ -13386,6 +13443,9 @@ impl Authority {
                     false
                 } else {
                     let story = self.state.nation_mission;
+                    let said = self.state.sandoria_event.map(|c| c.serial);
+                    let (guard, resident) =
+                        (self.state.conversation.npc_id(), self.state.resident_talk);
                     let changed = self
                         .state
                         .nation_mission
@@ -13404,6 +13464,7 @@ impl Authority {
                         if done {
                             sandoria_event_actions::completed(self.state.as_mut(), mission);
                         }
+                        sandoria_event_actions::said_by(self.state.as_mut(), guard, said, resident);
                         self.refresh_task_pages();
                     }
                     changed.is_some()
@@ -22751,10 +22812,12 @@ impl Authority {
             return false;
         }
         // re737: also a lever or event door (the bake's owned-data policy).
-        let locked = crate::field_doors::gated(id)
-            || state.field_doors.door(id).is_some_and(|d| d.locked)
-            || (state.npcs.iter().any(|n| n.id == id)
-                && !state.field_doors.door(id).is_some_and(|d| d.is_lid()));
+        let locked = !crate::nation_events::opens_from_inside(id, feet)
+            && !state.finale.nio_door_opens(id, feet)
+            && (crate::field_doors::gated(id)
+                || state.field_doors.door(id).is_some_and(|d| d.locked)
+                || (state.npcs.iter().any(|n| n.id == id)
+                    && !state.field_doors.door(id).is_some_and(|d| d.is_lid())));
         let tick = state.clock.ticks();
         match state.field_doors.talk(id, tick, locked) {
             Some(crate::field_doors::Answer::Locked(message)) => {
@@ -22780,6 +22843,7 @@ impl Authority {
         // And the mission channel (a Treasures of Aht Urhgan step's scene):
         // a Rhapsodies of Vana'diel step answers only when none did.
         let sandoria_before = state.sandoria_event.map(|c| c.serial);
+        let resident_before = state.resident_talk;
         // re823: Trust givers and teachers placed by any table answer.
         trust_actions::make_talkable(state);
         let talkable = state.talkable();
@@ -23420,12 +23484,14 @@ impl Authority {
                     }
                 }
             }
-            if nearest == Some(crate::nation_mission::ENDRACION)
-                && state.nation_mission_guard_available()
-                && state.lifecycle_blocker(true).is_none()
-                && !(state.san_doria_mission_waits()
-                    && rank_point_actions::held_back(state, crate::nation_mission::ENDRACION))
-            {
+            let guard = nearest
+                .filter(|id| crate::nation_mission::gate_guard(*id))
+                .filter(|_| state.nation_mission_guard_available());
+            if guard.is_some_and(|guard| {
+                state.lifecycle_blocker(true).is_none()
+                    && !(state.san_doria_mission_waits()
+                        && rank_point_actions::held_back(state, guard))
+            }) {
                 if let Some(mission) = state
                     .nation_mission
                     .available()
@@ -23521,12 +23587,11 @@ impl Authority {
                     }
                 }
                 state.nation_mission.observe_bag(state.inventory);
-                if let Some(npc) = state
-                    .npcs
-                    .iter_mut()
-                    .find(|npc| npc.id == crate::nation_mission::ENDRACION)
-                {
-                    npc.pages = state.nation_mission.pages(state.inventory);
+                let pages = state.nation_mission.pages(state.inventory);
+                for npc in state.npcs.iter_mut().filter(|npc| {
+                    npc.id == crate::nation_mission::ENDRACION || Some(npc.id) == guard
+                }) {
+                    npc.pages = pages.clone();
                 }
             }
             // Magicite (4-1) comes from Nelcabrit, once the bar is full enough.
@@ -23618,11 +23683,11 @@ impl Authority {
                         {
                             state.rank_seven.garden_event()
                         } else {
-                            state.rank_seven.visit(
+                            let (ordinal, actor) = crate::nation_mission::as_gate_guard(
                                 area.binding().area_ordinal,
                                 actor,
-                                &mut state.wallet,
-                            )
+                            );
+                            state.rank_seven.visit(ordinal, actor, &mut state.wallet)
                         };
                         if changed {
                             state.battle.push(
@@ -23639,7 +23704,7 @@ impl Authority {
                                 crate::sandoria_events::later::rank_seven(
                                     before,
                                     state.rank_seven,
-                                    actor,
+                                    crate::nation_mission::as_gate_guard(0, actor).1,
                                 ),
                             );
                         }
@@ -23655,11 +23720,11 @@ impl Authority {
                         {
                             state.royal_mission.garden_event()
                         } else {
-                            state.royal_mission.visit(
+                            let (ordinal, actor) = crate::nation_mission::as_gate_guard(
                                 area.binding().area_ordinal,
                                 actor,
-                                &mut state.wallet,
-                            )
+                            );
+                            state.royal_mission.visit(ordinal, actor, &mut state.wallet)
                         };
                         if changed {
                             state.battle.push(
@@ -23676,7 +23741,7 @@ impl Authority {
                                 crate::sandoria_events::later::royal(
                                     before,
                                     state.royal_mission,
-                                    actor,
+                                    crate::nation_mission::as_gate_guard(0, actor).1,
                                 ),
                             );
                         }
@@ -23699,11 +23764,19 @@ impl Authority {
                             ),
                         );
                     }
-                    if let Some(mission) = state.nation_mission.visit_shadow(
-                        area.binding().scene,
-                        actor,
-                        &mut state.wallet,
-                    ) {
+                    // (A royal mission's own scene in the Great Hall comes
+                    // before the optional epilogue of 5-2.)
+                    let royal = state.royal_mission.active().is_some();
+                    if let Some(mission) = (!royal)
+                        .then(|| {
+                            state.nation_mission.visit_shadow(
+                                area.binding().scene,
+                                actor,
+                                &mut state.wallet,
+                            )
+                        })
+                        .flatten()
+                    {
                         state.battle.push(
                             state.clock.ticks(),
                             if state.nation_mission.completed(mission) {
@@ -24048,6 +24121,7 @@ impl Authority {
                     }
                 }
             }
+            sandoria_event_actions::said_by(state, guard, sandoria_before, resident_before);
             if nearest == Some(crate::nation_mission::TOMBSTONE)
                 && crate::campaign::nation_play(state.career.campaign())
                 && state.area.as_ref().is_some_and(|area| {
@@ -27787,6 +27861,13 @@ fn observe_finale_entry(state: &mut State, now: u64) {
         .finale
         .active()
         .unwrap_or(crate::nation_mission::finale::Mission::ComingOfAge);
+    // ENGINE: who waits in Northern San d'Oria for the ceremony sees it there
+    // when it begins, without leaving and coming back.
+    state.finale_entry_pending = ordinal == 231
+        && state
+            .finale
+            .ceremony_after()
+            .is_some_and(|after| now < after);
     let flag_before = state.inventory.count(crate::inventory::Item::SanDorianFlag);
     let before = state.finale;
     if state.finale.arrive(
@@ -35313,6 +35394,160 @@ mod tests {
         assert_eq!(fresh.checkpoint(), saved);
     }
 
+    /// Ambrotien and Grilau give, remind of and take the missions Endracion
+    /// does, each in his own events.
+    #[test]
+    fn every_san_doria_gate_guard_serves_the_missions() {
+        use crate::{
+            inventory::Item,
+            nation_mission::{self, Id},
+        };
+        let seen = |h: &Authority| h.state.sandoria_event.map(|c| (c.zone, c.event));
+        for (guard, name, scene, zone, slot, events) in [
+            (
+                nation_mission::AMBROTIEN,
+                "Ambrotien",
+                crate::campaign::SOUTHERN_SAN_DORIA,
+                230,
+                6950,
+                [2000, 2020],
+            ),
+            (
+                nation_mission::GRILAU,
+                "Grilau",
+                nation_mission::NORTHERN_SCENE,
+                231,
+                6951,
+                [1000, 1020],
+            ),
+        ] {
+            // (In the towns they stand as residents, who have words.)
+            let mut h = mission_actor_server(
+                scene,
+                zone,
+                slot,
+                nation_mission::ENDRACION,
+                crate::area::Role::Interactable,
+                "Endracion",
+            );
+            let n = &mut h.state.npcs;
+            let n = n.iter_mut().find(|n| n.id == nation_mission::ENDRACION);
+            let n = n.unwrap();
+            (n.id, n.name) = (guard, name.into());
+            n.pages = vec![crate::lsb_talk::page(name)];
+            assert!(send(&mut h, Command::Interact), "{name}");
+            assert_eq!(
+                h.state.nation_mission.active(),
+                Some(Id::SmashTheOrcishScouts),
+                "{name}"
+            );
+            assert_eq!(seen(&h), Some((zone, events[0])), "{name}");
+            let accepted = send(
+                &mut h,
+                Command::MissionEventResult {
+                    played: true,
+                    work: 0,
+                },
+            );
+            assert!(accepted, "{name}");
+            h.state.inventory.add(Item::OrcishAxe, 1);
+            assert!(send(&mut h, Command::HandInNationMission), "{name}");
+            assert!(h.state.nation_mission.completed(Id::SmashTheOrcishScouts));
+            assert_eq!(seen(&h), Some((zone, events[1])), "{name}");
+        }
+    }
+
+    /// San d'Oria's scenes on walking into an area: 3-2's in the Chateau
+    /// carries its step out, from Northern San d'Oria only.
+    #[test]
+    fn san_doria_scenes_play_on_walking_in() {
+        use crate::nation_mission::{journey, Id, Progress};
+        let mut b = [0; 24];
+        b[..8].copy_from_slice(b"FFXIMISS");
+        b[8..12].copy_from_slice(&6u32.to_le_bytes());
+        b[12..16].copy_from_slice(&127u32.to_le_bytes());
+        b[18..20].copy_from_slice(&7u16.to_le_bytes());
+        b[23] = 1;
+        let mut p = Progress::decode(&b).unwrap();
+        assert!(p.accept(Id::CrystalSpring));
+        let mut bag = crate::inventory::Bag::default();
+        assert!(bag.add(crate::inventory::Item::CrystalBass, 1));
+        assert!(p.trade_crystal(&mut bag));
+        let seen = |h: &Authority| h.state.sandoria_event.map(|c| (c.zone, c.event));
+        let hall = |p| {
+            let mut h = mission_actor_server(
+                journey::CHATEAU,
+                233,
+                6953,
+                journey::HALVER,
+                crate::area::Role::Interactable,
+                "Halver",
+            );
+            h.state.nation_mission = p;
+            h
+        };
+        let mut h = hall(p);
+        for from in [None, Some(230)] {
+            assert!(!h.mission_arrival(from));
+            assert_eq!(h.state.nation_mission, p);
+        }
+        assert!(h.mission_arrival(Some(231)));
+        assert_eq!(seen(&h), Some((233, 555)));
+        assert_eq!(h.state.nation_mission.stage(), 2);
+        assert!(!h.mission_arrival(Some(231)));
+        // The talk to Halver still carries it out (who stands there already).
+        let mut h = hall(p);
+        assert!(send(&mut h, Command::Interact));
+        assert_eq!(h.state.nation_mission.stage(), 2);
+    }
+
+    /// 3-3: the San d'Orian ambassador's door stays shut, with the area's own
+    /// line, until the Delkfutt Key or its key item is there.
+    #[test]
+    fn the_san_dorian_ambassadors_door_wants_the_delkfutt_key() {
+        use crate::inventory::Item;
+        use crate::nation_mission::{appointment as ap, journey, Id, Progress};
+        let mut b = [0; 32];
+        b[..8].copy_from_slice(b"FFXIMISS");
+        b[8..12].copy_from_slice(&7u32.to_le_bytes());
+        b[12..16].copy_from_slice(&255u32.to_le_bytes());
+        b[18..20].copy_from_slice(&8u16.to_le_bytes());
+        b[23] = 1;
+        let mut p = Progress::decode(&b).unwrap();
+        let mut wallet = crate::currency::Wallet::default();
+        assert!(p.accept(Id::AppointmentToJeuno));
+        for (scene, actor) in [
+            (journey::CHATEAU, journey::HALVER),
+            (journey::CHATEAU, ap::GREAT_HALL),
+            (ap::RULUDE, ap::NELCABRIT),
+        ] {
+            assert!(p.visit_appointment(scene, actor, &mut wallet).is_some());
+        }
+        let mut h = mission_actor_server(
+            ap::LOWER,
+            184,
+            6904,
+            ap::BASEMENT_DOOR,
+            crate::area::Role::Interactable,
+            "Cermet Door",
+        );
+        h.state.nation_mission = p;
+        assert!(send(&mut h, Command::Interact));
+        let said = h.state.resident_talk.unwrap();
+        let message = crate::nation_events::DELKFUTT_SHUT.0;
+        assert_eq!(
+            (said.actor, said.show),
+            (ap::BASEMENT_DOOR, crate::lsb_talk::Show::Text { message })
+        );
+        assert_eq!(h.state.nation_mission, p);
+        assert!(h.state.inventory.add(Item::DelkfuttKey, 1));
+        h.state.conversation = Default::default();
+        assert!(send(&mut h, Command::Interact));
+        assert_eq!(h.state.resident_talk, Some(said), "no second line");
+        assert_eq!(h.state.inventory.count(Item::DelkfuttKey), 0);
+        assert_eq!(h.state.nation_mission.stage(), 4);
+    }
+
     #[test]
     fn rank_two_runtime_dialogue_trade_restart_and_cathedral_report_are_authoritative() {
         use crate::{
@@ -35341,17 +35576,23 @@ mod tests {
                 name,
             )
         };
-        let mut briefing = actor(
-            nation_mission::LATHEINE_SCENE,
-            102,
-            6822,
-            nation_mission::VICORPASSE,
-            "Vicorpasse",
-        );
-        briefing.state.nation_mission = town.state.nation_mission;
-        assert!(send(&mut briefing, Command::Interact));
-        assert_eq!(briefing.state.nation_mission.stage(), 1);
-        assert_eq!(seen(&briefing), Some((102, 108)));
+        let keepers = nation_mission::SWORD_KEEPERS;
+        let mut told = town.state.nation_mission;
+        let mut briefing = None;
+        for (id, name, stage, event) in [
+            (keepers[2], "Galaihaurat", 6, 110),
+            (keepers[1], "Equesobillot", 7, 101),
+            (keepers[0], "Deaufrain", 8, 102),
+            (nation_mission::VICORPASSE, "Vicorpasse", 1, 108),
+        ] {
+            let mut knight = actor(nation_mission::LATHEINE_SCENE, 102, 6822, id, name);
+            knight.state.nation_mission = told;
+            assert!(send(&mut knight, Command::Interact));
+            told = knight.state.nation_mission;
+            assert_eq!((told.stage(), seen(&knight)), (stage, Some((102, event))));
+            briefing = Some(knight);
+        }
+        let mut briefing = briefing.unwrap();
         let mut rune = actor(
             nation_mission::ORDELLE_SCENE,
             193,

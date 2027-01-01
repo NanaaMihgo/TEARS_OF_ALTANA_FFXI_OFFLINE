@@ -23,6 +23,8 @@
 # The mission row (orb 0) is Horlais Peak's rank 2 mission battlefield
 # (scripts/battlefields/Horlais_Peak/rank_2_mission.lua); its empty loot row is the
 # engine's: that battlefield has no crate.
+# On My Way (orb 0) is Bastok 7-2's (scripts/battlefields/Waughroon_Shrine/
+# on_my_way.lua), with the same empty loot row.
 # Call to Arms' imps are the second area's rows at the first area's spots (the
 # first area's stand in Talacca Cove's own population).
 # The entrance ids of the Spires, Monarch Linn, Mine Shaft #2716 and the
@@ -1881,6 +1883,12 @@ fight	rank-2-final-mission	139	0108b223	0	25	15	The Rank 2 Final Mission
 mob	rank-2-final-mission	0108b001	Dread Dragon	-396.000	94.000	-64.000	25	25	420	nm
 mob	rank-2-final-mission	0108b002	Spotter	-400.000	94.000	-64.000	23	23	264	nm
 loot	rank-2-final-mission	1	1	0	1	1
+fight	on-my-way	144	010902db	0	75	30	On My Way
+mob	on-my-way	01090007	Ku'Jhu Graniteskin	-179.030	60.100	-140.500	68	68	646	nm
+mob	on-my-way	01090008	Sa'Nha Soulsaver	-175.830	60.100	-140.500	68	68	663	nm
+mob	on-my-way	01090009	Da'Shu Knightslayer	-175.830	60.100	-143.700	68	68	664	troop
+mob	on-my-way	0109000a	Go'Bha Slaughterer	-179.030	60.100	-143.700	68	68	647	nm
+loot	on-my-way	1	1	0	1	1
 fight	hills-are-alive	144	010902db	1553	0	30	The Hills are Alive
 mob	hills-are-alive	010900be	Tartaruga Gigante	-177.358	60.188	-141.977	85	85	401	nm
 loot	hills-are-alive	1	1	65535	10000	32000

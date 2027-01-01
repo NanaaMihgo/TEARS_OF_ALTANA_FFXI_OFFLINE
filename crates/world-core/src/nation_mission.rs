@@ -16,6 +16,23 @@ pub mod shadow_lord;
 
 pub const RECORD_SIZE: usize = 24;
 pub const ENDRACION: u32 = 0x010e6061;
+/// The other gate guards, who give, take and repeat every mission Endracion
+/// does: Ambrotien at the other gate of Southern San d'Oria and Grilau in
+/// Northern San d'Oria. They stand there as residents (`lsb_npcs`).
+pub const AMBROTIEN: u32 = 0x010e6062;
+pub const GRILAU: u32 = 0x010e7022;
+pub fn gate_guard(id: u32) -> bool {
+    [ENDRACION, AMBROTIEN, GRILAU].contains(&id)
+}
+/// `actor` of area `ordinal` as the mission rules know them: every gate guard
+/// is Endracion's.
+pub fn as_gate_guard(ordinal: u16, actor: u32) -> (u16, u32) {
+    if gate_guard(actor) {
+        (230, ENDRACION)
+    } else {
+        (ordinal, actor)
+    }
+}
 pub const ORCISH_FODDER: [u32; 2] = [0x01064046, 0x01064057];
 pub const TOMB_SCENE: u64 = 0xa2b942d067711050;
 pub const TOMB_BATS: [u32; 2] = [0x010be001, 0x010be002];
@@ -30,9 +47,21 @@ pub const ORDELLE_SCENE: u64 = 0xf8952d4519207742;
 pub const DAVOI_SCENE: u64 = 0x5b81d2fa1503f56c;
 pub const VICORPASSE: u32 = 0x0106625f;
 pub const RUILLONT: u32 = 0x010c11aa;
+/// Deaufrain, Equesobillot and Galaihaurat.
 pub const SWORD_KEEPERS: [u32; 3] = [0x01066258, 0x01066257, 0x0106625e];
+/// The stages of The Rescue Drill after Galaihaurat's, Equesobillot's and
+/// Deaufrain's briefings. They come before stage 1, which older saves reached
+/// from Vicorpasse alone.
+const GALAIHAURAT_TOLD: u8 = 6;
+const EQUESOBILLOT_TOLD: u8 = 7;
+const DEAUFRAIN_TOLD: u8 = 8;
 pub const ZANTAVIAT: u32 = 0x010951e5;
-pub const LOST_DOCUMENT: u32 = 0x010951e6;
+/// The fourth of Davoi's `!` marks, at (211, -104), where LandSandBoat's 2-2
+/// has the document. (It was the first one until the marks stood at their
+/// retail spots; saves hold no mark's id.)
+pub const LOST_DOCUMENT: u32 = 0x010951e9;
+/// The mark every released Davoi holds.
+const FIRST_MARK: u32 = 0x010951e6;
 pub const PAPAL_CHAMBERS: u32 = 0x010e709c;
 const RESCUE_WINS: u8 = 0b11100;
 
@@ -51,7 +80,7 @@ pub fn validate_rank_two_area(area: &crate::area::Definition) -> Result<(), Stri
             ],
         ),
         ORDELLE_SCENE => (193, &[RUILLONT]),
-        DAVOI_SCENE => (149, &[ZANTAVIAT, LOST_DOCUMENT]),
+        DAVOI_SCENE => (149, &[ZANTAVIAT, FIRST_MARK]),
         NORTHERN_SCENE => (231, &[PAPAL_CHAMBERS]),
         journey::CHATEAU => (233, &[journey::HALVER]),
         journey::METALWORKS => (237, &[journey::SAVAE, journey::PIUS, journey::GROHM]),
@@ -200,7 +229,10 @@ impl Progress {
     }
     pub fn drill_objective(self) -> &'static str {
         match self.stage {
-            0 => "Speak with Vicorpasse in La Theine's canyon for the rescue briefing.",
+            0 => "Speak with Galaihaurat, the knight at the drill on La Theine Plateau.",
+            GALAIHAURAT_TOLD => "Speak with Equesobillot on La Theine Plateau. Ruillont in Ordelle's Caves would answer you already.",
+            EQUESOBILLOT_TOLD => "Speak with Deaufrain on La Theine Plateau.",
+            DEAUFRAIN_TOLD => "Speak with Vicorpasse on La Theine Plateau.",
             1 => "Enter Ordelle's Caves from La Theine and speak with Ruillont by the entrance pond.",
             2 => "Return to the canyon knights. One of Deaufrain, Equesobillot or Galaihaurat has Ruillont's Bronze Sword. Make bag space.",
             3 => "Return to Ruillont in Ordelle's Caves and trade one Bronze Sword. Unequip it before trading.",
@@ -211,7 +243,7 @@ impl Progress {
     pub fn davoi_objective(self) -> &'static str {
         match self.stage {
             0 => "Walk through La Theine and Jugner Forest to Davoi. Speak with Zantaviat near its entrance.",
-            1 => "Find the ! marker south of Zantaviat and retrieve the Lost Document.",
+            1 => "Find the ! mark due south of Zantaviat, at (211, -104), and retrieve the Lost Document.",
             2 => "Return the Lost Document to Zantaviat to receive the Temple Knights' Davoi Report.",
             _ if self.completed(Id::DavoiReport) => "Return to Endracion and report this repeat reconnaissance assignment with G during dialogue.",
             _ => "Return to Northern San d'Oria and examine Door:Papal Chambers at the Cathedral. The gate guard cannot finish this first report.",
@@ -245,8 +277,16 @@ impl Progress {
         match self.active {
             Some(Id::RescueDrill) => {
                 let next = match (self.stage, scene, actor) {
-                    (0, LATHEINE_SCENE, VICORPASSE) => 1,
-                    (1, ORDELLE_SCENE, RUILLONT) => 2,
+                    (0, LATHEINE_SCENE, id) if id == SWORD_KEEPERS[2] => GALAIHAURAT_TOLD,
+                    (GALAIHAURAT_TOLD, LATHEINE_SCENE, id) if id == SWORD_KEEPERS[1] => {
+                        EQUESOBILLOT_TOLD
+                    }
+                    (EQUESOBILLOT_TOLD, LATHEINE_SCENE, id) if id == SWORD_KEEPERS[0] => {
+                        DEAUFRAIN_TOLD
+                    }
+                    (DEAUFRAIN_TOLD, LATHEINE_SCENE, VICORPASSE) => 1,
+                    // Ruillont answers whoever has heard of the drill.
+                    (1 | GALAIHAURAT_TOLD..=DEAUFRAIN_TOLD, ORDELLE_SCENE, RUILLONT) => 2,
                     (2, LATHEINE_SCENE, id)
                         if self.drill_keeper > 0
                             && id == SWORD_KEEPERS[usize::from(self.drill_keeper - 1)]
@@ -323,7 +363,9 @@ impl Progress {
 
     pub fn validate_campaign(self, career: crate::jobs::Career) -> Result<(), String> {
         self.validate()?;
-        if !self.is_empty() && career.campaign() != Some(crate::campaign::Campaign::SanDoria) {
+        let san_doria = career.campaign() == Some(crate::campaign::Campaign::SanDoria);
+        let earned = crate::campaign::nation_play(career.campaign()) && self.access_only();
+        if !self.is_empty() && !san_doria && !earned {
             return Err("San d'Oria mission progress requires its campaign".into());
         }
         Ok(())
@@ -905,7 +947,7 @@ impl Progress {
                         }
                 }
                 Some(Id::JourneyAbroad) => self.stage > 15,
-                Some(Id::RescueDrill) => self.stage > 5,
+                Some(Id::RescueDrill) => self.stage > DEAUFRAIN_TOLD,
                 Some(Id::DavoiReport) => self.stage > 3,
                 Some(Id::SmashTheOrcishScouts) => self.stage > 1,
                 Some(Id::BatHunt) => self.stage > 3,
@@ -1141,7 +1183,22 @@ mod tests {
             "a bought sword cannot skip the knight's issue"
         );
         assert_eq!(p.visit_rank_two(ORDELLE_SCENE, RUILLONT, &mut bag), None);
+        // Ruillont answers from the first briefing on, and a save from
+        // before the others counted goes on from Vicorpasse's.
+        for told in 6..=8 {
+            let mut early = p;
+            early.stage = told;
+            early.validate().unwrap();
+            assert!(early
+                .visit_rank_two(ORDELLE_SCENE, RUILLONT, &mut bag)
+                .is_some());
+            assert_eq!(early.stage(), 2);
+        }
+        assert_eq!(p.visit_rank_two(LATHEINE_SCENE, VICORPASSE, &mut bag), None);
         for (scene, actor, stage) in [
+            (LATHEINE_SCENE, SWORD_KEEPERS[2], 6),
+            (LATHEINE_SCENE, SWORD_KEEPERS[1], 7),
+            (LATHEINE_SCENE, SWORD_KEEPERS[0], 8),
             (LATHEINE_SCENE, VICORPASSE, 1),
             (ORDELLE_SCENE, RUILLONT, 2),
         ] {

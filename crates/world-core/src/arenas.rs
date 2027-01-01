@@ -258,8 +258,9 @@ const fn mission(formation: u32, entry: Option<i32>, win: Option<i32>, cap: u8) 
 
 /// The formations fought in an arena (`content/campaign/formations.txt`).
 /// The two parts of Heir to the Light and of Where Two Paths Converge share
-/// one scene at each end. LandSandBoat has no fight for 16.
-pub const MISSIONS: [Mission; 12] = [
+/// one scene at each end. LandSandBoat has no fight for 16, and 15 is fought
+/// in the field.
+pub const MISSIONS: [Mission; 13] = [
     mission(2, Some(0), Some(0), 25),
     mission(3, Some(0), Some(0), 25),
     mission(4, Some(0), None, 50),
@@ -267,6 +268,7 @@ pub const MISSIONS: [Mission; 12] = [
     mission(9, Some(3), Some(3), 75),
     mission(13, Some(4), None, 75),
     mission(14, None, Some(4), 75),
+    mission(15, None, None, 75),
     mission(16, None, None, 75),
     mission(17, Some(3), Some(3), 75),
     mission(19, Some(1), None, 75),

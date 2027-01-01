@@ -189,7 +189,6 @@ impl Progress {
             || self.active.is_some()
             || previous.rank() < 6
             || previous.active().is_some()
-            || !previous.shadow_epilogue_seen()
         {
             None
         } else if !self.completed(Mission::LeautesLastWishes) {
@@ -238,7 +237,7 @@ impl Progress {
         if ordinal == 172 && actor == LASTHENES {
             return Some(vec!["The eastern passage leads back to Bastok Mines. Follow the western mine passages down to Korroloka Tunnel, cross to Eastern Altepa, then continue west to the desert oasis.".into()]);
         }
-        if previous.rank() < 6 || !previous.shadow_epilogue_seen() || previous.active().is_some() {
+        if previous.rank() < 6 || previous.active().is_some() {
             return None;
         }
         let supported = match ordinal {
@@ -315,7 +314,7 @@ impl Progress {
             (Some(Mission::RanperresFinalRest),6)=>"The book is deciphered. Visit Prince Trion's room.",
             (Some(Mission::RanperresFinalRest),7)=>"Return to the Heavy Stone Door in King Ranperre's Tomb for the final revelation.",
             (Some(Mission::RanperresFinalRest),_)=>"Report to Endracion for Rank7 and40,000 gil.",
-            _=>"No active royal mission. Report to Endracion after the Shadow Lord royal epilogue.",
+            _=>"No active royal mission. Ask a San d'Oria gate guard for the next one.",
         }
     }
     /// Ordinal and actor must be obtained from the authority's validated active
@@ -383,7 +382,7 @@ impl Progress {
     pub fn battle_ready(self, ordinal: u16, actor: u32) -> bool {
         matches!(
             (self.active, self.stage, ordinal, actor),
-            (Some(Mission::LeautesLastWishes), 3, 125, DREAMROSE)
+            (Some(Mission::LeautesLastWishes), 2 | 3, 125, DREAMROSE)
                 | (Some(Mission::RanperresFinalRest), 1, 190, STONE_DOOR)
         )
     }
@@ -391,7 +390,11 @@ impl Progress {
         if !self.battle_ready(ordinal, actor) {
             return false;
         }
-        self.stage += 1;
+        // Halver's words before the Dreamrose (stage 3) may be left out.
+        self.stage = match self.active {
+            Some(Mission::LeautesLastWishes) => 4,
+            _ => self.stage + 1,
+        };
         self.defeated = 0;
         true
     }
@@ -532,9 +535,7 @@ impl Progress {
     }
     pub fn validate_previous(self, previous: super::Progress) -> Result<(), String> {
         self.validate()?;
-        if (self.active.is_some() || self.completed != 0)
-            && (previous.rank() < 6 || !previous.shadow_epilogue_seen())
-        {
+        if (self.active.is_some() || self.completed != 0) && previous.rank() < 6 {
             return Err("Royal missions require the earned Shadow Lord epilogue".into());
         }
         Ok(())

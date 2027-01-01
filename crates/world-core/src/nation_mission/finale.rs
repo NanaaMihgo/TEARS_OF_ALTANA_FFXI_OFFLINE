@@ -28,6 +28,9 @@ pub const GUARDIAN_DOOR: u32 = 0x0109f1ae;
 pub const PRELATE_DOOR: u32 = 0x0109f1d0;
 pub const FRAGMENTS: [u32; 3] = [0x0109f1a1, 0x0109f1a2, 0x0109f1a3];
 pub const NIO_TRIGGER: u32 = 0x0109f1a4;
+/// The Granite Door (`_4fv`) before the Nio's room, where the ??? stands.
+pub const NIO_DOOR: u32 = 0x0109f1e8;
+const NIO_DOOR_Z: f32 = -146.26;
 pub const TITAN_TRIGGER: u32 = 0x01080027;
 pub const GARUDA_TRIGGER: u32 = 0x01070136;
 pub const ISLAND_TRIGGER: u32 = 0x010691f0;
@@ -168,16 +171,11 @@ pub struct Progress {
     ceremony_after: u64,
     trion_hp: u16,
 }
-/// Exact next00:00 JST, never a rolling24hour or post2010 one-minute wait.
-fn next_jst_midnight(now: u64) -> Option<u64> {
-    (now <= MAX_UTC)
-        .then_some(now)?
-        .checked_add(9 * 3600)?
-        .checked_div(86400)?
-        .checked_add(1)?
-        .checked_mul(86400)?
-        .checked_sub(9 * 3600)
-        .filter(|t| *t <= MAX_UTC)
+/// How long after Halver's report Claidie's ceremony begins, in real seconds
+/// (LandSandBoat's `sandoria/8_1`: one minute).
+pub const CEREMONY_WAIT: u64 = 60;
+fn ceremony_time(now: u64) -> Option<u64> {
+    now.checked_add(CEREMONY_WAIT).filter(|t| *t <= MAX_UTC)
 }
 impl Progress {
     pub fn enabled(self) -> bool {
@@ -359,7 +357,9 @@ impl Progress {
             && !self.ceremony
             && ordinal == 231
             && self.ceremony_after != 0
-            && now >= self.ceremony_after
+            // (A save from before the wait was a minute holds the next
+            // midnight in Japan: further off than any wait now.)
+            && (now >= self.ceremony_after || self.ceremony_after - now > CEREMONY_WAIT)
         {
             self.ceremony = true;
             self.ceremony_after = 0;
@@ -405,7 +405,7 @@ impl Progress {
                 self.stage = 5;
             }
             (Some(ComingOfAge), 5, 233, journey::HALVER) => {
-                let Some(after) = next_jst_midnight(now) else {
+                let Some(after) = ceremony_time(now) else {
                     return false;
                 };
                 self.finish(ComingOfAge);
@@ -428,7 +428,9 @@ impl Progress {
                 self.stage = 6;
                 *bag = paid;
             }
-            (Some(Lightbringer), 6, 159, a) if FRAGMENTS.contains(&a) => {
+            // The dowser finds the pieces from the first: the Guardian and the
+            // Prelate Key are only the temple's own doors on the way.
+            (Some(Lightbringer), 2 | 4 | 5 | 6, 159, a) if FRAGMENTS.contains(&a) => {
                 let bit = 4 << FRAGMENTS.iter().position(|id| *id == a).unwrap();
                 if self.keys & bit != 0 {
                     return false;
@@ -484,6 +486,14 @@ impl Progress {
             _ => return false,
         }
         true
+    }
+    /// Whether the Granite Door of the Nio's room opens: to whoever has the
+    /// three pieces, and to let out anyone behind it.
+    pub fn nio_door_opens(self, door: u32, feet: glam::Vec3) -> bool {
+        door == NIO_DOOR
+            && (self.completed(Mission::Lightbringer)
+                || self.active == Some(Mission::Lightbringer) && self.stage >= 7
+                || feet.z > NIO_DOOR_Z)
     }
     fn figures_ready(&mut self) {
         if self.keys & FIGURES == FIGURES {
@@ -658,7 +668,7 @@ impl Progress {
         match(self.active,self.stage){
             (None,_) if self.completed(HeirToTheLight)=>"The San d'Oria nation storyline is complete through rank10.",
             (None,_) if self.completed(ComingOfAge)&&self.ceremony=>"Coming of Age is complete. The next mission is Lightbringer.",
-            (None,_) if self.ceremony_after!=0=>"The ceremony awaits the next midnight in Japan. Enter Northern San d'Oria after00:00 JST.",
+            (None,_) if self.ceremony_after!=0=>"Claidie's ceremony is about to begin. Enter Northern San d'Oria in a minute.",
             (Some(ComingOfAge),0)=>"Enter Chateau d'Oraguille to hear about Claidie's ceremony.",
             (Some(ComingOfAge),1)=>"Speak with Halver about the ceremony water.",
             (Some(ComingOfAge),2)=>"Walk from Eastern Altepa to Quicksand Caves and examine the Fountain of Kings.",
@@ -667,11 +677,11 @@ impl Progress {
             (Some(ComingOfAge),_)=>"Return Drops of Amnio to Halver.",
             (Some(Lightbringer),0)=>"Examine the Great Hall doors for the king's instructions.",
             (Some(Lightbringer),1)=>"Speak with Rahal for the Crystal Dowser.",
-            (Some(Lightbringer),2|3)=>"Reach the Temple Guardian gate in Uggalepih and defeat its guardian.",
+            (Some(Lightbringer),2|3)=>"Find the three pieces of a broken key in the Temple of Uggalepih. The way leads past the Temple Guardian's gate; defeat its guardian.",
             (Some(Lightbringer),4|5)=>"Pass the guardian gate and trade a Prelate Key to the next Granite Door.",
-            (Some(Lightbringer),6)=>"Examine three distinct rooms for the pieces of a broken key.",
-            (Some(Lightbringer),7|8)=>"Examine the remaining room and defeat Nio-A and Nio-Hum.",
-            (Some(Lightbringer),9)=>"Examine the Nio chamber again to learn what happened.",
+            (Some(Lightbringer),6)=>"Examine the three ??? before the Granite Doors for the pieces of a broken key, in any order.",
+            (Some(Lightbringer),7|8)=>"Open the Granite Door between the ???, third from the east, examine the ??? behind it and defeat Nio-A and Nio-Hum.",
+            (Some(Lightbringer),9)=>"Examine the ??? behind the Granite Door again to learn what happened.",
             (Some(Lightbringer),_)=>"Return to the Great Hall for your report and rank9 reward.",
             (Some(BreakingBarriers),0)=>"Examine the Great Hall doors for the king's orders.",
             (Some(BreakingBarriers),1)=>"Recover figures from Valley of Sorrows, Xarcabard and the Batallia island reached through Eldieme.",
@@ -711,10 +721,15 @@ impl Progress {
             Some(Lightbringer) => {
                 self.keys & !(DOWSER | BROKEN | GUARDIAN_PASS | PRELATE_PASS) != 0
                     || (self.keys & DOWSER != 0) != (self.stage >= 2)
-                    || (self.keys & GUARDIAN_PASS != 0) != (self.stage >= 4)
-                    || (self.keys & PRELATE_PASS != 0) != (self.stage >= 6)
-                    || self.stage < 6 && self.keys & BROKEN != 0
-                    || self.stage >= 7 && self.keys & BROKEN != BROKEN
+                    // A pass is the way in for good; whoever found all three
+                    // pieces without one needs it no more.
+                    || (4..7).contains(&self.stage) && self.keys & GUARDIAN_PASS == 0
+                    || self.stage < 4 && self.keys & GUARDIAN_PASS != 0
+                    || self.stage == 6 && self.keys & PRELATE_PASS == 0
+                    || self.stage < 6 && self.keys & PRELATE_PASS != 0
+                    || self.keys & PRELATE_PASS != 0 && self.keys & GUARDIAN_PASS == 0
+                    || self.stage < 2 && self.keys & BROKEN != 0
+                    || (self.stage >= 7) != (self.keys & BROKEN == BROKEN)
             }
             Some(BreakingBarriers) => {
                 self.keys & !FIGURES != 0
@@ -747,10 +762,7 @@ impl Progress {
             || self.trion_hp > TRION_MAX_HP
             || self.trion_hp != 0 && !(self.active == Some(HeirToTheLight) && self.stage == 5)
             || self.ceremony_after != 0
-                && (!self.completed(ComingOfAge)
-                    || self.ceremony
-                    || self.ceremony_after > MAX_UTC
-                    || !(self.ceremony_after + 9 * 3600).is_multiple_of(86400))
+                && (!self.completed(ComingOfAge) || self.ceremony || self.ceremony_after > MAX_UTC)
         {
             return Err("Malformed nation finale progress; preserve save".into());
         }
@@ -833,6 +845,7 @@ impl Progress {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glam::Vec3;
     const NOW: u64 = 1_700_000_000;
     fn rank8() -> prior::Progress {
         let mut b = [0; prior::RECORD_SIZE];
@@ -1118,22 +1131,30 @@ mod tests {
             .is_err());
     }
     #[test]
-    fn next_jst_midnight_is_calendar_boundary_and_saved_not_elapsed_play() {
-        assert_eq!(next_jst_midnight(0), Some(54000));
-        assert_eq!(next_jst_midnight(53999), Some(54000));
-        assert_eq!(next_jst_midnight(54000), Some(140400));
-        assert_eq!(next_jst_midnight(u64::MAX), None);
+    fn the_ceremony_begins_a_minute_after_the_report_and_old_waits_are_over() {
+        assert_eq!(ceremony_time(0), Some(60));
+        assert_eq!(ceremony_time(u64::MAX), None);
+        assert_eq!(ceremony_time(MAX_UTC), None);
         let (mut p, mut w, mut b) = coming();
         assert!(p.ceremony_done());
         assert!(!p.arrive(231, NOW, &mut w, &mut b, Storage::default()));
         p.ceremony = false;
-        p.ceremony_after = next_jst_midnight(NOW).unwrap();
+        p.ceremony_after = ceremony_time(NOW).unwrap();
         let mut p = resume(p);
         let before = p;
         assert!(!p.arrive(230, p.ceremony_after, &mut w, &mut b, Storage::default()));
+        assert!(!p.arrive(231, NOW, &mut w, &mut b, Storage::default()));
         assert_eq!(p, before);
         let after = p.ceremony_after;
         arrive(&mut p, 231, after, &mut w, &mut b);
+        // An older save's wait for the next midnight in Japan still opens, and
+        // need not be sat out.
+        let mut p = before;
+        p.ceremony_after = (NOW + 9 * 3600).div_ceil(86400) * 86400 - 9 * 3600;
+        assert!(p.ceremony_after - NOW > CEREMONY_WAIT);
+        let mut p = resume(p);
+        arrive(&mut p, 231, NOW, &mut w, &mut b);
+        assert!(p.ceremony_done());
     }
     #[test]
     fn pairs_claims_examination_and_departure_are_separate() {
@@ -1196,6 +1217,55 @@ mod tests {
         visit(&mut p, 159, NIO_TRIGGER, &mut w, &mut b);
         assert!(!p.depart(159));
         assert_eq!(resume(p).stage(), 10);
+    }
+    #[test]
+    fn the_fragments_come_in_any_order_and_the_temple_opens_from_within() {
+        let (mut p, mut w, mut b) = coming();
+        p.accept(Mission::Lightbringer, rank8());
+        let hall = super::super::shadow_lord::GREAT_HALL[0];
+        visit(&mut p, 233, hall, &mut w, &mut b);
+        visit(&mut p, 233, RAHAL, &mut w, &mut b);
+        assert_eq!(p.stage(), 2);
+        // Outside the Nios' door it stays shut; behind it, it opens.
+        let (out, behind) = (Vec3::new(-50., 17., -148.), Vec3::new(-50., 17., -144.));
+        assert!(!p.nio_door_opens(NIO_DOOR, out));
+        assert!(p.nio_door_opens(NIO_DOOR, behind));
+        assert!(!p.nio_door_opens(GUARDIAN_DOOR, behind));
+        // Without a pass, by another way in: the last one first.
+        for (i, id) in [FRAGMENTS[2], FRAGMENTS[0], FRAGMENTS[1]]
+            .into_iter()
+            .enumerate()
+        {
+            assert!(!p.nio_door_opens(NIO_DOOR, out));
+            visit(&mut p, 159, id, &mut w, &mut b);
+            p = resume(p);
+            assert_eq!(p.stage(), if i == 2 { 7 } else { 2 });
+        }
+        assert!(p.nio_door_opens(NIO_DOOR, out));
+        p.enter_battle(159, NIO_TRIGGER);
+        win(&mut p, 159, &NIOS);
+        visit(&mut p, 159, NIO_TRIGGER, &mut w, &mut b);
+        assert_eq!(resume(p).stage(), 10);
+    }
+    #[test]
+    fn a_pass_found_after_a_fragment_keeps_it() {
+        let (mut p, mut w, mut b) = coming();
+        p.accept(Mission::Lightbringer, rank8());
+        let hall = super::super::shadow_lord::GREAT_HALL[0];
+        visit(&mut p, 233, hall, &mut w, &mut b);
+        visit(&mut p, 233, RAHAL, &mut w, &mut b);
+        visit(&mut p, 159, FRAGMENTS[1], &mut w, &mut b);
+        p.enter_battle(159, GUARDIAN_DOOR);
+        win(&mut p, 159, &[GUARDIAN]);
+        visit(&mut p, 159, GUARDIAN_DOOR, &mut w, &mut b);
+        p = resume(p);
+        b.add(Item::PrelateKey, 1);
+        visit(&mut p, 159, PRELATE_DOOR, &mut w, &mut b);
+        p = resume(p);
+        for id in [FRAGMENTS[0], FRAGMENTS[2]] {
+            visit(&mut p, 159, id, &mut w, &mut b);
+        }
+        assert_eq!(resume(p).stage(), 7);
     }
     #[test]
     fn trion_loss_and_second_phase_failure_require_fresh_first_force() {
@@ -1359,9 +1429,9 @@ mod tests {
         assert!(!p.accept(Mission::HeirToTheLight, rank8()));
         let mut p = coming().0;
         p.ceremony = false;
-        p.ceremony_after = next_jst_midnight(NOW).unwrap();
+        p.ceremony_after = ceremony_time(NOW).unwrap();
         let bytes = p.encode().unwrap();
-        for offset in [0, 4, 8, 16, 17, 18, 19, 20, 22, 24, 32, 127] {
+        for offset in [0, 4, 8, 16, 17, 18, 19, 20, 22, 31, 32, 127] {
             let mut bad = bytes;
             bad[offset] ^= 0x80;
             assert!(Progress::decode(&bad).is_err(), "offset{offset}");

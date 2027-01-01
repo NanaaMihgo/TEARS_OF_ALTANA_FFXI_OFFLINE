@@ -2173,9 +2173,12 @@ mod tests {
         .unwrap();
         let f = builtin().unwrap().current(6).unwrap();
         let primary = Round::for_career(Opponent::Area(f.members[0]), 100, c).unwrap();
-        assert_eq!(Group::default().hidden_actors(None, f.scene), f.members);
+        // (Bastok 6-1's Sphinxes wait in the same area.)
+        let sphinxes = &builtin().unwrap().current(22).unwrap().members;
+        let hidden: Vec<u32> = f.members.iter().chain(sphinxes).copied().collect();
+        assert_eq!(Group::default().hidden_actors(None, f.scene), hidden);
         let mut g = Group::begin(f, primary, c).unwrap();
-        assert!(g.hidden_actors(Some(primary), f.scene).is_empty());
+        assert_eq!(&g.hidden_actors(Some(primary), f.scene), sphinxes);
         assert_eq!(g.secondary_ids(), [None; MAX_OTHERS]);
         assert_eq!(Group::decode(&g.encode(), c).unwrap(), g);
         for _ in 0..1799 {

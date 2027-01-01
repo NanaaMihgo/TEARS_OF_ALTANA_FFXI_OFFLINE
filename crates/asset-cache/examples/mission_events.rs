@@ -124,12 +124,7 @@ fn main() -> Result<(), String> {
     let (mut ok, mut failed) = (0, 0);
     let mut seen = std::collections::BTreeSet::new();
     for line in &ne::LINES {
-        let fork = line.fork().map_or(&[][..], |f| f.steps);
-        for (i, step) in (line.steps.iter().enumerate()).chain(
-            fork.iter()
-                .enumerate()
-                .map(|(i, s)| (ne::FORK_STAGE + i, s)),
-        ) {
+        for (i, step) in line.all_steps() {
             let mut cues: Vec<(Talk, bool)> = Vec::new();
             cues.extend(step.trigger.events().iter().map(|t| (*t, true)));
             cues.extend(step.reminders.iter().map(|t| (*t, false)));

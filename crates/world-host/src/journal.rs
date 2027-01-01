@@ -17133,7 +17133,10 @@ mod tests {
         assert_eq!(&checkpoint.encode().unwrap()[8..12], &33u32.to_le_bytes());
         saved = store.load().unwrap().unwrap().active();
         for (scene, actor) in [
-            (nation_mission::LATHEINE_SCENE, nation_mission::VICORPASSE),
+            (
+                nation_mission::LATHEINE_SCENE,
+                nation_mission::SWORD_KEEPERS[2],
+            ),
             (nation_mission::ORDELLE_SCENE, nation_mission::RUILLONT),
         ] {
             {

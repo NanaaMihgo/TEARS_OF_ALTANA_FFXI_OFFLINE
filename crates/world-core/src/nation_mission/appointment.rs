@@ -11,7 +11,12 @@ pub const NELCABRIT: u32 = 0x010f3001;
 pub const EMBASSY: u32 = 0x010f308c;
 pub const PORPHYRION: u32 = 0x0109e02d;
 pub const ELEVATOR: u32 = 0x0109e0a5;
-pub const BASEMENT_DOOR: u32 = 0x010b8117;
+/// The Cermet Door the ambassador is behind (`_541`), which the authority
+/// places (`nation_events::area_npcs`).
+pub const BASEMENT_DOOR: u32 = 0x010b8118;
+/// The door of the ground floor the area plan holds (`_545`), once taken for
+/// the ambassador's. It belongs to the saved population and opens nothing.
+pub const PLANNED_DOOR: u32 = 0x010b8117;
 pub const SHORTCUT_DOOR: u32 = 0x010b8114;
 impl Progress {
     pub fn appointment_used(self) -> bool {
@@ -136,7 +141,7 @@ pub fn validate_pack(areas: &[crate::area::Definition]) -> Result<(), String> {
         (RULUDE, 243, NELCABRIT, Role::Interactable),
         (RULUDE, 243, EMBASSY, Role::Interactable),
         (LOWER, 184, SHORTCUT_DOOR, Role::Interactable),
-        (LOWER, 184, BASEMENT_DOOR, Role::Interactable),
+        (LOWER, 184, PLANNED_DOOR, Role::Interactable),
         (UPPER, 158, ELEVATOR, Role::Interactable),
         (UPPER, 158, PORPHYRION, Role::Hostile),
     ] {

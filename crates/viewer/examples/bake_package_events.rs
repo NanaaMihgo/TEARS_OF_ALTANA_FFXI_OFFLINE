@@ -95,7 +95,7 @@ fn mission_params(scene: Scene) -> [i32; 8] {
         .iter()
         .filter(|line| world_core::nation_events::served(line))
     {
-        for step in line.steps {
+        for (_, step) in line.all_steps() {
             if step
                 .trigger
                 .events()

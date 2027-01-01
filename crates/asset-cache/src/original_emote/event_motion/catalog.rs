@@ -62,11 +62,7 @@ pub fn supported_scenes(_events: &crate::events::Events, extra: &[Scene]) -> Vec
         .iter()
         .filter(|line| world_core::nation_events::served(line))
     {
-        for step in line
-            .steps
-            .iter()
-            .chain(line.fork().map_or(&[][..], |f| f.steps))
-        {
+        for (_, step) in line.all_steps() {
             for talk in step.trigger.events().iter().chain(step.reminders) {
                 out.insert(Scene {
                     zone: u32::from(talk.npc.zone),

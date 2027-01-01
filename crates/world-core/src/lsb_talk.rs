@@ -1041,6 +1041,11 @@ pub fn quote(actor: u32, message: u32) -> Option<(&'static str, u32)> {
     });
     // An object that calls a quest's monsters.
     said.or_else(|| crate::quest_log::call_quote(actor, message))
+        .or_else(|| {
+            use crate::nation_events::{DELKFUTT_DOORS, DELKFUTT_SHUT};
+            (DELKFUTT_DOORS.contains(&actor) && message == DELKFUTT_SHUT.0)
+                .then_some((DELKFUTT_SHUT.1, 0))
+        })
 }
 
 /// Where the owned line of a talk is on this install ([`resolve_line`]).

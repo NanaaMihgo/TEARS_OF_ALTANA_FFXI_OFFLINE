@@ -815,6 +815,11 @@ fn mission_zone_host(
             }
         }
     }
+    // The ambassadors' doors of 3-3 want the Delkfutt Key.
+    if focus.is_some_and(|f| world_core::nation_events::DELKFUTT_DOORS.contains(&f)) {
+        let key = world_core::inventory::Item::DelkfuttKey;
+        assert!(cp.inventory.add(key, 1));
+    }
     let spawn = glam::Vec3::new(0., 0., 1.5);
     cp.position = focus
         .map(|focus| {
@@ -846,7 +851,8 @@ fn walk_owned_line(
     let line = ne::line(nation, rank).unwrap();
     let row = world_core::other_nations::mission(nation, rank).unwrap();
     let mut paid = None;
-    for (i, step) in line.steps.iter().enumerate() {
+    for i in ne::routes::walk(line) {
+        let step = line.step(i).expect("a walk names steps");
         let before = carried.progress(nation);
         match step.trigger {
             Trigger::Talk(talks) => {
@@ -917,7 +923,7 @@ fn walk_owned_line(
                         }
                     ));
                 }
-                if i + 1 == line.steps.len() {
+                if ne::routes::ends(line, i) {
                     paid = Some(host.state().wallet.gil() - gil);
                 }
                 *carried = host.state().other_nations;
@@ -941,6 +947,7 @@ fn walk_owned_line(
             }
             Trigger::Geyser(_)
             | Trigger::Defeat { .. }
+            | Trigger::Examine(_)
             | Trigger::Collect { .. }
             | Trigger::Fight { .. }
             | Trigger::Battlefield { .. } => {
@@ -951,18 +958,18 @@ fn walk_owned_line(
             }
         }
         let after = carried.progress(nation);
-        if i + 1 == line.steps.len() {
+        if ne::routes::ends(line, i) {
             assert_eq!(after.rank(), rank, "rank {rank} completes");
             assert!(!after.active());
         } else {
             assert!(after.active(), "step {i} leaves the rank active");
             assert_eq!(
-                (after.stage(), after.rank()),
+                (Some(after.stage()), after.rank()),
                 (
                     if before.active() {
-                        before.stage() + 1
+                        ne::routes::stage_after(line, true, before.stage(), i)
                     } else {
-                        0
+                        Some(0)
                     },
                     rank - 1
                 ),

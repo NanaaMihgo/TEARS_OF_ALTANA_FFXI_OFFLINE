@@ -66,6 +66,21 @@ impl Progress {
             && (self.completed(Id::Magicite)
                 || self.active == Some(Id::Magicite) && self.stage >= 3)
     }
+    /// Whether the record holds nothing but the key items an adventurer of any
+    /// nation earns outside San d'Oria's missions: the Crest of Davoi, the
+    /// Yagudo Torch, the Tenshodo's membership and the Delkfutt Key, with the
+    /// requests that lead to them.
+    pub fn access_only(self) -> bool {
+        const ANYBODY: u16 =
+            CREST_REQUEST | CREST | PAYA_BRIEF | TORCH | MEMBER_REQUEST | APPLICATION | MEMBER;
+        self.magicite_flags & !ANYBODY == 0
+            && self
+                == Self {
+                    magicite_flags: self.magicite_flags,
+                    delkfutt_access: self.delkfutt_access,
+                    ..Self::default()
+                }
+    }
     pub fn collected_magicites(self) -> u8 {
         self.magicites
     }

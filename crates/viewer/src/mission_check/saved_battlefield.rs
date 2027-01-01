@@ -790,7 +790,8 @@ mod tests {
         }
         let (formation, entrance) = mission_formation(career, nations, 146).unwrap();
         assert_eq!(formation, 17);
-        assert_eq!(entrance, ne::ENCOUNTERS[1].entrance.id);
+        let circle = ne::ENCOUNTERS.iter().find(|e| e.formation == formation);
+        assert_eq!(Some(entrance), circle.map(|e| e.entrance.id));
         assert!(
             mission_formation(career, nations, 170).is_err(),
             "wrong saved area cannot borrow mission admission"

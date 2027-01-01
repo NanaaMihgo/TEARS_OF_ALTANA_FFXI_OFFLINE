@@ -12,6 +12,13 @@
 #           The Burning Circles of Balga's Dais and Qu'Bia Arena are here too: the
 #           area's zone line sets the character down beside them, though the
 #           plan's entry is elsewhere in the area.
+#           The ??? of San d'Oria 9-1 stand at the spots LandSandBoat gives that
+#           mission (scripts/missions/sandoria/9_1_Breaking_Barriers.lua: qm5 of
+#           Xarcabard, qm3 of Batallia Downs, qm2 of the Valley of Sorrows): the
+#           plans hold them under other ???' ids. Left out, so that the plans'
+#           places stand beside their monsters: 010642b5 (San d'Oria 7-1's, on
+#           the ledge of West Ronfaure) and 0109f1a4 (8-2's, before the Granite
+#           Door of Uggalepih). 010b8118 is the ambassador's door of 3-3.
 # id	zone	name	x	y (down)	z	rotation (of 256)
 0100b0de	11	Louverance	-261.714	7.999	-46.439	219
 0100c0cd	12	Moblin Showman	124.544	19.988	-60.67	0
@@ -28,7 +35,6 @@
 01052327	82	Larkin, C.A.	50.217	-0.769	51.095	38
 0105a2c6	90	Barnett, C.A.	495.852	24.541	644.647	199
 0106130a	97	Kearney, C.A.	-445.812	23.742	605.904	218
-010642b5	100	???	-454.613	-20.092	-232.121	248
 01065272	101	Field Manual	84.802	-59.906	240.052	162
 01066257	102	Equesobillot	-286.485	9.307	287.821	177
 01066258	102	Deaufrain	-307.019	27.69	341.55	73
@@ -36,11 +42,13 @@
 0106625f	102	Vicorpasse	-344.964	37.226	265.018	146
 010662a1	102	Field Manual	-576.994	-4.033	661.371	148
 0106728a	103	Field Manual	133.164	-7.463	96.594	149
+010691f0	105	???	210.949	17.109	-615.118	0
 0106923c	105	Field Manual	-413.391	-9.197	-227.871	159
 0106b2b9	107	Field Manual	550.415	-0.933	-315.455	196
 0106c249	108	Field Manual	-285.839	-48.539	-421.089	105
 0106e25a	110	Field Manual	-93.268	-1.614	-903.464	166
 0106f19a	111	Field Manual	-25.207	-59.324	-123.423	34
+01070136	112	???	178.149	-33.243	81.987	0
 01070153	112	???	338.797	-28.185	381.323	94
 01070154	112	???	578.489	-8.228	300.138	113
 01070155	112	???	-18.827	-24.172	-501.646	62
@@ -56,7 +64,7 @@
 0107a10b	122	Moongate	184.516	-7.146	14.297	0
 0107d21c	125	Dreamrose	-262.403	-10.155	49.164	205
 0107e1d4	126	Field Manual	-257.517	-20.0	299.657	65
-01080027	128	???	0.895	0.019	-35.588	0
+01080027	128	???	91.086	-3.974	-16.449	0
 0108214b	130	Ru'Avitau Gate	0.0	-46.615	-109.159	0
 0108214f	130	Pincerstone	49.922	-33.592	-372.653	0
 01082174	130	Zeid	0.974	-40.0	-359.529	65
@@ -89,7 +97,6 @@
 0109f1a1	159	???	-14.57	-17.8	-151.026	123
 0109f1a2	159	???	-32.052	-17.8	-154.654	81
 0109f1a3	159	???	-67.632	-17.799	-154.634	16
-0109f1a4	159	???	-10.084	-17.064	-150.367	62
 010a01ea	160	Drop Gate	-195.002	13.592	-99.965	0
 010a1159	161	Survival Guide	372.0	-12.0	-25.0	64
 010a20fa	162	Iron Bar Gate	-30.0	-3.436	41.25	0
@@ -113,6 +120,7 @@
 010b506d	181	Aldo	-56.426	-19.099	-27.083	239
 010b8114	184	Cermet Door	349.651	-2.488	20.0	0
 010b8117	184	Cermet Door	460.0	-2.488	125.77	0
+010b8118	184	Cermet Door	640.484	13.333	19.961	0
 010b811a	184	Cermet Door	600.484	13.333	-20.038	0
 010b811c	184	Cermet Door	640.484	13.333	59.961	0
 010be1d9	190	Tombstone	1.0	-1.419	-103.608	60

@@ -32,7 +32,9 @@ pub const MAX_RANK: u8 = 10;
 /// (accepted) and 1 (objective met); a rank of `nation_events` counts the
 /// steps done after acceptance. Gate N2: 63 (was 31) for the longer ranks 2
 /// and 3 (the Four Musketeers' twenty defeats); the record byte is unchanged.
-pub const MAX_STAGE: u8 = 63;
+/// 191 since the lines have steps added later and sets done in any order
+/// (`nation_events::routes`): an older save's stage keeps its meaning.
+pub const MAX_STAGE: u8 = 191;
 /// Authored placeholder actor block for givers whose owned client identity cannot
 /// be audited offline. Rows in this block are authored engine content: they are
 /// never presented as owned rows, and each must be rebound to an owned identity
@@ -682,9 +684,11 @@ impl State {
             if !self.accept(nation) {
                 return None;
             }
+            // Another way to accept the rank is a step of its own.
+            self.progress[slot].stage = u8::try_from(next).ok()?;
             return Some(Performed::Accepted);
         }
-        if next + 1 == line.steps.len() {
+        if crate::nation_events::routes::ends(line, next) {
             let row = mission(nation, progress.rank + 1)?;
             self.progress[slot].rank = progress.rank + 1;
             self.progress[slot].stage = 0;
@@ -692,7 +696,9 @@ impl State {
             self.progress[slot].titled = self.progress[slot].rank == MAX_RANK;
             return Some(Performed::Completed(row));
         }
-        self.progress[slot].stage = u8::try_from(next).ok().filter(|s| *s <= MAX_STAGE)?;
+        self.progress[slot].stage =
+            crate::nation_events::routes::stage_after(line, true, progress.stage, next)
+                .filter(|s| *s <= MAX_STAGE)?;
         Some(Performed::Advanced)
     }
     /// The served nation's active rank stands at `stage` of its collection
@@ -996,7 +1002,7 @@ mod tests {
 
         let completed = *state.complete(Nation::Bastok).expect("rank 1 completes");
         assert_eq!(completed.rank, 1);
-        assert_eq!(completed.gil, 500);
+        assert_eq!(completed.gil, 1_000);
         assert_eq!(state.progress(Nation::Bastok).rank(), 1);
         assert!(!state.progress(Nation::Bastok).active());
         // Completion is one-shot: the reward cannot be claimed twice.
@@ -1038,7 +1044,7 @@ mod tests {
         assert!(state.progress(Nation::Bastok).titled());
         assert_eq!(
             paid,
-            500 + 800 + 1200 + 1600 + 2000 + 2500 + 3000 + 3500 + 4000 + 5000
+            1_000 + 3_000 + 5_000 + 10_000 + 20_000 + 40_000 + 60_000 + 80_000 + 100_000
         );
         // The other nation is untouched by a completed chain.
         assert!(!state.progress(Nation::Windurst).used());

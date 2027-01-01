@@ -800,6 +800,13 @@ pub struct WalkOptions {
     pub party: bool,
 }
 
+/// The key items of a step the walk stands in for.
+fn hand_over(carried: &mut world_core::authority::Checkpoint, step: &ne::Step) {
+    for k in step.grant {
+        carried.key_items.grant(*k);
+    }
+}
+
 pub fn verify_mission(
     output: std::path::PathBuf,
     catalog: std::path::PathBuf,
@@ -911,14 +918,16 @@ pub fn verify_mission(
         let mut gil_before = carried.wallet.gil();
         report.push(format!(
             "-- rank {rank}: {} steps, fights at level {}",
-            line.steps.len(),
+            ne::routes::walk(line).len(),
             line.level
         ));
-        for (i, step) in line.steps.iter().enumerate() {
+        let walk = ne::routes::walk(line);
+        for &i in &walk {
+            let step = line.step(i).expect("a walk names steps");
             let before = carried.other_nations.progress(nation);
             // A linked encounter atomically carries every old sequential kill
             // objective. Do not replay the rows its complete victory consumed.
-            if ne::next_step(line, before.active(), before.stage()).is_some_and(|next| i < next) {
+            if ne::next_step(line, before.active(), before.stage()) != Some(i) {
                 continue;
             }
             let encounter = match step.trigger {
@@ -939,7 +948,7 @@ pub fn verify_mission(
                 step.trigger
             };
             let keys_before = carried.key_items;
-            if i + 1 == line.steps.len() {
+            if ne::routes::ends(line, i) {
                 gil_before = carried.wallet.gil();
             }
             let root = output.join(format!("profile-r{rank}-{i:02}"));
@@ -950,6 +959,15 @@ pub fn verify_mission(
                         .iter()
                         .find(|t| t.npc.zone == start.area_ordinal)
                         .unwrap_or(&talks[0]);
+                    // The ambassadors' doors of 3-3 want Porphyrion's key.
+                    let key = world_core::inventory::Item::DelkfuttKey;
+                    if ne::DELKFUTT_DOORS.contains(&t.npc.id)
+                        && !carried.nation_mission.delkfutt_access()
+                        && carried.inventory.count(key) == 0
+                        && !carried.inventory.add(key, 1)
+                    {
+                        return Err(format!("rank {rank} step {i}: no room for the key"));
+                    }
                     let (mut host, _entry) = areas.host(&root, t.npc.zone, &carried, |s| {
                         s.npcs
                             .iter()
@@ -1067,7 +1085,7 @@ pub fn verify_mission(
                         cue.event,
                         speakers.join(", ")
                     );
-                    if i + 1 == line.steps.len() {
+                    if ne::routes::ends(line, i) {
                         let camera = world_host::save::Camera {
                             yaw: 0.,
                             pitch: 0.35,
@@ -1389,6 +1407,15 @@ pub fn verify_mission(
                         }
                     }
                 }
+                // The right one of several marks changes every day.
+                Trigger::Examine(marks) => {
+                    hand_over(&mut carried, step);
+                    carried
+                        .other_nations
+                        .perform_step(nation)
+                        .ok_or("the search does not advance")?;
+                    format!("{} of zone {} searched", marks[0].name, marks[0].zone)
+                }
                 // The parts are given: their drops are chance.
                 Trigger::Geyser(_) => {
                     carried
@@ -1397,9 +1424,9 @@ pub fn verify_mission(
                         .ok_or("the reading does not advance")?;
                     "the reading taken on a geyser".into()
                 }
-                // Only the other order of a journey fights one; the walk
-                // takes each line's own steps.
+                // (The battlefields' own walk fights them.)
                 Trigger::Fight { key, .. } => {
+                    hand_over(&mut carried, step);
                     carried
                         .other_nations
                         .perform_step(nation)
@@ -1525,25 +1552,37 @@ pub fn verify_mission(
             let consumed = encounter.map_or(1, |e| usize::from(e.last_stage - before.stage()) + 1);
             steps_walked += consumed;
             let after = carried.other_nations.progress(nation);
-            let advanced = if i + 1 == line.steps.len() {
+            let advanced = if ne::routes::ends(line, i) {
                 after.rank() == rank && !after.active()
             } else {
                 after.active()
-                    && after.stage()
-                        == if before.active() {
-                            encounter.map_or(before.stage() + 1, |e| e.last_stage + 1)
-                        } else {
-                            0
+                    && Some(after.stage())
+                        == match encounter.filter(|e| e.last_stage > e.first_stage) {
+                            Some(e) => Some(e.last_stage + 1),
+                            None if before.active() => {
+                                ne::routes::stage_after(line, true, before.stage(), i)
+                            }
+                            None => Some(0),
                         }
             };
             // Gate N2: the step's key items, exactly.
+            let done: Vec<_> = (i..i + consumed).filter_map(|i| line.step(i)).collect();
             let mut expected = keys_before;
-            for completed in line.steps.iter().skip(i).take(consumed) {
-                for k in completed.take {
-                    expected.take(*k);
+            if let [one] = done[..] {
+                for k in ne::routes::takes(line, before.active(), before.stage(), i) {
+                    expected.take(k);
                 }
-                for k in completed.grant {
+                for k in one.grant {
                     expected.grant(*k);
+                }
+            } else {
+                for completed in &done {
+                    for k in completed.take {
+                        expected.take(*k);
+                    }
+                    for k in completed.grant {
+                        expected.grant(*k);
+                    }
                 }
             }
             // The Windurst 1-1 experiment hands over its own cracked orb at
@@ -1566,7 +1605,7 @@ pub fn verify_mission(
             // the steps name one aggregate item.
             if carried.windurst_charge.used() {
                 use world_core::{key_items::KeyItem, windurst_charge as orb};
-                for completed in line.steps.iter().skip(i).take(consumed) {
+                for completed in &done {
                     for (aggregate, six) in [
                         (KeyItem::DarkManaOrbs, orb::DARK_ITEMS),
                         (KeyItem::GlowingManaOrbs, orb::GLOW_ITEMS),
@@ -1619,14 +1658,15 @@ pub fn verify_mission(
             write(&report);
             return Err(format!("rank {rank} paid {paid} gil, not {}", row.gil));
         }
-        if carried.key_items.nation_used() {
+        // (The embassy's dispatch of 4-1 opens 5-1.)
+        if rank != 4 && carried.key_items.nation_used() {
             write(&report);
             return Err(format!("rank {rank} ends holding nation key items"));
         }
         report.push(format!(
             "PASS {} rank {rank} complete: {} steps, {paid} gil paid once, saved at rank {rank}",
             nation.label(),
-            line.steps.len(),
+            walk.len(),
         ));
     }
     // Gate N6: the last rank of the record closes the chain (its citation).

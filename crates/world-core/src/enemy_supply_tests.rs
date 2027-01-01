@@ -49,7 +49,7 @@ fn zone_of(id: u32) -> u16 {
 fn every_mission_battle_has_all_its_opponents() {
     let plans = plans();
     let mut called = BTreeSet::new();
-    for id in 1..=21 {
+    for id in 1..=27 {
         let f = crate::battle_group::builtin().unwrap().current(id).unwrap();
         for member in &f.members {
             let by_host = quest_spawns::spawn(*member).is_some_and(|s| {
@@ -83,7 +83,7 @@ fn every_mission_battle_has_all_its_opponents() {
         .map(|s| s.id)
         .collect();
     assert_eq!(rows, called);
-    assert_eq!(rows.len(), 8);
+    assert_eq!(rows.len(), 21);
 }
 
 #[test]
@@ -97,8 +97,7 @@ fn every_nation_mission_step_has_its_enemy() {
     };
     let mut checked = 0;
     for line in &ne::LINES {
-        let forks = line.fork().map_or(&[][..], |f| f.steps);
-        for (i, step) in line.steps.iter().chain(forks).enumerate() {
+        for (i, step) in line.all_steps() {
             let what = format!("{} {} ({})", line.nation.label(), step.mission, step.title);
             match step.trigger {
                 ne::Trigger::Defeat { zone, name } => {
@@ -108,8 +107,8 @@ fn every_nation_mission_step_has_its_enemy() {
                     let battle = ne::ENCOUNTERS.iter().find(|e| {
                         (e.nation, e.rank) == (line.nation, line.rank)
                             && e.entrance.zone == zone
-                            && (usize::from(e.first_stage) + 1..=usize::from(e.last_stage) + 1)
-                                .contains(&i)
+                            && (e.first_stage..=e.last_stage)
+                                .any(|s| ne::next_step(line, true, s) == Some(i))
                     });
                     // (A plan's battlefield monster has no name without the
                     // install, so a battle of planned opponents is enough.)
@@ -135,7 +134,7 @@ fn every_nation_mission_step_has_its_enemy() {
                 }
                 ne::Trigger::Battlefield { formation, .. } => {
                     checked += 1;
-                    assert!((1..=21).contains(&formation), "{what}");
+                    assert!((1..=27).contains(&formation), "{what}");
                 }
                 ne::Trigger::Fight { key, .. } => {
                     checked += 1;
