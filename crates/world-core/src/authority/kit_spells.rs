@@ -102,6 +102,26 @@ fn storm_and_boost(s: &State, m: Mod, up: impl Fn(Effect) -> i32) -> i32 {
 pub(super) fn attributes(s: &State, actor: u8) -> [u16; 7] {
     Effect::ATTRIBUTES.map(|e| s.job_kit.held(actor, e).map_or(0, |h| h.power))
 }
+/// How many ticks a kit spell of `seconds` lasts on `actor`: an enhancing one
+/// of a Red Mage longer by the merits and job points, and on the caster three
+/// times as long under Composure. Set at the cast, for these records hold any
+/// time.
+pub(super) fn lasting(s: &State, spell: Spell, actor: u8, seconds: u32) -> u32 {
+    if xm::row(spell).skill != 34 {
+        return seconds * TICKS;
+    }
+    let longer = if s.career.main() == Some(crate::jobs::Job::RedMage) {
+        s.merit("enhancing_magic_duration") + s.job_rank("enhancing_magic_duration")
+    } else {
+        0
+    };
+    let ticks = (seconds + u32::from(longer)) * TICKS;
+    if actor == 0 && s.support_abilities.composed() {
+        ticks + crate::support_abilities::composure_more(ticks)
+    } else {
+        ticks
+    }
+}
 /// Boost on the party within ten yalms, or Gain on the caster: five, and one
 /// more for every ten points of Enhancing Magic past 300, up to 25.
 fn boost(s: &mut State, spell: Spell, i: usize, party: bool) -> bool {
@@ -126,7 +146,8 @@ fn boost(s: &mut State, spell: Spell, i: usize, party: bool) -> bool {
         if !near || stronger || m.is_some_and(|m| s.party_battle.actor(m).hp == 0) {
             continue;
         }
-        s.job_kit.raise(actor, effect, 300 * TICKS, power);
+        let ticks = lasting(s, spell, actor, 300);
+        s.job_kit.raise(actor, effect, ticks, power);
         changed = true;
         s.battle.push(
             s.clock.ticks(),
@@ -240,18 +261,8 @@ pub(super) fn friendly(state: &mut State, cast: crate::real_magic::Cast) -> bool
         if spell == Spell::HasteII {
             state.real_magic.effects.end(0, Spell::Haste);
         }
-        let longer = if (34, 5)
-            == (
-                xm::row(spell).skill,
-                state.career.main().map_or(0, |j| j as u8),
-            ) {
-            state.merit("enhancing_magic_duration") + state.job_rank("enhancing_magic_duration")
-        } else {
-            0
-        };
-        state
-            .job_kit
-            .raise(0, effect, (180 + u32::from(longer)) * TICKS, power);
+        let ticks = lasting(state, spell, 0, 180);
+        state.job_kit.raise(0, effect, ticks, power);
     }
     state.battle.push(
         state.clock.ticks(),

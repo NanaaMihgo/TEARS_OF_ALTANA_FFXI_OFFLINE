@@ -171,35 +171,28 @@ mod tests {
     }
 
     #[test]
-    fn a_tool_finds_the_zones_items_breaks_and_uses_a_point_up() {
+    fn a_tool_finds_the_zones_items_never_breaks_and_uses_a_point_up() {
         let mut h = host(172);
         let area = helm::area(172, helm::Kind::Mining).unwrap();
         let tool = helm::tool(helm::Kind::Mining).item;
         // An empty bag: the pickaxes and what the point gives.
         h.state.inventory = crate::inventory::Bag::default();
-        assert!(h.state.craft_give(tool, 60));
+        assert!(h.state.craft_give(tool, 1));
         let mut ids: Vec<u32> = h.state.helm.points().iter().map(|p| p.id).collect();
-        let (mut found, mut broke, mut hidden) = (0, 0, 0);
+        let (mut found, mut hidden) = (0, 0);
         for _ in 0..60 {
             let Some(id) = ids.first().copied() else {
                 break;
             };
             // A fresh log each use (the feed keeps only its last lines).
             h.state.battle = Default::default();
-            let held = h.state.craft_held(tool);
             assert!(examine(&mut h.state, id));
-            let new = lines(&h);
-            for e in &new {
+            for e in &lines(&h) {
                 match e {
                     Event::Found(helm::Kind::Mining, item) => {
                         assert!(area.drops.iter().any(|(_, i)| i == item), "{item}");
                         assert!(h.state.fish_held(*item) > 0);
                         found += 1;
-                    }
-                    Event::Broke(t) => {
-                        assert_eq!(*t, tool);
-                        assert_eq!(h.state.craft_held(tool), held - 1);
-                        broke += 1;
                     }
                     Event::Nothing(helm::Kind::Mining) => {}
                     // A find with no room left is not given.
@@ -210,9 +203,7 @@ mod tests {
                     other => panic!("{other:?}"),
                 }
             }
-            if !new.iter().any(|e| matches!(e, Event::Broke(_))) {
-                assert_eq!(h.state.craft_held(tool), held);
-            }
+            assert_eq!(h.state.craft_held(tool), 1);
             if h.state.helm.visible(id, h.state.clock.ticks()) == Some(false) {
                 // Used up: hidden, and examining it answers nothing.
                 hidden += 1;
@@ -221,12 +212,12 @@ mod tests {
                 ids.remove(0);
             }
         }
-        assert!(found >= helm::USES as usize && broke > 0 && hidden > 0);
+        assert!(found >= helm::USES as usize && hidden > 0);
         assert_eq!(found / helm::USES as usize, hidden);
     }
 
-    /// The Sickle rides in the crafting satchel; it breaks there too, and
-    /// a hatchet does not harvest.
+    /// The Sickle rides in the crafting satchel and never breaks; a hatchet
+    /// does not harvest.
     #[test]
     fn a_sickle_harvests_from_the_satchel() {
         let mut h = host(51);
@@ -236,26 +227,26 @@ mod tests {
         assert!(h.state.craft_give(helm::tool(helm::Kind::Logging).item, 1));
         assert!(examine(&mut h.state, id));
         assert_eq!(lines(&h), vec![Event::NoTool(helm::Kind::Harvesting)]);
-        assert!(h.state.craft_give(sickle, 3));
-        while h.state.craft_held(sickle) > 0 {
-            assert!(examine(&mut h.state, id));
-        }
-        let lines = lines(&h);
-        assert_eq!(
-            lines
+        assert!(h.state.craft_give(sickle, 1));
+        for _ in 0..40 {
+            h.state.battle = Default::default();
+            let id = h
+                .state
+                .helm
+                .points()
                 .iter()
-                .filter(|e| matches!(e, Event::Broke(_)))
-                .count(),
-            3
-        );
-        assert!(lines.iter().all(|e| matches!(
-            e,
-            Event::NoTool(_)
-                | Event::Nothing(helm::Kind::Harvesting)
-                | Event::Found(helm::Kind::Harvesting, _)
-                | Event::Full(_)
-                | Event::Broke(1020)
-        )));
+                .map(|p| p.id)
+                .find(|id| h.state.helm.visible(*id, h.state.clock.ticks()) == Some(true));
+            let Some(id) = id else { break };
+            assert!(examine(&mut h.state, id));
+            assert_eq!(h.state.craft_held(sickle), 1);
+            assert!(lines(&h).iter().all(|e| matches!(
+                e,
+                Event::Nothing(helm::Kind::Harvesting)
+                    | Event::Found(helm::Kind::Harvesting, _)
+                    | Event::Full(_)
+            )));
+        }
     }
 
     #[test]

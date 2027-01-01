@@ -367,6 +367,7 @@ fn release_helix(s: &mut State, index: usize) -> Result<(), String> {
     let landing = super::magic_landing(s, native, round, bonus, false);
     let divisor = super::magic_divisor(s, landing);
     s.spend_elemental_seal(native);
+    super::concealment_actions::shed(s, super::concealment_actions::Shed::Detectable);
     enmity_action(s, id, 0);
     let mut amount = 0;
     // Helix merit (authored +2% potency per rank).

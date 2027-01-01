@@ -307,6 +307,7 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
         }
         return Ok(());
     };
+    super::concealment_actions::shed(state, super::concealment_actions::Shed::Detectable);
     super::aggro_actions::landed(state, target);
     let immune = crate::control_magic::undead(round) && impact.spell == Spell::DrainII;
     let sealed = if impact.sealed {

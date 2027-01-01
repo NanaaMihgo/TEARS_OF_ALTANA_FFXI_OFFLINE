@@ -301,6 +301,7 @@ pub(super) fn begin_melee(s: &mut State) -> Result<bool, String> {
     if !round.attack_with_hands(s.support_strike_damage(), cycle, hands) {
         return Ok(false);
     }
+    concealment_actions::shed(s, concealment_actions::Shed::Detectable);
     if s.selected_hostile_pet.is_some() {
         let target =
             pet_offense::selected(s).ok_or("Selected pet no longer owns the paid swing")?;

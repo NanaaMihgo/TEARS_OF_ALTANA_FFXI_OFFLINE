@@ -363,6 +363,7 @@ fn release_inner(
     };
     if in_reach {
         if let Target::Enemy(id) = key.target {
+            concealment_actions::shed(s, concealment_actions::Shed::Detectable);
             aggro_actions::landed(s, id);
         }
         let level = puppetmaster_feedback_actions::target_level(s, key.target)

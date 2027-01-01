@@ -833,6 +833,7 @@ pub(super) fn resolve_move(
     let center = pet_actions::target_position(state, pending.target).unwrap();
     let mut targets = vec![pending.target];
     if d.area {
+        super::area_targets::gather(state, center, 8., 0)?;
         for r in state
             .combat_rounds()
             .into_iter()

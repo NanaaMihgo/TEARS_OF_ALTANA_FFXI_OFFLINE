@@ -12,7 +12,12 @@
 //! physical move is one of the monster's melee hits scaled by fTP times
 //! hits (100 to 400 %), a magical one its authored damage scaled by fTP, a
 //! heal a tenth of its HP; an effect the engine has no status for is left
-//! out, and a move left with neither damage nor effect is not used. The
+//! out, and a move left with neither damage nor effect is not used. A
+//! bomb's Self-Destruct (`self-destruct_*`) is the explosion it is: fire
+//! damage of a third of the HP the bomb has left to everyone within
+//! [`BLAST_RADIUS`] yalms of it, and the bomb dies. (LandSandBoat's lists give
+//! it to the bombs; a bomb cluster's, which its script picks by the bombs
+//! left, is in none of them, so a cluster does not use it.) The
 //! names are LandSandBoat's script names in title case, a family suffix
 //! dropped where the unsuffixed script exists. These moves have no body
 //! clips of their own (`asset_cache::monster_skill_motions` bakes the
@@ -34,6 +39,13 @@ pub fn is(family: &str) -> bool {
 pub const BASIS: &str = "lsb-derived";
 /// ENGINE-AUTHORED: a derived heal restores this share of the user's HP.
 const HEAL_PERCENT: u16 = 10;
+/// ENGINE-AUTHORED: how far a bomb's Self-Destruct reaches, in yalms (the
+/// game's choice, as its third of the bomb's HP; LandSandBoat's reach is 20).
+pub const BLAST_RADIUS: u8 = 10;
+/// Whether LandSandBoat script `name` is a bomb's Self-Destruct.
+fn explodes(name: &str) -> bool {
+    name.starts_with("self-destruct_")
+}
 /// ENGINE-AUTHORED bounds of a derived poison's HP per tick.
 const POISON_MAX: u16 = 25;
 
@@ -226,6 +238,13 @@ fn derive(
         pct = 100;
         cap = 0;
     }
+    let around_target = s.aoe == 2 && !explodes(s.name);
+    let (area, cone) = if explodes(s.name) {
+        (kind, pct, fx) = (Kind::SelfDestruct, 100, Effect::None);
+        (BLAST_RADIUS, false)
+    } else {
+        (area, cone)
+    };
     // A move on the user itself that the engine would aim at the party.
     let on_self = s.targets & 4 == 0;
     if on_self && !matches!(kind, Kind::Buff | Kind::Heal) {
@@ -236,7 +255,11 @@ fn derive(
         .rsplit_once('_')
         .map(|(b, _)| b)
         .filter(|b| rows.contains_key(b));
-    let name: &'static str = Box::leak(title(base.unwrap_or(s.name)).into_boxed_str());
+    let name: &'static str = if explodes(s.name) {
+        "Self-Destruct"
+    } else {
+        Box::leak(title(base.unwrap_or(s.name)).into_boxed_str())
+    };
     Some(Move {
         family,
         id: s.id,
@@ -248,7 +271,7 @@ fn derive(
         ticks,
         potency,
         area,
-        around_target: s.aoe == 2,
+        around_target,
         cone,
         gaze,
         cap,
@@ -366,6 +389,15 @@ mod tests {
         assert!(all.iter().filter(|m| m.area > 1).count() > 300);
         assert!(all.iter().any(|m| m.around_target && m.area == 8));
         assert!(moves.iter().any(|m| m.kind == Kind::Physical));
+        // Every list with a bomb's Self-Destruct has it as an explosion.
+        let blasts: Vec<_> = all.iter().filter(|m| m.name == "Self-Destruct").collect();
+        assert!(blasts.len() >= 4, "{}", blasts.len());
+        assert!(blasts.iter().all(|m| m.kind == Kind::SelfDestruct
+            && (m.percent, m.area, m.around_target, m.cone) == (100, BLAST_RADIUS, false, false)
+            && m.effect == Effect::None
+            && m.ticks == 0));
+        let bomb = t.skills(t.family_of("Grenade").unwrap());
+        assert!(bomb.iter().any(|s| s.name() == "Self-Destruct"));
         // Every derived move obeys the authored table's own rules.
         let mut n = 0;
         for family in t.derived_families() {

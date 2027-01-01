@@ -154,6 +154,117 @@ impl State {
     }
 }
 
+/// The timed spells of `crate::complete_magic` that are enhancing magic: the
+/// bar spells, Auspice, Phalanx, Invisible, Sneak, Deodorize, Reraise and the
+/// spikes.
+fn enhancing(spell: u16) -> bool {
+    spell < 204 || (249..=251).contains(&spell)
+}
+/// How many ticks more than its own `own` an enhancing effect lasts: `everyone`
+/// on whoever it is, and Composure's on top.
+fn longer(everyone: u32, composed: bool, own: u32) -> u32 {
+    if composed {
+        everyone + crate::support_abilities::composure_more(own + everyone)
+    } else {
+        everyone
+    }
+}
+impl State {
+    /// What lengthens the party's enhancing effects now: the ticks every one of
+    /// them lasts longer, and whether Composure stretches the player's own.
+    fn enhancing_longer(&self) -> (u32, bool) {
+        let more = 60
+            * u32::from(
+                self.merit("enhancing_magic_duration") + self.job_rank("enhancing_magic_duration"),
+            )
+            // ENGINE: Naturalist's Roll's percent is of three minutes, what most of
+            // these effects last.
+            + 108
+                * u32::from(
+                    self.corsair_roll
+                        .strength(crate::corsair_rolls::Effect::EnhancingDuration),
+                );
+        (more, self.support_abilities.composed())
+    }
+    /// How long an enhancing effect whose record says `left` of its own `own`
+    /// ticks really has on friendly `actor` (0 the player). A lengthened
+    /// effect's record runs slower than the clock ([`lengthen_effects`]), so
+    /// whoever shows a timer shows this.
+    pub fn enhancing_left(&self, actor: u8, left: u32, own: u32) -> u32 {
+        let (everyone, composed) = self.enhancing_longer();
+        let more = longer(everyone, composed && actor == 0, own);
+        let (left, own, more) = (u64::from(left), u64::from(own.max(1)), u64::from(more));
+        // One given for longer than its spell's time has only that much of it
+        // stretched.
+        let stretched = left.min(own);
+        u32::try_from(left + (stretched * more).div_ceil(own)).unwrap_or(u32::MAX)
+    }
+    /// The player's Protect, Haste, Refresh, enspell and the other effects of
+    /// the support magic, by their slot, and what each really has left.
+    pub fn support_left(&self) -> impl Iterator<Item = (usize, crate::spellbook::Spell, u32)> + '_ {
+        self.real_magic
+            .effects
+            .at(0)
+            .into_iter()
+            .enumerate()
+            .filter_map(|(slot, b)| {
+                let spell = b.spell?;
+                let own = crate::support_magic::duration(spell);
+                Some((slot, spell, self.enhancing_left(0, b.remaining, own)))
+            })
+    }
+    /// The player's effects of the level 76-99 tiers and Crusade.
+    pub fn expansion_left(&self) -> impl Iterator<Item = (crate::spellbook::Spell, u32)> + '_ {
+        use crate::{expansion_magic as xm, spellbook::Spell};
+        let mut slots = std::collections::BTreeSet::new();
+        [
+            Spell::ShellV,
+            Spell::RegenIV,
+            Spell::Crusade,
+            Spell::Baramnesia,
+            Spell::ProtectV,
+            Spell::RegenV,
+            Spell::RefreshII,
+        ]
+        .into_iter()
+        .filter(move |s| slots.insert(xm::overlay(*s)))
+        .filter_map(|s| {
+            let left = self.real_magic.effects.expansion_remaining(0, s);
+            (left > 0).then(|| (s, self.enhancing_left(0, left, xm::duration(s))))
+        })
+    }
+    /// The player's timed spells (`crate::complete_magic`), by spell number.
+    pub fn timed_left(&self) -> Vec<(u16, u32)> {
+        self.real_magic
+            .complete_effects()
+            .expanded(&self.mixed.complete_magic)
+            .rows()
+            .filter(|r| r.actor == 0)
+            .map(|r| {
+                let own = crate::spellbook::Spell::decode(r.spell)
+                    .map_or(0, crate::complete_magic::duration);
+                let left = if enhancing(r.spell) {
+                    self.enhancing_left(0, r.remaining, own)
+                } else {
+                    r.remaining
+                };
+                (r.spell, left)
+            })
+            .collect()
+    }
+    /// What the player's Stoneskin really has left (`None`: none is up).
+    pub fn stoneskin_left(&self) -> Option<u32> {
+        let barrier = self.party_battle.absorption.at(0);
+        (barrier.capacity > 0).then(|| {
+            self.enhancing_left(
+                0,
+                barrier.remaining.into(),
+                crate::stoneskin::DURATION.into(),
+            )
+        })
+    }
+}
+
 /// The enspells, bar spells and other enhancing effects of a Red Mage last
 /// longer, and a White Mage's Regen gives more. ENGINE: it counts for every
 /// such effect on the party, for the effects keep no caster; Composure's
@@ -161,36 +272,21 @@ impl State {
 pub(super) fn lengthen_effects(s: &mut State, pulses: &mut [(u16, u16); 7]) {
     let now = s.clock.ticks();
     s.job_point_holds();
-    let more = 60
-        * u32::from(s.merit("enhancing_magic_duration") + s.job_rank("enhancing_magic_duration"))
-        // ENGINE: Naturalist's Roll's percent is of three minutes, what most of
-        // these effects last.
-        + 108
-            * u32::from(
-                s.corsair_roll
-                    .strength(crate::corsair_rolls::Effect::EnhancingDuration),
-            );
-    let composed = s.support_abilities.composed();
-    if more > 0 || composed {
-        let more = |own_actor: bool, own: u32| {
-            if composed && own_actor {
-                more + crate::support_abilities::composure_more(own + more)
-            } else {
-                more
-            }
-        };
+    let (everyone, composed) = s.enhancing_longer();
+    if everyone > 0 || composed {
+        let more = |actor: u8, own: u32| longer(everyone, composed && actor == 0, own);
         s.real_magic
             .effects
-            .lengthen(|actor, own| more(actor == 0, own), now);
+            .lengthen(|actor, own| more(actor as u8, own), now);
         s.real_magic.additional.effects.lengthen(
-            |r| r.actor <= 6 && r.spell < 204,
-            |actor, own| more(actor == 0, own),
+            |r| r.actor <= 6 && enhancing(r.spell),
+            |actor, own| more(actor as u8, own),
             now,
         );
         let skin = crate::stoneskin::DURATION;
         s.party_battle
             .absorption
-            .lengthen(skin, more(true, skin.into()), now);
+            .lengthen(skin, more(0, skin.into()), now);
     }
     let more = 60 * u32::from(s.merit("elemental_debuff_duration"));
     if more > 0 {

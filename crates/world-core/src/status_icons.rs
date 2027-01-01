@@ -253,7 +253,9 @@ pub const BUFFS: &[(u16, &str)] = &[
     (621, "Majesty"),
 ];
 
-/// The helpful statuses whose icons the baked HUD held first.
+/// The helpful statuses that are not in [`BUFFS`]: those whose icons the baked
+/// HUD held first, and two it has no icon for (Baramnesia, and Crusade as the
+/// enmity boost it is), drawn by their letters.
 const EARLIER: &[(u16, &str)] = &[
     (33, "Haste"),
     (36, "Blink"),
@@ -262,12 +264,15 @@ const EARLIER: &[(u16, &str)] = &[
     (41, "Shell"),
     (42, "Regen"),
     (43, "Refresh"),
+    (76, "Hide"),
     (94, "Enfire"),
     (95, "Enblizzard"),
     (96, "Enaero"),
     (97, "Enstone"),
     (98, "Enthunder"),
     (99, "Enwater"),
+    (286, "Baramnesia"),
+    (289, "Crusade"),
 ];
 
 /// The engine's label of a status.

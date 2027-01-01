@@ -8547,6 +8547,18 @@ pub fn fade_opacity(presence: f32) -> f32 {
     }
 }
 
+/// How much of a body shows while Invisible, Hide or Camouflage is up
+/// (`State::unseen`), as the client draws its actors: the player's own at 39
+/// parts in 128, see-through, anybody else's not at all. What it wears and
+/// wields goes with it; its name stays.
+pub fn unseen_opacity(unseen: bool, own: bool) -> f32 {
+    match (unseen, own) {
+        (false, _) => 1.,
+        (true, true) => 39. / 128.,
+        (true, false) => 0.,
+    }
+}
+
 /// re891: where the host places `npc` this tick (an area monster at its
 /// motion pose, everything else at its record), before tick interpolation.
 pub fn npc_host_position(state: &PlayState, npc: &Npc) -> Vec3 {
@@ -15970,6 +15982,14 @@ mod tests {
         // In the Mog House the host stands still; the room walk moves.
         assert_eq!(body_motion(None, Some(room), host), room);
         assert_eq!(body_motion(Some(event), Some(room), host), event);
+    }
+
+    #[test]
+    fn an_unseen_body_is_see_through_when_it_is_the_players_and_gone_when_it_is_not() {
+        assert_eq!(unseen_opacity(false, true), 1.);
+        assert_eq!(unseen_opacity(false, false), 1.);
+        assert_eq!(unseen_opacity(true, true), 39. / 128.);
+        assert_eq!(unseen_opacity(true, false), 0.);
     }
 
     #[test]

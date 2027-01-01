@@ -1084,6 +1084,32 @@ mod tests {
         }
     }
 
+    /// No item can be bought at one counter and sold dearer at another.
+    #[test]
+    fn a_base_price_is_never_above_what_a_shop_asks() {
+        let mut priced = 0;
+        for s in shops() {
+            for o in &s.offers {
+                let paid = base_price(o.item).unwrap_or(0);
+                assert!(
+                    paid <= o.buy,
+                    "{:?} at {}: {paid} > {}",
+                    o.item,
+                    s.label(),
+                    o.buy
+                );
+                priced += usize::from(paid > 0);
+            }
+        }
+        assert!(priced > 300, "{priced}");
+    }
+
+    #[test]
+    fn sell_all_leaves_rare_and_ex_pieces() {
+        assert!(sold_singly(Item::WarriorTestimony));
+        assert!(!sold_singly(Item::BatWing) && !sold_singly(Item::Antidote));
+    }
+
     #[test]
     fn song_and_guild_shops_and_their_hours() {
         let songs = shops()
