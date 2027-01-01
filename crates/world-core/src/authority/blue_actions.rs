@@ -184,25 +184,77 @@ fn control(native: u16) -> Option<crate::spellbook::Spell> {
         _ => return None,
     })
 }
-/// A Blue enfeeble on the engaged target within 20 m: one shared draw
-/// against the shared threshold plus affinity; a landed status enters the
-/// shared control store through the Bard sleep gate where it applies.
+/// Whom a spell that reached the engaged target strikes: the target, then
+/// every other enemy its area covers (`blue_catalog::area`), the idle ones
+/// brought into the fight first ([`super::area_targets`]).
+pub(super) fn struck(s: &mut State, native: u16, main: u32) -> Result<Vec<u32>, String> {
+    use crate::blue_catalog::Area;
+    let mut out = vec![main];
+    let (Some(area), Some(at)) = (
+        crate::blue_catalog::area(native),
+        super::control_position(s, main),
+    ) else {
+        return Ok(out);
+    };
+    match area {
+        Area::Around(radius) => {
+            super::area_targets::gather(s, at, radius, 0)?;
+            out.extend(super::area_targets::others(s, at, radius, main));
+        }
+        // ENGINE: the cone points at the target, where the original's points
+        // the way the caster faces.
+        Area::Cone(radius) => {
+            let from = s.player.position;
+            let way = at - from;
+            let heading = way.x.atan2(way.z);
+            let inside = |p: Vec3| {
+                p.distance(from) <= radius
+                    && crate::aggro::facing(from, heading, p, std::f32::consts::FRAC_PI_8)
+            };
+            super::area_targets::gather_where(s, from, 0, inside)?;
+            out.extend(
+                super::area_targets::others(s, from, radius, main)
+                    .into_iter()
+                    .filter(|id| super::control_position(s, *id).is_some_and(inside)),
+            );
+        }
+    }
+    Ok(out)
+}
+/// A Blue enfeeble on the engaged target within 20 m and whoever else its
+/// area covers: for each, one shared draw against the shared threshold plus
+/// affinity; a landed status enters the shared control store through the Bard
+/// sleep gate where it applies.
 fn release_enfeebling(
     s: &mut State,
     spell: &crate::blue_catalog::BlueSpell,
     status: crate::spellbook::Spell,
 ) -> Result<(), String> {
-    let Some(round) = s.practice.filter(|r| r.active()) else {
+    let Some(main) = s.practice.filter(|r| r.active()) else {
         return Ok(());
     };
     if !ranged_reachable(s, 20.) {
         return Ok(());
     }
+    for id in struck(s, spell.native, main.opponent.npc_id())? {
+        if let Some(round) = s.round_for_actor(id).filter(|r| r.active()) {
+            enfeeble(s, spell, status, round);
+        }
+    }
+    Ok(())
+}
+fn enfeeble(
+    s: &mut State,
+    spell: &crate::blue_catalog::BlueSpell,
+    status: crate::spellbook::Spell,
+    round: crate::practice::Round,
+) {
     let id = round.opponent.npc_id();
     let bonus = affinity_accuracy(id, spell.element) + s.blue_book.magic_accuracy();
     // A status is resisted past a half.
     let (rate, _) = super::magic_landing(s, spell.native, round, bonus, false);
     let divisor = super::magic_divisor(s, (rate, 1));
+    super::concealment_actions::shed(s, super::concealment_actions::Shed::Detectable);
     enmity_action(s, id, 0);
     let applied = divisor > 0 && {
         let target = crate::pets::Target::Enemy(id);
@@ -225,7 +277,6 @@ fn release_enfeebling(
             applied,
         },
     );
-    Ok(())
 }
 impl Authority {
     /// Chain Affinity, Burst Affinity or Azure Lore: the policy, a main Blue
@@ -301,23 +352,43 @@ fn dispels(name: &str) -> bool {
 }
 /// A stat-down (or, with `None`, a dispel) on the engaged target within
 /// 20 m: one shared draw against the threshold plus affinity; a landed mark
-/// replaces any earlier one.
+/// replaces any earlier one. ENGINE: the engine holds one mark at a time, so an
+/// area spell marks its target alone; the others it covers are only drawn into
+/// the fight (Geist Wall takes an effect from each).
 fn release_down(
     s: &mut State,
     spell: &crate::blue_catalog::BlueSpell,
     down: Option<crate::blue_set::Down>,
 ) -> Result<(), String> {
-    let Some(round) = s.practice.filter(|r| r.active()) else {
+    let Some(main) = s.practice.filter(|r| r.active()) else {
         return Ok(());
     };
     if !ranged_reachable(s, 20.) {
         return Ok(());
     }
+    let main = main.opponent.npc_id();
+    for id in struck(s, spell.native, main)? {
+        if down.is_some() && id != main {
+            continue;
+        }
+        if let Some(round) = s.round_for_actor(id).filter(|r| r.active()) {
+            lower(s, spell, down, round)?;
+        }
+    }
+    Ok(())
+}
+fn lower(
+    s: &mut State,
+    spell: &crate::blue_catalog::BlueSpell,
+    down: Option<crate::blue_set::Down>,
+    round: crate::practice::Round,
+) -> Result<(), String> {
     let id = round.opponent.npc_id();
     let bonus = affinity_accuracy(id, spell.element) + s.blue_book.magic_accuracy();
     let (rate, _) = super::magic_landing(s, spell.native, round, bonus, false);
     let roll = s.tactical.skills.percentile();
     let divisor = crate::magic_hit::divisor(u32::from(roll) * 10_000 + 5_000, rate, 1);
+    super::concealment_actions::shed(s, super::concealment_actions::Shed::Detectable);
     enmity_action(s, id, 0);
     let mut applied = divisor > 0;
     if applied {
@@ -365,16 +436,29 @@ fn shield(name: &str) -> Option<u16> {
     }
 }
 /// Self-Destruct: actual HP damage equal to the caster's current HP
-/// (authored) to the engaged target within 6 m, then the caster is knocked
-/// out; the next frame settles the KO through the ordinary loss path.
+/// (authored) to the engaged target within 6 m and every enemy round it, then
+/// the caster is knocked out; the next frame settles the KO through the ordinary loss path.
 fn release_self_destruct(s: &mut State, native: u16) -> Result<(), String> {
-    let Some(mut round) = s.practice.filter(|r| r.active()) else {
+    let Some(main) = s.practice.filter(|r| r.active()) else {
         return Ok(());
     };
     if s.health.hp == 0 || !ranged_reachable(s, 6.) {
         return Ok(());
     }
+    for id in struck(s, native, main.opponent.npc_id())? {
+        if let Some(round) = s.round_for_actor(id).filter(|r| r.active()) {
+            burst(s, native, round)?;
+        }
+    }
+    s.health.hp = 0;
+    if let Some(r) = s.practice.as_mut() {
+        r.player_hp = 0;
+    }
+    Ok(())
+}
+fn burst(s: &mut State, native: u16, mut round: crate::practice::Round) -> Result<(), String> {
     let id = round.opponent.npc_id();
+    super::concealment_actions::shed(s, super::concealment_actions::Shed::Detectable);
     enmity_action(s, id, 0);
     let before = round.enemy_hp;
     round.enemy_hp = round.enemy_hp.saturating_sub(s.health.hp);
@@ -395,14 +479,18 @@ fn release_self_destruct(s: &mut State, native: u16) -> Result<(), String> {
             amount,
         },
     );
-    if round.outcome == crate::practice::Outcome::Won {
-        award_victory(s)?;
+    beaten(s, round)
+}
+/// The reward for a foe a spell brought down: the engaged one or another.
+fn beaten(s: &mut State, round: crate::practice::Round) -> Result<(), String> {
+    if round.outcome != crate::practice::Outcome::Won {
+        return Ok(());
     }
-    s.health.hp = 0;
-    if let Some(r) = s.practice.as_mut() {
-        r.player_hp = 0;
+    if s.practice.is_some_and(|r| r.opponent == round.opponent) {
+        award_victory(s)
+    } else {
+        award_control_secondary(s, round)
     }
-    Ok(())
 }
 /// Authored Blue Magic self-heal potency: 20 + 3 × native level.
 fn healing_potency(level: u8) -> u16 {
@@ -555,7 +643,7 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
         );
         return Ok(());
     }
-    let Some(mut round) = s.practice.filter(|r| r.active()) else {
+    let Some(main) = s.practice.filter(|r| r.active()) else {
         return Ok(());
     };
     if spell.name == "Self-Destruct" {
@@ -565,9 +653,34 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
     if !ranged_reachable(s, if magical { 20. } else { 6. }) {
         return Ok(());
     }
+    let main = main.opponent.npc_id();
+    // Convergence holds an area spell to its target.
+    let targets = if magical && s.job_kit.active(crate::job_kit::Effect::Convergence) {
+        vec![main]
+    } else {
+        struck(s, native, main)?
+    };
+    // An affinity raises the whole cast and is spent once, by the first hit.
+    let mut empowered = None;
+    for id in targets {
+        if let Some(round) = s.round_for_actor(id).filter(|r| r.active()) {
+            strike(s, spell, round, magical, &mut empowered)?;
+        }
+    }
+    Ok(())
+}
+fn strike(
+    s: &mut State,
+    spell: &crate::blue_catalog::BlueSpell,
+    mut round: crate::practice::Round,
+    magical: bool,
+    empowered: &mut Option<u32>,
+) -> Result<(), String> {
+    let native = spell.native;
     let id = round.opponent.npc_id();
     let a = crate::physical::player(s);
     let d = crate::physical::enemy(s, round);
+    super::concealment_actions::shed(s, super::concealment_actions::Shed::Detectable);
     enmity_action(s, id, 0);
     let rate = crate::melee_skills::hit_rate(a.accuracy, d.evasion, a.level, d.level);
     let amount = if spell.name == "1000 Needles" {
@@ -597,7 +710,7 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
         if divisor == 0 {
             0
         } else {
-            let percent = s.blue_book.empower(false, true);
+            let percent = *empowered.get_or_insert_with(|| s.blue_book.empower(false, true));
             let base = (u32::from(magical_potency(spell.level)) * percent / 100) as u16;
             // The shared player magic attack bonus (traits, merits, Blue
             // buffs) applies to Blue nukes.
@@ -627,8 +740,9 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
         }
     } else if s.tactical.skills.roll(rate) {
         // Physical Potency merit (authored +2% per rank).
-        let percent =
-            s.blue_book.empower(true, false) * (100 + s.blue_book.physical_percent()) / 100;
+        let percent = *empowered.get_or_insert_with(|| s.blue_book.empower(true, false))
+            * (100 + s.blue_book.physical_percent())
+            / 100;
         let percent = percent * kit_99::correlation(s, native, id) / 1000;
         let base = u32::from(a.damage) * multiplier(spell.level) / 100 * percent / 100;
         let pdif = s.tactical.skills.sample_below(1_000_001);
@@ -680,10 +794,7 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
             amount,
         },
     );
-    if round.outcome == crate::practice::Outcome::Won {
-        award_victory(s)?;
-    }
-    Ok(())
+    beaten(s, round)
 }
 
 /// Authored Blue Mage Maat strike damage (doubled in its Azure Lore window).

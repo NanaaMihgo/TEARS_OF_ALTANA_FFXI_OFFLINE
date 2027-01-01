@@ -230,6 +230,34 @@ their home range), and a held target is not saved. A weapon skill
 needs no engagement and does not wait for the next swing. A monster left
 alive regains its HP slowly (ENGINE-AUTHORED pace) instead of all at once.
 
+An area spell, weapon skill or pet's move strikes every enemy within its
+radius that could be attacked, fighting or not, however many they are, and
+those it strikes join the fight (`world_core::authority` `area_targets`):
+the -ga, -ja and -ra spells, Banishga, Diaga, Sleepga and Poisonga, Horde
+Lullaby, the Blue Magic of `content/lsb/blue-areas.tsv` (round the target, or
+a cone in front of the caster), the area weapon skills (Cyclone, Shockwave,
+Earth Crusher and the like, round their target), alter egos' area moves and
+pets' area moves. Left out are people, hidden and scripted bodies, monsters on
+their way home and, in a battlefield, whoever is not part of it. ENGINE: the
+others take what an area weapon skill did to its target, where the original
+resolves each by itself; a Blue Magic cone points at the target, where the
+original's points the way the caster faces; and a blue spell that lowers a
+foe's defence or the like marks its target alone.
+
+While Invisible, Hide or Camouflage is up the player's own body, gear and
+weapon are drawn see-through (39 parts in 128, the client's own value), a
+companion's not at all, and their feet make no sound. What ends them, and
+Sneak and Deodorize, follows LandSandBoat's rules
+(`world_core::authority` `concealment_actions` has the table), each with the
+install's wear-off line: beginning a spell, using an item or an ability ends
+the three that hide the body, not Sneak; attacking, and a spell or ability
+that reaches an enemy, ends all; so does an enemy's blow, shot, spell or move
+that does damage or whose ailment takes hold, whether Sneak came from the
+spell, Silent Oil or Spectral Jig. ENGINE: a swing that misses ends nothing
+(LandSandBoat ends them for a miss too), and talking to somebody, trading or
+opening something ends Invisible. Poison and the like end nothing. A
+companion loses its own by the same rules, without a line in the log.
+
 Monsters and the player walk through each other, as in the original;
 people and things that can be spoken to or examined still stop the player,
 and monsters still keep clear of each other.
@@ -400,9 +428,10 @@ Harvesting, excavation, logging and mining points
 in 34 zones (LandSandBoat's points and drop tables, only the items the
 engine has). Examine a point holding its tool (a Pickaxe, sold in town
 shops; a Hatchet, sold by the crafting supplies; a Sickle, made by
-synthesis): half the uses find an item, a third break the tool, and a
+synthesis): half the uses find an item, and a
 point moves to another spot after four finds and comes back two minutes
-later. Without the tool, a point only says which one it wants.
+later. ENGINE: the tool never breaks (a third of the uses break it in
+LandSandBoat). Without the tool, a point only says which one it wants.
 
 ### Temporary items
 
@@ -1977,7 +2006,8 @@ stands in the way: a fight, a cast or a battlefield first ends
 frame. What has a price of its own keeps it: merit points, scrolls, quests.
 
 Composure is the main Red Mage's: accuracy by level, enhancing magic on
-yourself three times as long (thirty minutes at most), enspell damage
+yourself three times as long (thirty minutes at most; every such spell, Haste
+II, Flurry, Temper, the Gains and the spikes too), enspell damage
 threefold, and spell recasts a quarter longer. Elemental Seal gives the next
 elemental, enfeebling or dark spell within a minute 256 magic accuracy.
 Afflatus Solace adds a Stoneskin of a quarter of a cure's power, and Afflatus
@@ -2376,6 +2406,11 @@ Mamool Ja Pikeman's wyvern (a dragoon without the job special, as the
 field ones) and Chaa Paqa the Profound's elemental (The Saintly
 Invitation is a battle group whose room policy confines exactly its four
 members).
+A bomb's Self-Destruct kills it: everyone within 10 yalms of it takes a
+third of the HP it had left as fire damage (ENGINE: the game's own figures;
+LandSandBoat's are higher), lowered by a resist roll, Barfire, fire
+resistance, Shell and magic defence, and the fight pays experience and drops
+as any other. Bomb clusters do not use theirs yet.
 Outside thirteen families, TP moves show in the log and
 in their results but play no animation or effect yet, their strength is
 the engine's estimate from LandSandBoat's data, and a status the engine
@@ -3147,11 +3182,11 @@ facts for the missions LandSandBoat does not script; not played):
 - **Orichalcum Survey** (Leujaoam Sanctum, rank 2, level 50, 30
   minutes, 1,200 points; BG-Wiki's facts, LandSandBoat's places): Yahsra
   gives the orders, Nareema the armband, the Azouph Isle seal carries the
-  character to Mulwahah. He hands over a temporary Pickaxe (another when
-  one broke); nine Mining Points (LandSandBoat's rows) are worked with
+  character to Mulwahah. He hands over a temporary Pickaxe; nine Mining
+  Points (LandSandBoat's rows) are worked with
   it alone (an ordinary pickaxe does not do) at the engine's mining rates
-  (`world_core::helm`: something found 50 in 100, the pickaxe broken 33 in
-  100). One point, drawn per run, gives the temporary Orichalcum Ore once;
+  (`world_core::helm`: something found 50 in 100; ENGINE: the pickaxe never
+  breaks). One point, drawn per run, gives the temporary Orichalcum Ore once;
   the others give Zinc Ore (to the satchel) or nothing. With the ore mined
   the eight Qiqirn Miners (LandSandBoat's places) stand as hostile guards;
   handing the ore to Mulwahah meets the objective, and the Rune of Release

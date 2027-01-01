@@ -475,6 +475,9 @@ fn magical(
     let keys = puppetmaster_feedback_shared::capture_master_target(s, primary)?;
     let center = pet_actions::target_position(s, primary)
         .ok_or("Auxiliary primary retired before admission")?;
+    if area {
+        super::area_targets::gather(s, center, auxiliary::CYCLONE_RADIUS, 0)?;
+    }
     let targets = magic_targets(s, primary, area);
     let mut primary_actual = 0;
     for target in targets.iter().copied() {

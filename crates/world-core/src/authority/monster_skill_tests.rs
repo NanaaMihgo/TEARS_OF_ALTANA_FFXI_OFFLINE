@@ -459,6 +459,123 @@ fn the_self_destructing_bomb_toss_kills_the_goblin() {
         .any(|e| matches!(e.kind, crate::battle::Kind::Won { .. })));
 }
 
+/// The Self-Destruct of `name`'s family, if it has one of LandSandBoat's.
+fn explosion(name: &str) -> Option<crate::monster_skills::Skill> {
+    let t = crate::monster_skills::table();
+    let family = t
+        .family_of(name)
+        .filter(|f| crate::monster_skills::derived::is(f))?;
+    t.skills(family)
+        .into_iter()
+        .find(|s| s.definition().kind == crate::monster_skills::Kind::SelfDestruct)
+}
+/// A field bomb that is always up.
+fn bomb() -> &'static crate::field_spawns::Spawn {
+    crate::field_spawns::table()
+        .unwrap()
+        .iter()
+        .find(|s| {
+            s.window.is_none()
+                && s.condition == crate::field_spawns::Condition::Always
+                && explosion(&s.name).is_some()
+        })
+        .expect("a field bomb")
+}
+/// What the bomb's explosion with `hp` left takes from the player.
+fn blown(h: &Authority, hp: u16, away: f32) -> (Authority, u16) {
+    let mut h = h.clone();
+    let mut round = h.state.practice.unwrap();
+    round.enemy_hp = hp;
+    h.state.practice = Some(round);
+    let at = h.state.area_actor_position(bomb().id);
+    h.state.player.position = at + Vec3::Z * away;
+    h.state.health.hp = h.state.resource_caps().hp;
+    let before = h.state.health.hp;
+    let skill = explosion(&bomb().name).unwrap();
+    super::monster_skill_actions::resolve(&mut h.state, round, skill).unwrap();
+    let lost = before - h.state.health.hp;
+    (h, lost)
+}
+
+/// The user's report: a bomb that explodes deals a third of the HP it has left
+/// as fire damage to whoever is within ten yalms, and dies.
+#[test]
+fn a_bombs_self_destruct_kills_it_and_burns_everyone_within_ten_yalms() {
+    use crate::battle::Kind;
+    let mut h = field_with(bomb().id, &bomb().name);
+    assert_eq!(explosion(&bomb().name).unwrap().name(), "Self-Destruct");
+    let mut seen = std::collections::BTreeSet::new();
+    for _ in 0..40 {
+        h.advance(1. / 60.).unwrap();
+        // Resisted in full, half, quarter or eighth.
+        let (after, lost) = blown(&h, 60, 9.9);
+        assert!([20, 10, 5, 2].contains(&lost), "{lost}");
+        assert_eq!(after.state.practice.unwrap().enemy_hp, 0);
+        seen.insert(lost);
+        // By the HP it has left, not by its full HP.
+        assert!(blown(&h, 30, 1.).1 <= 10);
+        // Out of its reach nothing happens to the player; the bomb dies.
+        let (far, lost) = blown(&h, 60, 10.5);
+        assert_eq!((lost, far.state.practice.unwrap().enemy_hp), (0, 0));
+    }
+    assert!(seen.len() > 1, "never resisted: {seen:?}");
+    // Barfire and Shell lower it.
+    while blown(&h, 60, 1.).1 != 20 {
+        h.advance(1. / 60.).unwrap();
+    }
+    let mut warded = h.clone();
+    let effects = &mut warded.state.real_magic.additional.effects;
+    assert!(effects.apply(0, crate::spellbook::Spell::Barfire, 1));
+    assert_eq!(blown(&warded, 60, 1.).1, 15);
+    let mut warded = h.clone();
+    let shell = crate::spellbook::Spell::Shell;
+    assert!(warded.state.real_magic.effects.apply(0, shell));
+    assert!(blown(&warded, 60, 1.).1 < 20);
+    // A companion in reach burns too; the fight ends as won, with the
+    // experience and the drops any defeat gives.
+    let (mut after, _) = blown(&h, 60, 1.);
+    after.advance(1. / 60.).unwrap();
+    assert!(after.state.practice.is_none_or(|r| !r.active()));
+    let won = |e: &crate::battle::Entry| matches!(e.kind, Kind::Won { .. });
+    assert!(after.state.battle.entries().iter().any(won));
+}
+
+/// The same for a bomb beside the one fought.
+#[test]
+fn a_bomb_beside_the_focus_dies_of_its_own_explosion_too() {
+    use crate::battle::Kind;
+    const ORC: u32 = 0x0106_4084;
+    const BOMB: u32 = 0x0106_40f5;
+    let mut h = super::aggro_tests::field(
+        20,
+        &[
+            (ORC, "Orcish Fodder", Vec3::new(0., 0., -3.)),
+            (BOMB, "Bomb", Vec3::new(3., 0., -3.)),
+        ],
+        crate::session_rules::Rules::DEFAULT,
+    );
+    // West Ronfaure's Bombs are up by night.
+    while crate::field_spawns::dormant(BOMB, h.state.clock) {
+        h.state.clock.tick();
+    }
+    for id in [ORC, BOMB] {
+        assert!(super::aggro_actions::admit(&mut h.state, id, 0));
+    }
+    let round = h.state.round_for_actor(BOMB).unwrap();
+    let hp = h.state.health.hp;
+    let skill = explosion("Bomb").unwrap();
+    super::monster_skill_actions::resolve(&mut h.state, round, skill).unwrap();
+    assert!(h.state.health.hp < hp);
+    for _ in 0..3 {
+        h.advance(1. / 60.).unwrap();
+    }
+    let active = |id| h.state.round_for_actor(id).is_some_and(|r| r.active());
+    assert!(!active(BOMB) && active(ORC));
+    assert!(!h.state.area_combat.available(BOMB), "it still stands");
+    let won = |e: &crate::battle::Entry| matches!(e.kind, Kind::Won { .. });
+    assert!(h.state.battle.entries().iter().any(won), "no reward");
+}
+
 /// re768: Defense Boost and Warcry scale the older melee path's flat
 /// strikes (careers without the physical pack).
 #[test]

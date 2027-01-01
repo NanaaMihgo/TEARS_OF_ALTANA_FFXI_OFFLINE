@@ -147,6 +147,7 @@ fn aspir(state: &mut State, cast: crate::real_magic::Cast) -> Result<bool, Strin
             mp: drained,
         },
     );
+    super::concealment_actions::shed(state, super::concealment_actions::Shed::Detectable);
     enmity_action(state, id, 0);
     Ok(true)
 }
@@ -158,6 +159,7 @@ fn poison(state: &mut State, cast: crate::real_magic::Cast) -> Result<bool, Stri
     let Some((primary, center)) = engaged(state, cast) else {
         return Ok(false);
     };
+    super::area_targets::gather(state, center, 10., 0)?;
     let mut landed = false;
     for round in state.combat_rounds().into_iter().flatten() {
         if !round.active() {
@@ -199,6 +201,7 @@ fn poison(state: &mut State, cast: crate::real_magic::Cast) -> Result<bool, Stri
         if applied {
             hurt_control_target(state, id, false);
         }
+        super::concealment_actions::shed(state, super::concealment_actions::Shed::Detectable);
         enmity_action(state, id, 0);
         landed |= applied;
     }
@@ -224,6 +227,7 @@ fn mark(state: &mut State, cast: crate::real_magic::Cast) -> Result<bool, String
             mp: 0,
         },
     );
+    super::concealment_actions::shed(state, super::concealment_actions::Shed::Detectable);
     enmity_action(state, id, 0);
     Ok(true)
 }
@@ -260,6 +264,7 @@ fn steal(state: &mut State, cast: crate::real_magic::Cast) -> Result<bool, Strin
             mp: 0,
         },
     );
+    super::concealment_actions::shed(state, super::concealment_actions::Shed::Detectable);
     enmity_action(state, id, 0);
     Ok(true)
 }

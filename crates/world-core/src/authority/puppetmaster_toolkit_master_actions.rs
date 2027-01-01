@@ -156,6 +156,7 @@ pub(super) fn master_ws_effect(
     }
     let source = Target::Friendly(Recipient::Player);
     let origin = s.player.position;
+    super::area_targets::gather(s, origin, master::AREA_RADIUS, 0)?;
     let mut targets: Vec<_> = s
         .combat_rounds()
         .into_iter()

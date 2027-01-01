@@ -18,14 +18,14 @@ const ORC3: u32 = 0x0106_408a;
 /// A Wild Rabbit: never aggressive, never links.
 const RABBIT: u32 = 0x0106_4009;
 
-fn send(h: &mut Authority, command: Command) -> bool {
+pub(super) fn send(h: &mut Authority, command: Command) -> bool {
     h.request(Request {
         sequence: h.next_sequence(),
         command,
     })
     .unwrap()
 }
-fn step(h: &mut Authority, ticks: u32) {
+pub(super) fn step(h: &mut Authority, ticks: u32) {
     for _ in 0..ticks {
         h.advance(1. / 60.).unwrap();
     }
@@ -36,10 +36,15 @@ fn on() -> Rules {
 
 /// A level-`level` player at the origin; each actor at its home, facing
 /// +z (heading 0). The ordinary ambient roster is available.
-fn field(level: u8, actors: &[(u32, &str, Vec3)], rules: Rules) -> Authority {
+pub(super) fn field(level: u8, actors: &[(u32, &str, Vec3)], rules: Rules) -> Authority {
     field_in(100, level, actors, rules)
 }
-fn field_in(zone: u16, level: u8, actors: &[(u32, &str, Vec3)], rules: Rules) -> Authority {
+pub(super) fn field_in(
+    zone: u16,
+    level: u8,
+    actors: &[(u32, &str, Vec3)],
+    rules: Rules,
+) -> Authority {
     let source = bard_actions::tests::enfeebling_fixture(level, true, false, false);
     let actors = actors
         .iter()
@@ -130,7 +135,7 @@ fn engage_and_act(h: &mut Authority, id: u32) {
         assert!(engage_actions::provoke(&mut h.state, opponent));
     }
 }
-fn fighting(h: &Authority, id: u32) -> bool {
+pub(super) fn fighting(h: &Authority, id: u32) -> bool {
     h.state.round_for_actor(id).is_some_and(|r| r.active())
 }
 fn focus(h: &Authority) -> Option<u32> {

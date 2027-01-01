@@ -21,6 +21,8 @@
 # - two drops the engine has no item for: Fort Karugo-Narugo [S]'s Optical Needle (weight
 #   50) and Oldton Movalpolos' Goblin Die (weight 570); their weight is dropped, so the
 #   other drops of those two areas come up a little more often.
+# ENGINE: the tools never break (the game's choice for a single player). The break
+#   column is 0 where LandSandBoat's *_BREAK_CHANCE is 33.
 # Lines:
 #   tool   kind  item  rate  break   the kind's tool, the percent chance a use finds
 #                                    anything and the percent chance the tool breaks
@@ -28,10 +30,10 @@
 #   spot   zone  kind  x  y  z       a spot the zone's points stand at
 #   drop   zone  kind  weight  item  name   one drop of the zone's table (LandSandBoat's
 #                                    weight; name is LandSandBoat's item enum name)
-tool	HARVESTING	1020	50	33
-tool	EXCAVATION	605	50	33
-tool	LOGGING	1021	50	33
-tool	MINING	605	50	33
+tool	HARVESTING	1020	50	0
+tool	EXCAVATION	605	50	0
+tool	LOGGING	1021	50	0
+tool	MINING	605	50	0
 # WAJAOM_WOODLANDS
 point	51	HARVESTING	01033266
 point	51	HARVESTING	01033267

@@ -1,0 +1,60 @@
+# Tears of Altana Offline: the Blue Magic that strikes an area (world_core::blue_catalog).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server
+#   commit 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29)
+# LICENSE: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
+#   table copied from it, kept under that licence). Data only: no emulator
+#   code or script was copied into the engine (docs/research/provenance.md).
+# Derived from:
+#   sql/spell_list.sql (the `spell_list` table: AOE and radius of every row of
+#     the engine's Blue Magic that is cast on an enemy and reaches more than it).
+# Modified: the columns kept, the shape spelled out, the radius in yalms.
+# Columns:
+#   native   the spell id (the client's)
+#   name     the engine's name of the row, for the reader (checked)
+#   shape    around: every enemy within the radius of the target;
+#            cone: every enemy within the radius of the caster, in front
+#   radius   yalms
+native	name	shape	radius
+513	Venom Shell	around	5
+515	Maelstrom	around	5
+524	Sandspin	around	5
+531	Ice Break	around	5
+533	Self-Destruct	around	5
+534	Mysterious Light	around	5
+535	Cold Wave	around	5
+536	Poison Breath	cone	5
+537	Stinking Gas	around	5
+541	Blood Saber	around	5
+544	Cursed Sphere	around	5
+548	Filamented Hold	cone	5
+555	Magnetite Cloud	cone	5
+561	Frightful Roar	around	5
+563	Hecatomb Wave	cone	5
+564	Body Slam	around	5
+565	Radiant Breath	cone	5
+572	Sound Blast	around	5
+575	Jettatura	cone	5
+576	Yawn	around	5
+584	Sheep Song	around	5
+587	Claw Cyclone	around	5
+588	Lowing	around	5
+591	Heat Breath	cone	5
+595	1000 Needles	around	5
+598	Soporific	around	5
+604	Bad Breath	cone	5
+605	Geist Wall	around	5
+606	Awful Eye	cone	5
+608	Frost Breath	cone	5
+610	Infrasonics	cone	5
+612	Actinic Burst	around	5
+616	Temporal Shift	around	5
+618	Blastbomb	around	5
+620	Battle Dance	around	5
+621	Sandspray	cone	5
+622	Grand Slam	around	5
+626	Bomb Toss	around	5
+628	Frypan	around	5
+629	Flying Hip Press	around	5
+633	Enervation	around	10
+640	Tail Slap	around	5
+654	Sub-zero Smash	around	5

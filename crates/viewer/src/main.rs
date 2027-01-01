@@ -7842,7 +7842,9 @@ impl App {
                 }
                 // The feet that came down (the Mog House room has no
                 // ground record of its own: ENGINE, silent).
-                let on_foot = moving && state.room().is_none() && state.ride.is_none();
+                // Nor has an unseen body's step one, in the client.
+                let on_foot =
+                    moving && state.room().is_none() && state.ride.is_none() && !state.unseen(0);
                 let steps = animation.footfalls(on_foot && self.step_sounds.is_some());
                 let step_area = state.area.as_ref().map(|a| a.binding().area_ordinal);
                 if let (true, Some(bgm), Some(sounds), Some(area)) = (
@@ -8009,12 +8011,21 @@ impl App {
                         }
                     }
                 }
+                // A companion that is Invisible is not drawn.
+                let unseen = match &npc.animation {
+                    npc_animation::Playback::Companion { member, .. } => {
+                        state.unseen(*member as u8)
+                    }
+                    _ => false,
+                };
+                let shown = play::unseen_opacity(unseen, false);
                 if play::is_streamed(state, npc.id) {
                     // Fading in or out at the draw distance, with its
                     // weapon and arms (one layer per opacity).
                     let alpha = play::fade_opacity(presence)
                         * npc.animation.defeat_alpha(state, npc.id).unwrap_or(1.)
-                        * appear.unwrap_or(1.);
+                        * appear.unwrap_or(1.)
+                        * shown;
                     npc.renderer.set_layer_opacity(alpha);
                     if let Some((_, weapon)) = &mut npc.weapon {
                         weapon.set_layer_opacity(alpha);
@@ -8028,6 +8039,16 @@ impl App {
                     npc.renderer.set_layer_opacity(alpha);
                     for arm in &mut npc.arms {
                         arm.set_layer_opacity(alpha);
+                    }
+                } else if matches!(npc.animation, npc_animation::Playback::Companion { .. })
+                    && npc.renderer.layer_opacity() != shown
+                {
+                    npc.renderer.set_layer_opacity(shown);
+                    if let Some((_, weapon)) = &mut npc.weapon {
+                        weapon.set_layer_opacity(shown);
+                    }
+                    for arm in &mut npc.arms {
+                        arm.set_layer_opacity(shown);
                     }
                 }
                 if let (
@@ -8085,7 +8106,7 @@ impl App {
                 if let (true, true, Some((at, moving))) = (hears_steps, posed.is_some(), walker) {
                     let near = at.distance_squared(ear) <= step_sounds::RANGE.powi(2);
                     if let Some(body) = npc.animation.walking_body() {
-                        if body.footfalls(moving && active && near) > 0 {
+                        if body.footfalls(moving && active && near && !unseen) > 0 {
                             steps.push((at, (body.look_race() as u8, body.feet_model())));
                         }
                     }
@@ -10871,14 +10892,13 @@ impl ApplicationHandler for App {
                                             }
                                         }
                                     });
-                            if let Some(show) = &emote_show {
-                                actor.set_layer_opacity(show.alpha);
-                                weapon.set_layer_opacity(show.alpha);
-                                sidearm.0.set_layer_opacity(show.alpha);
-                            } else if actor.layer_opacity() != 1. {
-                                actor.set_layer_opacity(1.);
-                                weapon.set_layer_opacity(1.);
-                                sidearm.0.set_layer_opacity(1.);
+                            // See-through while Invisible, with its gear.
+                            let shown = play::unseen_opacity(state.unseen(0), true)
+                                * emote_show.as_ref().map_or(1., |show| show.alpha);
+                            if emote_show.is_some() || actor.layer_opacity() != shown {
+                                actor.set_layer_opacity(shown);
+                                weapon.set_layer_opacity(shown);
+                                sidearm.0.set_layer_opacity(shown);
                             }
                             // Gate E1: the event hides or fades the player.
                             if let Some(view) = self

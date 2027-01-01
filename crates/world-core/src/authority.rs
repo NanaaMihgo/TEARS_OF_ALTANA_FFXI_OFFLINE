@@ -11,6 +11,9 @@ mod ambient_magic_tests;
 mod ambient_pet_tests;
 #[cfg(test)]
 mod ambient_tests;
+mod area_targets;
+#[cfg(test)]
+mod area_targets_tests;
 mod bard_actions;
 mod bard_enemy_actions;
 mod bard_enfeebling_actions;
@@ -189,6 +192,9 @@ mod bcnm_actions;
 mod chocobo_actions;
 mod coin_exchange_actions;
 /// Conquest points, the conquest guards and their stock (`crate::conquest`).
+mod concealment_actions;
+#[cfg(test)]
+mod concealment_tests;
 mod conquest_actions;
 #[cfg(test)]
 mod conquest_tests;
@@ -12869,6 +12875,8 @@ impl Authority {
         // re760: the skill record trains at the session's skill-up rate.
         adopt_skill_ups(candidate.state.as_mut());
         let peaceful = !aggro_actions::busy(&candidate.state);
+        let concealed = concealment_actions::before(&candidate.state);
+        let scene = concealment_actions::scene(&candidate.state);
         // A job ability is used on the run: the run goes on after it.
         let ability = crate::ability_effects::used_ability(&request.command).is_some();
         let run = ability.then(|| cast_actions::pause_run(&mut candidate));
@@ -12916,6 +12924,10 @@ impl Authority {
         if changed && peaceful {
             aggro_actions::begun(candidate.state.as_mut());
         }
+        if changed {
+            concealment_actions::commanded(candidate.state.as_mut(), &request.command, concealed);
+        }
+        concealment_actions::announce(candidate.state.as_mut(), concealed.up(), scene);
         holdings_actions::settle(candidate.state.as_mut())?;
         // re811: the Auction House follows the main job and its level.
         candidate.refresh_auction_stock();
@@ -15994,18 +16006,6 @@ impl Authority {
                 face_opponent(&mut self.state, opponent);
             }
         }
-        if changed
-            && (matches!(
-                request.command,
-                Command::Engage
-                    | Command::HeavySwing
-                    | Command::WaspSting
-                    | Command::Combo
-                    | Command::UseWeaponSkill(_)
-            ) || matches!(request.command,Command::CastReal(s) if !s.friendly()))
-        {
-            self.state.real_magic.additional.effects.remove(0, 5);
-        }
         if changed {
             if matches!(
                 request.command,
@@ -16275,6 +16275,8 @@ impl Authority {
         // command, here; one begun in the frame, after it).
         fishing_actions::interrupt(self.state.as_mut());
         let titles_before = crate::titles::implied(&titles_done(&self.state));
+        let concealed = concealment_actions::Concealed::of(&self.state);
+        let scene = concealment_actions::scene(&self.state);
         if self.state.puppetmaster_feedback.adopted() || self.state.mixed.used() {
             // Preserve all phase order while making newly checked runtime
             // failures atomic across clocks, resources, motion and events.
@@ -16285,6 +16287,7 @@ impl Authority {
         } else {
             self.advance_inner(elapsed)?;
         }
+        concealment_actions::announce(self.state.as_mut(), concealed, scene);
         fishing_actions::interrupt(self.state.as_mut());
         // re811: a level gained in the field restocks the Auction House.
         self.refresh_auction_stock();
@@ -16354,6 +16357,7 @@ impl Authority {
         let cop_before = cop_actions::view(state);
         let mut zilart_changed = false;
         while self.accumulator >= 1. / 60. {
+            let concealed = concealment_actions::Step::begin(state);
             // re774: aggressive field monsters and their linking kin
             // engage (a no-op unless the session turned aggression on).
             aggro_actions::settle_unaware(state);
@@ -17003,14 +17007,16 @@ impl Authority {
                 || state.medicine.locked(0);
             let real_pending_before_tick =
                 state.real_magic.event() == crate::real_magic::Event::Pending;
-            if state.career.real_spells_enabled()
-                && !real_pending_before_tick
-                && samurai_spell_clock
-            {
-                // Fast Cast and Elemental Celerity shorten the completion
-                // threshold; the stored cast phase and recast stay valid.
-                let cast_percent = state.real_cast_percent();
-                state.real_magic.advance_tick_hasted(cast_percent)?;
+            if state.career.real_spells_enabled() && !real_pending_before_tick {
+                if samurai_spell_clock {
+                    // Fast Cast and Elemental Celerity shorten the completion
+                    // threshold; the stored cast phase and recast stay valid.
+                    let cast_percent = state.real_cast_percent();
+                    state.real_magic.advance_tick_hasted(cast_percent)?;
+                } else {
+                    state.real_magic.additional.tick_effects();
+                }
+                state.mixed.complete_magic.tick_overflow();
             }
             let casting_before_tick = state.magic.casting.is_some();
             let mut spell_ready = state.magic.tick_for_cap(
@@ -18504,6 +18510,7 @@ impl Authority {
                     continue;
                 }
                 if strike.amount > 0 {
+                    concealment_actions::struck(state, 0);
                     wake_enemy_magic_target(state, 0);
                     state.health.resting = None;
                 }
@@ -20007,6 +20014,7 @@ impl Authority {
             }
             kit_99::swung(state, &kit_swings);
             if let Some(hit) = player_swing_taken.filter(|n| *n > 0) {
+                concealment_actions::struck(state, 0);
                 state.gear_damage_to_mp(hit, covered_companion.is_some());
                 state.health.resting = None;
             }
@@ -20415,6 +20423,7 @@ impl Authority {
                 if lost {
                     state.real_magic.return_payment();
                 } else if let Some(target) = cast.target {
+                    concealment_actions::shed(state, concealment_actions::Shed::Detectable);
                     aggro_actions::landed(state, target.npc_id());
                 }
                 if state.real_magic.resolve(hit)? {
@@ -20509,6 +20518,7 @@ impl Authority {
                 let source = crate::battle::Source::Prototype(state.magic.spell);
                 let target = state.magic.target;
                 if let Some(target) = target.filter(|_| !state.magic.spell.healing()) {
+                    concealment_actions::shed(state, concealment_actions::Shed::Detectable);
                     aggro_actions::landed(state, target.npc_id());
                 }
                 match state.magic.spell {
@@ -20805,6 +20815,7 @@ impl Authority {
             bard_hostile_actions::reconcile(state);
             bard_tempo_actions::normalize(state)?;
             sync_fire_population(state);
+            concealed.end(state);
             self.accumulator -= 1. / 60.;
             if state.item_use.ready().is_some() {
                 self.accumulator = 0.;
@@ -21071,6 +21082,7 @@ impl Authority {
                 },
             );
         }
+        let struck_at = control_position(&next, opponent.npc_id());
         let mut landed_damage = false;
         let mut feedback_contact = false;
         let mut feedback_actual = 0u16;
@@ -21275,6 +21287,10 @@ impl Authority {
             feedback_contact,
             feedback_actual,
         )?;
+        if let Some(center) = struck_at {
+            let main = opponent.npc_id();
+            area_targets::weapon_skill(&mut next, id, main, center, feedback_actual, spent_tp)?;
+        }
         if id == crate::weapon_skills::Id::ShieldBreak
             && landed_damage
             && next.practice.is_some_and(|r| r.active())
@@ -29516,6 +29532,7 @@ fn hurt_player(state: &mut State, damage: u16) -> u16 {
         .support_abilities
         .record_misery_damage(amount, state.resource_caps().hp);
     if amount > 0 {
+        concealment_actions::struck(state, 0);
         state.gear_damage_to_mp(amount, false);
         state.summoner.cancel_summon();
         state.ranger.break_camouflage();
@@ -29564,6 +29581,7 @@ fn hurt_companion_untold(
     let damage = summoner_incoming(&mut state.summoner_wards, member as u8, damage);
     let event = state.party_battle.hurt(member, damage);
     if matches!(event, crate::party_battle::Event::Hurt(_, n) if n > 0) {
+        concealment_actions::struck(state, member as u8);
         wake_enemy_magic_target(state, member as u8);
     }
     event
@@ -31407,6 +31425,15 @@ fn tick_projectile(state: &mut State) -> Result<(), String> {
         return Ok(());
     };
     let channel = state.ranger.channel();
+    concealment_actions::shed(
+        state,
+        // Whether Camouflage holds is rolled with the shot, below.
+        if channel.is_some_and(|c| c.camouflage()) {
+            concealment_actions::Shed::Quiet
+        } else {
+            concealment_actions::Shed::Detectable
+        },
+    );
     aggro_actions::landed(state, p.target);
     let Some(mut round) = state
         .round_for_actor(p.target)
@@ -31603,6 +31630,9 @@ fn tick_projectile(state: &mut State) -> Result<(), String> {
     }
     if let Some(ch) = channel {
         let camo_kept = !ch.camouflage() || state.tactical.skills.roll(50);
+        if !camo_kept {
+            concealment_actions::shed(state, concealment_actions::Shed::Detectable);
+        }
         let refund = state.ranger.complete_channel(
             ch,
             successful_paid.is_some(),
@@ -31992,6 +32022,7 @@ fn apply_area_damage_spell(
         return Ok(false);
     }
 
+    area_targets::gather(state, center, radius, 0)?;
     let mut resolved = false;
     let mut most = 0;
     for mut round in state.combat_rounds().into_iter().flatten() {
@@ -32136,6 +32167,9 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
     }
     let mut success = false;
     let manifested = scholar_kit_actions::manifested(state, cast.spell as u16);
+    if crate::control_magic::area_spell(cast.spell) || manifested {
+        area_targets::gather(state, center, 10., 0)?;
+    }
     let rounds = state.combat_rounds();
     for mut r in rounds.into_iter().flatten().filter(|r| r.active()) {
         let id = r.opponent.npc_id();
@@ -58439,6 +58473,88 @@ mod physical_authority_tests {
                 low.state.support_ability_blocker(Ability::Composure),
                 Some("Job level too low")
             );
+        }
+
+        /// Composure reaches every enhancing spell the player casts on
+        /// itself, whichever record keeps it, and the time shown is the time
+        /// it really has: three times its own, falling by a second a second.
+        #[test]
+        fn composure_lengthens_and_shows_every_enhancing_effect() {
+            use crate::spellbook::Spell;
+            let own = crate::support_magic::duration;
+            let timed = crate::complete_magic::duration;
+            let capped = |ticks: u32| (ticks * 3).min(30 * 60 * 60);
+            let mut h = armed(Job::RedMage, 50);
+            re801_tests::with_additional(&mut h);
+            h.state
+                .party_battle
+                .absorption
+                .adopt(h.state.career, true)
+                .unwrap();
+            let buffs = [Spell::Haste, Spell::Refresh, Spell::Protect, Spell::Enfire];
+            let rows = [Spell::Phalanx, Spell::Barfire, Spell::BlazeSpikes];
+            for spell in buffs {
+                assert!(h.state.real_magic.effects.apply(0, spell), "{spell:?}");
+            }
+            for spell in rows {
+                let effects = &mut h.state.real_magic.additional.effects;
+                assert!(effects.apply(0, spell, 1), "{spell:?}");
+            }
+            assert!(h.state.apply_absorption(0, 100, crate::stoneskin::DURATION));
+            let shown = |h: &Authority| -> Vec<u32> {
+                let support: Vec<_> = h.state.support_left().collect();
+                let all = h.state.timed_left();
+                buffs
+                    .iter()
+                    .map(|s| support.iter().find(|r| r.1 == *s).unwrap().2)
+                    .chain(
+                        rows.iter()
+                            .map(|s| all.iter().find(|r| r.0 == *s as u16).unwrap().1),
+                    )
+                    .chain(h.state.stoneskin_left())
+                    .collect()
+            };
+            // Without it, the record's own time.
+            let full: Vec<u32> = buffs
+                .iter()
+                .map(|s| own(*s))
+                .chain(rows.iter().map(|s| timed(*s)))
+                .chain([u32::from(crate::stoneskin::DURATION)])
+                .collect();
+            assert_eq!(shown(&h), full);
+            assert!(send(&mut h, Command::UseSupportAbility(Ability::Composure)));
+            let long: Vec<u32> = full.iter().copied().map(capped).collect();
+            assert_eq!(shown(&h), long);
+            // No alter ego casts anything anew.
+            for m in crate::party::Member::ALL {
+                h.state.party_battle.hurt(m, u16::MAX);
+            }
+            for _ in 0..3 {
+                let before = shown(&h);
+                h.state.health.hp = h.state.resource_caps().hp;
+                step(&mut h, 200);
+                for (i, (was, is)) in before.iter().zip(shown(&h)).enumerate() {
+                    let fell = was - is;
+                    assert!((194..=206).contains(&fell), "effect {i} fell {fell}");
+                }
+            }
+            // The ones kept beside (Haste II, the Gains): set at the cast, on
+            // the caster alone, and no spell of another skill.
+            let plain = armed(Job::RedMage, 50);
+            let lasts = |h: &Authority, spell, actor| {
+                kit_spells::lasting(&h.state, spell, actor, 180) / crate::job_kit::TICKS
+            };
+            for spell in [
+                Spell::HasteII,
+                Spell::FlurryII,
+                Spell::Temper,
+                Spell::GainStr,
+            ] {
+                assert_eq!(lasts(&plain, spell, 0), 180, "{spell:?}");
+                assert_eq!(lasts(&h, spell, 0), 540, "{spell:?}");
+                assert_eq!(lasts(&h, spell, 1), 180, "{spell:?}");
+            }
+            assert_eq!(lasts(&h, Spell::Enlight, 0), 180);
         }
 
         /// Elemental Seal: 256 magic accuracy for the next elemental,

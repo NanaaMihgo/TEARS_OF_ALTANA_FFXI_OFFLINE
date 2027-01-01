@@ -230,6 +230,11 @@ fn damage_pet(
         duel.recipient = pet_actions::fighter_with_effects(state, pet)?;
     }
     let (_, amount) = damage_in(state, round, duel, m);
+    let amount = if m.kind == Kind::SelfDestruct {
+        blast(state, round, None, pet.level(), amount)
+    } else {
+        amount
+    };
     let magical = matches!(m.kind, Kind::Magical | Kind::SelfDestruct);
     strike_pet(state, id, pet, amount, magical, m.area > 0)
 }
@@ -316,25 +321,21 @@ fn damage_in(
             // Careers before the physical pack keep the authored flat strike.
             None => (true, scale(round.enemy_base_damage(), m.percent).max(1)),
         },
-        Kind::Magical | Kind::SelfDestruct => {
+        Kind::Magical => {
             let level = crate::melee_skills::foe_level(round);
             let target_level = duel.map_or(level, |d| d.recipient.level);
-            // re768: a self-destruct's base is the user's remaining HP / 3
-            // (LandSandBoat's bomb_toss_suicide).
-            let base = if m.kind == Kind::SelfDestruct {
-                round.enemy_hp / 3
-            } else {
-                round.enemy_base_damage()
-            };
             (
                 true,
                 crate::battle_magic::level_corrected(
-                    scale(base, m.percent).max(1),
+                    scale(round.enemy_base_damage(), m.percent).max(1),
                     level,
                     target_level,
                 ),
             )
         }
+        // re768: the base is the user's remaining HP / 3 (LandSandBoat's
+        // bomb_toss_suicide); each one it reaches resists it ([`blast`]).
+        Kind::SelfDestruct => (true, scale(round.enemy_hp / 3, m.percent).max(1)),
         // re778: a breath is the user's remaining HP times its basis
         // points, at most its cap (LandSandBoat's mobBreathMove).
         Kind::Breath => {
@@ -345,6 +346,42 @@ fn damage_in(
         // re753: lands on every target, deals nothing, afflicts.
         Kind::Enfeeble => (true, 0),
     }
+}
+
+/// What the explosion of monster `round` does to friendly `actor` (`None`: the
+/// player's pet of `level`) out of `amount`: fire damage, resisted in full,
+/// half, quarter or eighth as a monster's Fire is, then lowered by a bar
+/// spell, runes and worn fire resistance, Shell and magic defence.
+/// ENGINE: the roll that resists a spell altogether leaves an eighth here.
+fn blast(
+    state: &State,
+    round: crate::practice::Round,
+    actor: Option<u8>,
+    level: u8,
+    amount: u16,
+) -> u16 {
+    use crate::spellbook::Spell::Fire;
+    let caster = crate::melee_skills::foe_level(round);
+    let evaded = if actor == Some(0) {
+        state.gear_evasion_shift(Fire as u16, caster)
+    } else {
+        0
+    };
+    let divisor = crate::campaign_magic::resistance_divisor_with_adjustment(
+        state.clock.ticks(),
+        Fire,
+        actor.map_or(round.opponent.npc_id(), u32::from),
+        caster,
+        level,
+        evaded,
+    );
+    let n = (amount / if divisor == 0 { 8 } else { u16::from(divisor) }).max(1);
+    let Some(actor) = actor else {
+        return n;
+    };
+    let n = complete_spells::elemental_damage(state, actor, Fire, n);
+    let n = state.real_magic.effects.magical(actor, n);
+    paladin_actions::magic_damage(state, actor, n)
 }
 
 /// re768: a status guard refuses every status (Perfect Defense-style wards,
@@ -389,13 +426,22 @@ pub(super) fn meets_gaze(state: &State, id: u32, actor: u8) -> bool {
 }
 
 fn afflict(state: &mut State, actor: u8, m: &ms::Move, potency: u16) {
-    inflict(state, actor, m.effect, m.ticks, potency);
+    if inflict(state, actor, m.effect, m.ticks, potency) {
+        super::concealment_actions::struck(state, actor);
+    }
 }
-/// Put `effect` on friendly `actor` for `ticks`, resisted as a monster's.
-pub(super) fn inflict(state: &mut State, actor: u8, effect: Effect, ticks: u16, potency: u16) {
+/// Put `effect` on friendly `actor` for `ticks`, resisted as a monster's:
+/// whether it took hold.
+pub(super) fn inflict(
+    state: &mut State,
+    actor: u8,
+    effect: Effect,
+    ticks: u16,
+    potency: u16,
+) -> bool {
     let now = state.clock.ticks();
     let Some(status) = effect.status() else {
-        return;
+        return false;
     };
     if actor == 0 {
         let resisted = match status {
@@ -408,7 +454,7 @@ pub(super) fn inflict(state: &mut State, actor: u8, effect: Effect, ticks: u16, 
             s => super::ailment_actions::resisted_by(s),
         };
         if resisted.is_some_and(|m| state.gear_resists_status(m)) {
-            return;
+            return false;
         }
     }
     let landed = match effect {
@@ -454,7 +500,7 @@ pub(super) fn inflict(state: &mut State, actor: u8, effect: Effect, ticks: u16, 
         Effect::Status(status) => {
             let ticks = super::ailment_actions::length(actor, status, ticks);
             if ticks == 0 {
-                return;
+                return false;
             }
             state
                 .monster_statuses
@@ -467,6 +513,7 @@ pub(super) fn inflict(state: &mut State, actor: u8, effect: Effect, ticks: u16, 
     if landed {
         announce(state, ms::Holder::Friendly(actor), status);
     }
+    landed
 }
 
 /// re768: whether friendly `actor` still holds `status` (a watched status
@@ -757,7 +804,7 @@ pub(super) fn resolve(
         .of(m.potency, crate::melee_skills::foe_level(round));
     // The player's pet, when it tops the monster's enmity, takes the move
     // (its damage: a pet holds none of these statuses).
-    let pet = pet_actions::defender(state, id);
+    let mut pet = pet_actions::defender(state, id);
     let primary = physical_party_defender_for(state, id).filter(|_| pet.is_none());
     let mut targets = if pet.is_some() {
         Vec::new()
@@ -796,6 +843,18 @@ pub(super) fn resolve(
                     targets.push(Some(member));
                 }
             }
+            // An explosion reaches whoever is near, its target only if it
+            // is, and the player's pet too.
+            if m.kind == Kind::SelfDestruct {
+                targets.retain(|t| match t {
+                    None => near(state.player.position),
+                    Some(member) => near(state.party_battle.actor(*member).position),
+                });
+                let (scene, _) = pet_actions::scene(state);
+                pet = Some(state.pets.player())
+                    .filter(|p| p.alive() && p.placed() && p.scene() == scene)
+                    .filter(|p| near(p.position()));
+            }
         }
     }
     let mut dealt = match pet {
@@ -829,7 +888,13 @@ pub(super) fn resolve(
                 };
                 let amount = match m.kind {
                     Kind::Physical => state.gear_taken(amount, Mod::PhysicalTaken),
-                    Kind::Magical | Kind::SelfDestruct => state.gear_taken(amount, Mod::MagicTaken),
+                    Kind::Magical => state.gear_taken(amount, Mod::MagicTaken),
+                    // With the worn gear's share of magic damage.
+                    Kind::SelfDestruct if amount > 0 => {
+                        let level = crate::melee_skills::career_level(state.career);
+                        blast(state, round, Some(0), level, amount)
+                    }
+                    Kind::SelfDestruct => 0,
                     Kind::Breath => state.gear_taken(amount, Mod::BreathTaken),
                     Kind::Heal | Kind::Buff | Kind::Enfeeble => amount,
                 };
@@ -866,6 +931,12 @@ pub(super) fn resolve(
                 dealt = dealt.saturating_add(actual);
             }
             Some(member) => {
+                let amount = if m.kind == Kind::SelfDestruct {
+                    let level = state.party_battle.level();
+                    blast(state, round, Some(member as u8), level, amount)
+                } else {
+                    amount
+                };
                 let actual = if amount > 0 {
                     match hurt_companion_untold(state, member, amount) {
                         crate::party_battle::Event::Hurt(_, n) => n,
@@ -903,12 +974,22 @@ pub(super) fn resolve(
             store_control_round(state, r)?;
         }
     }
-    // re768: the self-destructing Bomb Toss leaves its user dead (its round
-    // ends as won on its next step, as any defeat does).
+    // re768: the self-destructing Bomb Toss and a bomb's Self-Destruct leave
+    // their user dead (its round ends as won on its next step, as any defeat
+    // does: as in LandSandBoat, whoever fought it gets its experience and
+    // drops).
     if m.kind == Kind::SelfDestruct {
         if let Some(mut r) = state.round_for_actor(id).filter(|r| r.active()) {
             r.enemy_hp = 0;
-            store_control_round(state, r)?;
+            if state.practice.is_some_and(|p| p.opponent == r.opponent) {
+                store_control_round(state, r)?;
+            } else {
+                // One beside the one fought has no such step: it ends here, as
+                // one an area spell brings down.
+                r.finish(crate::practice::Outcome::Won);
+                store_control_round(state, r)?;
+                award_control_secondary(state, r)?;
+            }
         }
     }
     Ok(())

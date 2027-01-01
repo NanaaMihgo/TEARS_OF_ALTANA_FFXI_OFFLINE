@@ -419,6 +419,7 @@ impl Authority {
         let id = round.opponent.npc_id();
         let damage = s.job_scale(s.health.hp, "mijin_gakure_effect", 3);
         s.ninja_runtime.pay_mijin();
+        super::concealment_actions::shed(s, super::concealment_actions::Shed::Detectable);
         enmity_action(s, id, 0);
         let before = round.enemy_hp;
         round.enemy_hp = round.enemy_hp.saturating_sub(damage);
@@ -579,6 +580,7 @@ fn release_elemental(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Resu
         affinity_accuracy(id, row.element) + rider_bonus + s.ninja_runtime.merits().accuracy();
     let landing = super::magic_landing(s, row.native, round, bonus, false);
     let divisor = super::magic_divisor(s, landing);
+    super::concealment_actions::shed(s, super::concealment_actions::Shed::Detectable);
     enmity_action(s, id, 0);
     let mut amount = 0;
     if divisor > 0 {
@@ -652,6 +654,7 @@ fn release_enfeebling(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Res
     let bonus = affinity_accuracy(id, row.element) + s.ninja_runtime.merits().accuracy();
     let landing = super::magic_landing(s, row.native, round, bonus, false);
     let divisor = super::magic_divisor(s, landing);
+    super::concealment_actions::shed(s, super::concealment_actions::Shed::Detectable);
     enmity_action(s, id, 0);
     let applied = divisor > 0 && {
         let scaled = if row.tier == 1 {

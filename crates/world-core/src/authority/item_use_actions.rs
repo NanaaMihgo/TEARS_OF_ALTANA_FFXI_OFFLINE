@@ -270,7 +270,6 @@ pub(super) fn begin(state: &mut State, item: u16) -> bool {
     if state.moving || state.use_blocker(item).is_some() {
         return false;
     }
-    state.thf.break_hide();
     if let Some(round) = state.practice.as_mut() {
         round.player_swing = None;
     }
@@ -340,6 +339,7 @@ fn finish(state: &mut State, row: &'static Row) -> Result<(), String> {
     } else if !state.craft_take(row.item, 1) {
         return Ok(());
     }
+    super::concealment_actions::shed(state, super::concealment_actions::Shed::Unseen);
     if row.acts == [Act::Medicine] {
         use_medicine(state, row.item);
         return Ok(());
@@ -455,20 +455,24 @@ fn finish(state: &mut State, row: &'static Row) -> Result<(), String> {
                     log(state, Event::Gained(37));
                 }
             }
-            Act::Bad(effect, power, seconds) => super::monster_skill_actions::inflict(
-                state,
-                0,
-                ms::Effect::Affliction(*effect),
-                (seconds * uses::TICKS) as u16,
-                *power,
-            ),
-            Act::Sleep(seconds) => super::monster_skill_actions::inflict(
-                state,
-                0,
-                ms::Effect::Status(ms::Status::Sleep),
-                (seconds * uses::TICKS) as u16,
-                0,
-            ),
+            Act::Bad(effect, power, seconds) => {
+                super::monster_skill_actions::inflict(
+                    state,
+                    0,
+                    ms::Effect::Affliction(*effect),
+                    (seconds * uses::TICKS) as u16,
+                    *power,
+                );
+            }
+            Act::Sleep(seconds) => {
+                super::monster_skill_actions::inflict(
+                    state,
+                    0,
+                    ms::Effect::Status(ms::Status::Sleep),
+                    (seconds * uses::TICKS) as u16,
+                    0,
+                );
+            }
             Act::Status { id, .. } => {
                 state.item_uses.raise(row, at);
                 log(state, Event::Gained(*id));

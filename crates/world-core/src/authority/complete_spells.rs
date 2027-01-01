@@ -160,6 +160,7 @@ pub(super) fn resolve(state: &mut State, cast: crate::real_magic::Cast) -> Resul
         + super::bard_enfeebling_actions::threshold_bonus(state, crate::pets::Target::Enemy(id), s);
     let landing = super::magic_landing(state, s as u16, round, bonus, burst.is_some());
     let divisor = super::nuke_divisor(state, s as u16, id, landing);
+    super::concealment_actions::shed(state, super::concealment_actions::Shed::Detectable);
     enmity_action(state, id, 0);
     let mut amount = 0;
     let mut applied = false;

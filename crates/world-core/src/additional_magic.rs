@@ -1181,9 +1181,14 @@ impl Book {
             }
         }
     }
-    pub fn tick(&mut self) {
+    /// One tick of the effects that are up and of weakness alone: what slows a
+    /// recast (Hasso, Seigan, Composure) does not slow these.
+    pub(crate) fn tick_effects(&mut self) {
         self.effects.tick();
         self.weakness = self.weakness.saturating_sub(1);
+    }
+    pub fn tick(&mut self) {
+        self.tick_effects();
         for e in &mut self.entries[..self.count] {
             e.recast = e.recast.saturating_sub(1);
         }

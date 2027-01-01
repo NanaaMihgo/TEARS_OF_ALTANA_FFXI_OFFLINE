@@ -1127,6 +1127,15 @@ pub(super) fn tick_pet_projectile(s: &mut State) -> Result<bool, String> {
     let mut feedback_contact = false;
     let mut attempted = 0u8;
     let mut successful_paid = None;
+    concealment_actions::shed(
+        s,
+        // Whether Camouflage holds is rolled with the shot, below.
+        if channel.is_some_and(|c| c.camouflage()) {
+            concealment_actions::Shed::Quiet
+        } else {
+            concealment_actions::Shed::Detectable
+        },
+    );
     for index in 0..channel.map_or(1, |ch| ch.shots) {
         if recipient_pet(s, binding.recipient).is_none() {
             break;
@@ -1241,6 +1250,9 @@ pub(super) fn tick_pet_projectile(s: &mut State) -> Result<bool, String> {
     }
     if let Some(ch) = channel {
         let camo_kept = !ch.camouflage() || s.tactical.skills.roll(50);
+        if !camo_kept {
+            concealment_actions::shed(s, concealment_actions::Shed::Detectable);
+        }
         let refund = s.ranger.complete_channel(
             ch,
             successful_paid.is_some(),
@@ -1704,6 +1716,7 @@ pub(super) fn validate_checkpoint(cp: &Checkpoint) -> Result<(), String> {
 /// authored radius are independent real recipients; the owner's position/HP is
 /// never used as a substitute for the pet's position/HP.
 fn apply_area_native(s: &mut State, center: Vec3, spell: Spell) -> Result<bool, String> {
+    super::area_targets::gather(s, center, 10., 0)?;
     let mut handled = false;
     let effect = primary_effect(spell);
     for mut round in s.combat_rounds().into_iter().flatten() {
