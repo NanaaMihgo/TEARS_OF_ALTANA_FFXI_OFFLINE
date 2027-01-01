@@ -68,6 +68,10 @@ pub struct Rules {
     /// walkable ground beside it ([`Player::settle`]). Off for the
     /// authored rules, whose probes and verified poses stay as they were.
     pub footing: bool,
+    /// Original client: a wall holds the player only from its front
+    /// ([`leaves`]). Pets and alter egos, which steer by themselves, are
+    /// held on both sides ([`Rules::FOLLOWER`]).
+    pub one_sided: bool,
 }
 impl Rules {
     /// Original client: an actor's default speed is 5.0 u/s; fall speed
@@ -81,6 +85,12 @@ impl Rules {
         glue: 0.4,
         analog: true,
         footing: true,
+        one_sided: true,
+    };
+    /// A pet's own body: the player's rules, held by a wall on both sides.
+    pub const FOLLOWER: Self = Self {
+        one_sided: false,
+        ..Self::ORIGINAL
     };
     /// Engine-authored rules used before the original's were read.
     pub const AUTHORED: Self = Self {
@@ -90,6 +100,7 @@ impl Rules {
         glue: 1.,
         analog: false,
         footing: false,
+        one_sided: false,
     };
 }
 /// Original client default running speed (units/s).
@@ -248,6 +259,24 @@ struct Triangle {
     normal: Vec3,
     walkable: bool,
     step_riser: bool,
+}
+
+/// Original client: a face steeper than about 45 degrees is a wall...
+const WALL_UP: f32 = 0.708;
+/// ...that holds only from its front. Whether a body sphere of `radius` going
+/// from `from` to `to` is let through such a face: it is behind it, or has
+/// just come through from behind and is on its way out. The install's
+/// collision counts on it: the ring of unseen walls round a rock in Davoi's
+/// river keeps swimmers off the rock, not whoever drops onto it.
+fn leaves(t: &Triangle, from: Vec3, to: Vec3, radius: f32) -> bool {
+    if t.normal.y.abs() > WALL_UP {
+        return false;
+    }
+    let side = |p: Vec3| (p - t.vertices[0]).dot(t.normal);
+    let was = side(from);
+    was < 0.
+        || side(to) >= was - 1e-5
+            && closest_point(from, t.vertices).distance_squared(from) < radius * radius - 1e-5
 }
 
 pub struct CollisionWorld {
@@ -1144,7 +1173,15 @@ impl CollisionWorld {
         if clearance == OPEN {
             return feet.is_finite();
         }
-        self.stands(feet, radius, clearance, false)
+        self.stands(feet, radius, clearance, false, None)
+    }
+    /// [`Self::can_stand`] for a body that comes from `from`: a wall it
+    /// [`leaves`] does not hold it.
+    fn can_step(&self, from: Vec3, feet: Vec3, clearance: f32) -> bool {
+        if clearance == OPEN {
+            return feet.is_finite();
+        }
+        self.stands(feet, 0.3, clearance, false, Some(from))
     }
 
     /// Engine policy for the pose an event leaves the player at
@@ -1163,7 +1200,7 @@ impl CollisionWorld {
         if self.can_stand(feet, BODY) {
             return true;
         }
-        if !self.stands(feet, BODY, 0.5, true) {
+        if !self.stands(feet, BODY, 0.5, true, None) {
             return false;
         }
         (0..8).any(|i| {
@@ -1229,7 +1266,14 @@ impl CollisionWorld {
         })
     }
 
-    fn stands(&self, feet: Vec3, radius: f32, clearance: f32, step_edges: bool) -> bool {
+    fn stands(
+        &self,
+        feet: Vec3,
+        radius: f32,
+        clearance: f32,
+        step_edges: bool,
+        from: Option<Vec3>,
+    ) -> bool {
         if !feet.is_finite() {
             return false;
         }
@@ -1282,6 +1326,9 @@ impl CollisionWorld {
                         let p = feet + Vec3::Y * height;
                         let contact = closest_point(p, t.vertices);
                         if contact.distance_squared(p) >= radius * radius - 1e-5 {
+                            continue;
+                        }
+                        if from.is_some_and(|from| leaves(t, from + Vec3::Y * height, p, radius)) {
                             continue;
                         }
                         // Asked only of a face the body touches.
@@ -1522,7 +1569,8 @@ impl CollisionWorld {
 
     /// First inward contact of the same three body spheres used by standing
     /// clearance. Contact normals let gravity slide off edges rather than hang.
-    fn body_contact(&self, start: Vec3, end: Vec3) -> Option<(f32, Vec3)> {
+    /// With `one_sided` a wall it [`leaves`] is no contact.
+    fn body_contact(&self, start: Vec3, end: Vec3, one_sided: bool) -> Option<(f32, Vec3)> {
         let velocity = end - start;
         let min = start.min(end) - Vec3::splat(0.3);
         let max = start.max(end) + Vec3::new(0.3, 1.8, 0.3);
@@ -1561,6 +1609,9 @@ impl CollisionWorld {
                 if high < from.min(to) - 0.31 || low > from.max(to) + 0.31 {
                     continue;
                 }
+                if one_sided && leaves(triangle, center, center + velocity, 0.3) {
+                    continue;
+                }
                 if let Some(t) = sphere_triangle_hit(center, velocity, 0.3, triangle) {
                     let at = center + velocity * t;
                     let normal = (at - closest_point(at, triangle.vertices)).normalize_or_zero();
@@ -1572,14 +1623,15 @@ impl CollisionWorld {
         }
         nearest
     }
-    fn slide_body(&self, start: Vec3, delta: Vec3) -> Vec3 {
+    fn slide_body(&self, start: Vec3, delta: Vec3, one_sided: bool) -> Vec3 {
         let mut position = start;
         let mut remaining = delta;
         for _ in 0..4 {
             if remaining.length_squared() < 1e-12 {
                 break;
             }
-            let Some((t, normal)) = self.body_contact(position, position + remaining) else {
+            let Some((t, normal)) = self.body_contact(position, position + remaining, one_sided)
+            else {
                 return position + remaining;
             };
             position += remaining * (t - 1e-4).max(0.);
@@ -1749,8 +1801,8 @@ impl Player {
             Rules::AUTHORED,
         );
     }
-    /// The player's own body: original client movement rules. Status-specific
-    /// walking speed leaves gravity and simulation time unchanged.
+    /// A pet's own body ([`Rules::FOLLOWER`]). Status-specific walking speed
+    /// leaves gravity and simulation time unchanged.
     pub fn tick_with_stride(
         &mut self,
         world: &CollisionWorld,
@@ -1765,7 +1817,7 @@ impl Player {
             view_and_stride,
             dt,
             obstacles,
-            Rules::ORIGINAL,
+            Rules::FOLLOWER,
         );
     }
     pub fn tick_with_rules(
@@ -2151,14 +2203,20 @@ impl Player {
         let steps = (velocity.abs() * dt / 0.1).ceil().max(1.) as usize;
         for _ in 0..steps {
             let before = self.position;
-            let mut candidate = world.slide_body(before, Vec3::Y * (velocity * dt / steps as f32));
+            let down = Vec3::Y * (velocity * dt / steps as f32);
+            let mut candidate = world.slide_body(before, down, rules.one_sided);
             let support = world
                 .ground(candidate.xz(), before.y + 0.01)
                 .filter(|g| g.height >= candidate.y);
             if let Some(ground) = support {
                 candidate.y = ground.height;
             }
-            if world.can_stand(candidate, 0.3) && !obstacles.iter().any(|b| b.blocks(candidate)) {
+            let fits = if rules.one_sided {
+                world.can_step(before, candidate, 0.5)
+            } else {
+                world.can_stand(candidate, 0.3)
+            };
+            if fits && !obstacles.iter().any(|b| b.blocks(candidate)) {
                 self.position = candidate;
                 if support.is_some() {
                     self.motion = Motion::Grounded;
@@ -2250,7 +2308,7 @@ impl Player {
                 let (sin, cos) = (side * turn as f32 * 10_f32.to_radians()).sin_cos();
                 let way = Vec3::new(step.x * cos + step.z * sin, 0., step.z * cos - step.x * sin);
                 let mut there = *self;
-                (there.try_move_glued(world, way * cos, obstacles, 0.5, rules.glue, true)
+                (there.try_move_glued(world, way * cos, obstacles, 0.5, rules)
                     && footed(there.position))
                 .then_some(there)
             });
@@ -2279,7 +2337,7 @@ impl Player {
             return false;
         }
         if self.motion == Motion::Grounded
-            && self.try_move_glued(world, delta, obstacles, 0.5, glue, rules.footing)
+            && self.try_move_glued(world, delta, obstacles, 0.5, rules)
         {
             return true;
         }
@@ -2324,14 +2382,18 @@ impl Player {
                 return false;
             }
         }
-        let candidate = world.slide_body(self.position, delta);
+        let candidate = world.slide_body(self.position, delta, rules.one_sided);
         // The original client's ground check ([`CollisionWorld::ground_below`])
         // would undo the frame of a step off an edge over nothing; checked
         // here per step as well, so that a step along such an edge slides
         // along it like a wall (the engine's slide) instead of stopping.
         if candidate.y > self.position.y + 1e-5
             || (rules.footing && self.motion == Motion::Grounded && !world.ground_below(candidate))
-            || !world.can_stand(candidate, 0.3)
+            || !(if rules.one_sided {
+                world.can_step(self.position, candidate, 0.5)
+            } else {
+                world.can_stand(candidate, 0.3)
+            })
             || obstacles.iter().any(|b| b.blocks(candidate))
         {
             return false;
@@ -2401,7 +2463,7 @@ impl Player {
         obstacles: &[BodyObstacle],
         clearance: f32,
     ) -> bool {
-        self.try_move_glued(world, delta, obstacles, clearance, 1., false)
+        self.try_move_glued(world, delta, obstacles, clearance, Rules::AUTHORED)
     }
     fn try_move_glued(
         &mut self,
@@ -2409,9 +2471,9 @@ impl Player {
         delta: Vec3,
         obstacles: &[BodyObstacle],
         clearance: f32,
-        glue: f32,
-        planks: bool,
+        rules: Rules,
     ) -> bool {
+        let (glue, planks) = (rules.glue, rules.footing);
         if delta.length_squared() < 1e-12 {
             return false;
         }
@@ -2441,9 +2503,13 @@ impl Player {
             return false;
         };
         let candidate = Vec3::new(candidate.x, hit.height, candidate.z);
+        let from = self.position;
         let fits = |at: Vec3| {
-            world.can_stand_with_clearance(at, 0.3, clearance)
-                && !obstacles.iter().any(|body| body.blocks(at))
+            (if rules.one_sided {
+                world.can_step(from, at, clearance)
+            } else {
+                world.can_stand_with_clearance(at, 0.3, clearance)
+            }) && !obstacles.iter().any(|body| body.blocks(at))
         };
         let at = if fits(candidate) {
             candidate
@@ -2466,6 +2532,60 @@ impl Player {
 
 #[cfg(test)]
 mod tests {
+    /// Original client: a wall holds only from its front. Whoever stands
+    /// inside a ring of walls that face outward (the rock in Davoi's river)
+    /// walks or falls out of it, and nobody gets in; the authored rules hold
+    /// on both sides.
+    #[test]
+    fn walls_hold_the_player_from_their_front_only() {
+        let quad = |a: [f32; 3], b: [f32; 3], c: [f32; 3], d: [f32; 3]| [[a, b, c], [a, c, d]];
+        let (s, h) = (2., 4.);
+        let ring = [
+            quad([s, 0., s], [s, 0., -s], [s, h, -s], [s, h, s]),
+            quad([-s, 0., -s], [-s, 0., s], [-s, h, s], [-s, h, -s]),
+            quad([-s, 0., s], [s, 0., s], [s, h, s], [-s, h, s]),
+            quad([s, 0., -s], [-s, 0., -s], [-s, h, -s], [s, h, -s]),
+        ];
+        let floor = quad(
+            [-20., 0., -20.],
+            [-20., 0., 20.],
+            [20., 0., 20.],
+            [20., 0., -20.],
+        );
+        // A rock in the middle to drop off.
+        let rock = quad([-1., 2., -1.], [-1., 2., 1.], [1., 2., 1.], [1., 2., -1.]);
+        let world = CollisionWorld::new(ring.into_iter().chain([floor, rock]).flatten());
+        for t in &world.triangles {
+            if !t.walkable {
+                let middle = (t.vertices[0] + t.vertices[1] + t.vertices[2]) / 3.;
+                assert!(t.normal.dot(middle.with_y(0.)) > 0., "the ring faces out");
+            }
+        }
+        let walk = |from: Vec3, yaw: f32, rules: Rules| {
+            let mut player = Player::new(from);
+            for _ in 0..120 {
+                player.tick_with_rules(&world, Vec2::Y, (yaw, 1.), 1. / 60., &[], rules);
+            }
+            player
+        };
+        let away = |p: &Player| p.position.xz().abs().max_element();
+        for k in 0..16 {
+            let yaw = k as f32 * std::f32::consts::TAU / 16.;
+            for start in [Vec3::new(0., 2., 0.), Vec3::ZERO] {
+                let out = walk(start, yaw, Rules::ORIGINAL);
+                assert!(away(&out) > 5., "{start} {yaw}: {}", out.position);
+                assert_eq!(out.motion, crate::falling::Motion::Grounded);
+            }
+            assert!(away(&walk(Vec3::ZERO, yaw, Rules::AUTHORED)) < s);
+            // A pet or an alter ego is held on both sides.
+            assert!(away(&walk(Vec3::ZERO, yaw, Rules::FOLLOWER)) < s);
+            // From ten metres out, back toward the middle.
+            let from = Vec3::new(10. * yaw.sin(), 0., 10. * yaw.cos());
+            let held = walk(from, yaw, Rules::ORIGINAL);
+            assert!(away(&held) > s + 0.2, "{yaw}: {}", held.position);
+        }
+    }
+
     /// re896: the walkable extent covers the ground and leaves out a tiny
     /// stray floor far away; walls do not count.
     #[test]
@@ -3753,8 +3873,9 @@ mod tests {
         }
         let mut triangles = ground();
         triangles.extend([
-            [[1., 0., -10.], [1., 3., -10.], [1., 3., 10.]],
-            [[1., 0., -10.], [1., 3., 10.], [1., 0., 10.]],
+            // Facing the walker: a wall holds from its front.
+            [[1., 0., -10.], [1., 3., 10.], [1., 3., -10.]],
+            [[1., 0., -10.], [1., 0., 10.], [1., 3., 10.]],
         ]);
         let wall = CollisionWorld::new(triangles);
         let body = BodyObstacle {

@@ -150,6 +150,22 @@ impl Spell {
     pub fn label(self) -> &'static str {
         self.definition().label
     }
+    /// The spell's retail id.
+    pub fn native(self) -> u16 {
+        match self {
+            Self::AbsorbStr => 266,
+            Self::AbsorbDex => 267,
+            Self::AbsorbVit => 268,
+            Self::AbsorbAgi => 269,
+            Self::AbsorbInt => 270,
+            Self::AbsorbMnd => 271,
+            Self::AbsorbChr => 272,
+            Self::AbsorbTp => 275,
+            Self::AbsorbAccuracy => 242,
+            Self::DrainII => 246,
+            Self::DreadSpikes => 277,
+        }
+    }
     pub fn scroll_id(self) -> u32 {
         40129 + u32::from(self as u8)
     }
@@ -440,6 +456,19 @@ impl State {
         self.released = false;
         self.recasts[spell.index()] = spell.definition().recast_ticks;
         true
+    }
+    /// Fast Cast: the spell just begun starts as many ticks on as the percent
+    /// takes off, so its clocks stay those of its definition.
+    pub fn hurry(&mut self, percent: u32) {
+        let Some(cast) = self.cast().filter(|_| !self.released) else {
+            return;
+        };
+        let ahead = crate::real_magic::ahead(cast.remaining, percent);
+        let recast = &mut self.recasts[cast.spell.index()];
+        if cast.remaining > ahead && *recast > ahead {
+            self.cast_ticks -= ahead;
+            *recast -= ahead;
+        }
     }
     pub fn cancel(&mut self) -> bool {
         let changed = self.cast_spell != 0;

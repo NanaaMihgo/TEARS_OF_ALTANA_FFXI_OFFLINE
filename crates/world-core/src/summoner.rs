@@ -517,6 +517,18 @@ impl State {
         }
         Ok(p)
     }
+    /// Fast Cast: the summoning just begun starts as many ticks on as the
+    /// percent takes off, so its clocks stay those of its receipt.
+    pub fn hurry(&mut self, percent: u32) {
+        if let Some(p) = &mut self.summon {
+            let ahead = crate::real_magic::ahead(p.remaining, percent);
+            let recast = &mut self.recasts[p.summon as usize];
+            if p.remaining > ahead && *recast > u32::from(ahead) {
+                p.remaining -= ahead;
+                *recast -= u32::from(ahead);
+            }
+        }
+    }
     pub fn take_ready_summon(&mut self) -> Option<SummonPayment> {
         let p = self.summon.filter(|p| p.remaining == 0)?;
         self.summon = None;

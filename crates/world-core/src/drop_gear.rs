@@ -66,6 +66,8 @@ struct Facts {
     penalty: u16,
     /// What a counter pays for one; 0: it takes none.
     sell: u32,
+    /// What any shopkeeper pays for one (BaseSell); 0: none takes it.
+    base: u32,
     /// The Auction House category (0: none).
     category: u8,
 }
@@ -113,6 +115,7 @@ fn facts() -> &'static [Facts] {
                     shield: f[16].parse().expect("drop gear shield"),
                     rare: f[17] == "1",
                     sell: if flag("NOSALE") { 0 } else { base * factor },
+                    base: if flag("NOSALE") { 0 } else { base },
                     category,
                     penalty: f[6]
                         .parse::<i16>()
@@ -159,6 +162,10 @@ pub fn rare(item: Item) -> bool {
 /// EX, RARE or never auctioned; `None` when no shop takes it.
 pub fn sell_price(item: Item) -> Option<u32> {
     place(item).map(|at| facts()[at].sell).filter(|p| *p > 0)
+}
+/// What any shopkeeper pays for one: BaseSell; `None` when no shop takes it.
+pub fn base_price(item: Item) -> Option<u32> {
+    place(item).map(|at| facts()[at].base).filter(|p| *p > 0)
 }
 pub fn auction_category(item: Item) -> Option<u8> {
     place(item).map(|at| facts()[at].category)

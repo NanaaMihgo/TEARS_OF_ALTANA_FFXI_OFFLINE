@@ -663,7 +663,8 @@ mod tests {
         assert_eq!(toau.len(), 52);
         // Gate N5: the nation missions' four Cardian aces, four Yagudo
         // champions and three Antica; Gate N6 the Throne Room's Zeid (two)
-        // and Shadow of Rage, Davoi's Purpleflash Brukdok and Fenrir Prime.
+        // and Shadow of Rage, Davoi's Purpleflash Brukdok (bound to nobody
+        // now) and Fenrir Prime.
         let nation = crate::enemies::Catalog::parse(crate::nation_events::enemy_source()).unwrap();
         assert_eq!(nation.len(), 16);
         // re749: one level profile per level the field spawns use (re764:
@@ -723,7 +724,12 @@ mod tests {
         // and the monsters' pets (`crate::monster_pets`); and Dynamis's
         // statues and called monsters (`crate::dynamis_spawns`); and Nyzul
         // Isle's floor monsters (`crate::nyzul`).
-        let table = crate::quest_spawns::table().unwrap();
+        // A mission battle's opponents take the missions' own definitions.
+        let table: Vec<_> = crate::quest_spawns::table()
+            .unwrap()
+            .iter()
+            .filter(|s| s.profiled())
+            .collect();
         let added = |c: crate::quest_spawns::Caller| {
             matches!(
                 c,

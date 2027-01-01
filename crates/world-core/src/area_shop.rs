@@ -725,28 +725,49 @@ impl Definition {
                 "Item cannot be bought here"
             });
         }
+        if sell {
+            return sell_to(bag, wallet, item, count, unit);
+        }
         let total = unit.checked_mul(u32::from(count)).ok_or("Price overflow")?;
         let mut next_bag = *bag;
         let mut next_wallet = *wallet;
-        if sell {
-            if !next_bag.remove(item, count) {
-                return Err("Item not owned or equipped");
-            }
-            if !next_wallet.credit(total) {
-                return Err("Gil limit reached");
-            }
-        } else {
-            if !next_wallet.debit(total) {
-                return Err("Not enough gil");
-            }
-            if !next_bag.add(item, count) {
-                return Err("Inventory is full");
-            }
+        if !next_wallet.debit(total) {
+            return Err("Not enough gil");
+        }
+        if !next_bag.add(item, count) {
+            return Err("Inventory is full");
         }
         *bag = next_bag;
         *wallet = next_wallet;
         Ok(())
     }
+}
+/// Hand `count` of `item` to a shopkeeper for `unit` gil each. Validates on
+/// copies before publishing either balance or bag.
+pub fn sell_to(
+    bag: &mut Bag,
+    wallet: &mut Wallet,
+    item: Item,
+    count: u16,
+    unit: u32,
+) -> Result<(), &'static str> {
+    if !(1..=109).contains(&count) {
+        return Err("Invalid quantity");
+    }
+    if crate::loadout::definition(item).is_some() && !bag.loadout.enabled() {
+        return Err("Upgrade campaign equipment rules first");
+    }
+    let total = unit.checked_mul(u32::from(count)).ok_or("Price overflow")?;
+    let (mut next_bag, mut next_wallet) = (*bag, *wallet);
+    if !next_bag.remove(item, count) {
+        return Err("Item not owned or equipped");
+    }
+    if !next_wallet.credit(total) {
+        return Err("Gil limit reached");
+    }
+    *bag = next_bag;
+    *wallet = next_wallet;
+    Ok(())
 }
 fn rules_for(version: u32) -> u64 {
     match version {

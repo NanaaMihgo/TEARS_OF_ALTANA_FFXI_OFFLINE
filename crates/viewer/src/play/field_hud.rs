@@ -1125,40 +1125,32 @@ impl PlayState {
             Some(u32::from(self.party_battle.traits_extra.gravity(0))),
         );
         push(13, Some(u32::from(self.pet_effects.slow_remaining(0))));
-        let buffs = self.real_magic.effects.at(0);
-        for (slot, id) in [
-            (0, 40),
-            (1, 41),
-            (2, 42),
-            (3, 43),
-            (4, 33),
-            (5, 36),
-            (6, 39),
-        ] {
-            if buffs[slot].spell.is_some() {
-                push(id, Some(buffs[slot].remaining));
-            }
-        }
-        if let Some(spell) = buffs[7].spell {
+        // With the time a lengthened one really has (Composure and the like).
+        for (slot, spell, left) in self.support_left() {
             use world_core::spellbook::Spell::*;
-            let id = match spell {
-                Enfire => Some(94),
-                Enblizzard => Some(95),
-                Enaero => Some(96),
-                Enstone => Some(97),
-                Enthunder => Some(98),
-                Enwater => Some(99),
-                EnfireII => Some(277),
-                EnblizzardII => Some(278),
-                EnaeroII => Some(279),
-                EnstoneII => Some(280),
-                EnthunderII => Some(281),
-                EnwaterII => Some(282),
-                _ => None,
+            let id = match (slot, spell) {
+                (0, _) => 40,
+                (1, _) => 41,
+                (2, _) => 42,
+                (3, _) => 43,
+                (4, _) => 33,
+                (5, _) => 36,
+                (6, _) => 39,
+                (_, Enfire) => 94,
+                (_, Enblizzard) => 95,
+                (_, Enaero) => 96,
+                (_, Enstone) => 97,
+                (_, Enthunder) => 98,
+                (_, Enwater) => 99,
+                (_, EnfireII) => 277,
+                (_, EnblizzardII) => 278,
+                (_, EnaeroII) => 279,
+                (_, EnstoneII) => 280,
+                (_, EnthunderII) => 281,
+                (_, EnwaterII) => 282,
+                _ => continue,
             };
-            if let Some(id) = id {
-                push(id, Some(buffs[7].remaining));
-            }
+            push(id, Some(left));
         }
         if self.ninja_shadows.shadows() > 0 {
             push(66, Some(self.ninja_shadows.remaining()));
@@ -1191,20 +1183,11 @@ impl PlayState {
 
     fn field_cast(&self) -> Option<(String, u16)> {
         let progress = |done: u32, total: u32| (done.min(total) * 1000 / total.max(1)) as u16;
-        if let Some(cast) = self.summoner.summon() {
+        // Every cast outside the spell book, its time as Fast Cast leaves it.
+        if let Some((name, left, whole)) = self.other_cast_left() {
             return Some((
-                cast.summon.label().into(),
-                progress(
-                    u32::from(cast.windup - cast.remaining),
-                    u32::from(cast.windup),
-                ),
-            ));
-        }
-        if let Some(cast) = self.dark_magic.cast() {
-            let total = u32::from(cast.spell.definition().cast_ticks);
-            return Some((
-                cast.spell.label().into(),
-                progress(total.saturating_sub(u32::from(cast.remaining)), total),
+                name.into(),
+                progress(u32::from(whole - left.min(whole)), u32::from(whole)),
             ));
         }
         if self.medicine.busy(0) {

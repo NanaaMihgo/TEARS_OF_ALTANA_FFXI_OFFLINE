@@ -218,6 +218,19 @@ impl Runtime {
         });
         Ok(true)
     }
+    /// Fast Cast: the ninjutsu just begun starts as many ticks on as the
+    /// percent takes off, so its clocks stay those of its quote.
+    pub fn hurry(&mut self, percent: u32) {
+        if let Some(p) = &mut self.pending {
+            let ahead = crate::real_magic::ahead(p.remaining, percent);
+            if let Some(recast) = index(p.quote.native).map(|i| &mut self.recasts[i]) {
+                if p.remaining > ahead && *recast > ahead {
+                    p.remaining -= ahead;
+                    *recast -= ahead;
+                }
+            }
+        }
+    }
     /// Interruption cancels the cast and gives its recast back; the tool stays
     /// spent.
     pub fn interrupt(&mut self) -> bool {
@@ -442,6 +455,20 @@ mod tests {
         assert!(rt.interrupt());
         assert_eq!(rt.recast(323), 0, "the recast returns");
         assert!(Runtime::decode(&rt.encode().unwrap()).is_ok());
+    }
+    #[test]
+    fn fast_cast_starts_a_ninjutsu_further_on() {
+        let mut rt = Runtime::default();
+        assert!(rt.begin(KATON).unwrap());
+        rt.hurry(25);
+        assert_eq!(rt.pending().unwrap().remaining, 180);
+        assert_eq!(rt.recast(320), 1740);
+        assert_eq!(Runtime::decode(&rt.encode().unwrap()).unwrap(), rt);
+        for _ in 0..180 {
+            assert!(rt.take_ready().is_none());
+            rt.tick();
+        }
+        assert!(rt.take_ready().is_some());
     }
     #[test]
     fn learned_ninjutsu_persist_and_refuse_unknown_bits() {

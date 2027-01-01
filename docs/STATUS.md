@@ -224,11 +224,42 @@ you walk into melee reach (your swing first) or something of yours reaches
 it. A spell, song or shot reaches it when it lands, resisted or not; while
 it is under way the monster does not know, and an interrupted one leaves it
 at peace (a save made during the cast forgets this, and the monster fights).
-Alter egos wait for your fight to begin. Monsters that aggro attack as before. A fight
+Alter egos wait for your fight to begin. Monsters notice only the player, never an alter ego or a companion (ENGINE);
+one that notices you attacks as before. A fight
 still begins only within 50 m of the monster (battlefield opponents keep
 their home range), and a held target is not saved. A weapon skill
 needs no engagement and does not wait for the next swing. A monster left
 alive regains its HP slowly (ENGINE-AUTHORED pace) instead of all at once.
+
+An area spell, weapon skill or pet's move strikes every enemy within its
+radius that could be attacked, fighting or not, however many they are, and
+those it strikes join the fight (`world_core::authority` `area_targets`):
+the -ga, -ja and -ra spells, Banishga, Diaga, Sleepga and Poisonga, Horde
+Lullaby, the Blue Magic of `content/lsb/blue-areas.tsv` (round the target, or
+a cone in front of the caster), the area weapon skills (Cyclone, Shockwave,
+Earth Crusher and the like, round their target), alter egos' area moves and
+pets' area moves. Left out are people, hidden and scripted bodies, monsters on
+their way home and, in a battlefield, whoever is not part of it. ENGINE: the
+others take what an area weapon skill did to its target, where the original
+resolves each by itself; a Blue Magic cone points at the target, where the
+original's points the way the caster faces; and a blue spell that lowers a
+foe's defence or the like marks its target alone.
+
+While Invisible, Hide or Camouflage is up the player's own body, gear and
+weapon are drawn see-through (39 parts in 128, the client's own value), a
+companion's not at all, and their feet make no sound. What ends them, and
+Sneak and Deodorize, follows LandSandBoat's rules
+(`world_core::authority` `concealment_actions` has the table), each with the
+install's wear-off line: beginning a spell, using an item or an ability ends
+the three that hide the body, not Sneak; attacking, and a spell or ability
+that reaches an enemy, ends all; so does an enemy's blow, shot, spell or move
+that does damage or whose ailment takes hold, whether Sneak came from the
+spell, Silent Oil or Spectral Jig. ENGINE: a swing that misses ends nothing
+(LandSandBoat ends them for a miss too), and talking to somebody, trading or
+opening something ends Invisible. Poison and the like end nothing. Tonko and
+Monomi hide the ninja the same way (ENGINE: for the five minutes of Invisible
+and Sneak; LandSandBoat gives seven, and ten for Tonko: Ni). A
+companion loses its own by the same rules, without a line in the log.
 
 Monsters and the player walk through each other, as in the original;
 people and things that can be spoken to or examined still stop the player,
@@ -271,7 +302,18 @@ the original client does: a song sings with no instrument (or with a
 ranged item of another kind) and has a pose for each of the two
 instrument classes; geomancy has one for the handbell and one without
 it. A cast motion cache baked before songs and geomancy keeps the generic
-cast for them until it is baked again. The song without an instrument was
+cast for them until it is baked again. The effect of a cast is the
+original's own: the casting routine of its kind of magic (the circle, the
+light and the sound while it is cast; geomancy has none yet) and, as it
+completes, the effect file the spell names (`world_core::spell_groups`,
+from LandSandBoat's spell table), for the spells of the spell book, songs,
+ninjutsu, Blue Magic, dark magic, helices, geomancy and summoning. Both
+need the builder's `effects:ui/actions.effects` step; Fire, Fire II, Firaga,
+Thunder II, Blizzard II, Bio II and Sleepga were looked at in the game, the
+others are checked by tests and by the bake. The heat haze of the fire
+spells is drawn for Fire only. The damage a spell goes on doing (Dia, Bio,
+poison) and what Dread Spikes or a samba gives back show their numbers
+without the spell's effect. The song without an instrument was
 looked at in a window; the others are checked by tests.
 A Trust is called with the summoning cast clips, which the original's
 Trust cast routines play (`docs/research/cast-families.md`), and with
@@ -400,9 +442,10 @@ Harvesting, excavation, logging and mining points
 in 34 zones (LandSandBoat's points and drop tables, only the items the
 engine has). Examine a point holding its tool (a Pickaxe, sold in town
 shops; a Hatchet, sold by the crafting supplies; a Sickle, made by
-synthesis): half the uses find an item, a third break the tool, and a
+synthesis): half the uses find an item, and a
 point moves to another spot after four finds and comes back two minutes
-later. Without the tool, a point only says which one it wants.
+later. ENGINE: the tool never breaks (a third of the uses break it in
+LandSandBoat). Without the tool, a point only says which one it wants.
 
 ### Temporary items
 
@@ -448,7 +491,7 @@ turns that off.
 
 The undead notice a hurt character: from 8 yalms with 51 to 75 % of the HP
 left, 18 with 26 to 50 % and 20 with 25 % or less. The HP number turns
-yellow, orange and red at the same steps.
+yellow (75 % and less), orange and red at the same steps.
 
 ### Conquest (single-player core)
 
@@ -1055,7 +1098,23 @@ guard the gate are not fought. Windurst 6-1's and 6-2's opponents (Full
 Moon Fountain's four Aces on their owned Cardian rig, Balga's Dais' four
 Yagudo champions, all four on Juu Zeni's owned Yagudo rig) now stand in
 those areas at engine-chosen spots; the two areas bake with them, but
-neither battlefield has been walked or played in a build yet. The mission
+neither battlefield has been walked or played in a build yet. The
+opponents of Bastok 8-1 (Quicksand Caves' three Antica, by the
+Talekeeper's statue) and of both nations' 9-2 (Zeid, then Zeid with two
+Shadows of Rage, in the Throne Room; Fenrir Prime beside the Aces at Full
+Moon Fountain) are in no area's population: the host calls them up while
+the mission's next step fights them (`content/lsb/quest-spawns.tsv`,
+caller `mission`), and they show once the fight is entered. Until then
+those three missions could not be finished. They stand at LandSandBoat's
+spots, with the engine's levels of 62 to 70 (ENGINE-AUTHORED, as are the
+two Shadows' spots), the fight is one group without LandSandBoat's phases
+or its helping characters, and no save is made during it; checked by
+tests and on the install's own floors, not played. Their three new looks
+(an Antica, Zeid and his shadow) need the build's event creatures step
+again; in an older build these opponents have no body. Windurst 8-1's Orc is
+Davoi's own notorious Dirtyhanded Gochakzuk (level 71), the one
+LandSandBoat gives the Curse Wand; his defeat is the step and the wand is
+not handed over. The mission
 check stops at 5-1's Qu'Bia Arena fight, which its party does not win at
 level 55. Abyssea plays the first two quests of its story (A Journey
 Begins, The Truth Beckons); Dawn of Death is then accepted. Abyssea's
@@ -1323,7 +1382,9 @@ Messenger from Beyond, The Three Magi, The Crimson Trial, The Tenshodo
 Showdown) are carried too: each begins on its own job at level
 40 and its last step hands out the weapon of the engine's own artifact
 chain (a stand-in item, not the original's) once that chain's level and
-other rules allow; until then the last step waits. Thief's stew is taken from a defeated Quadav of
+other rules allow; until then the last step waits. The Crimson Trial's
+Purpleflash Brukdok comes up in Davoi while his defeat is the next step
+and is there again after a loss or a departure. Thief's stew is taken from a defeated Quadav of
 Beadeaux, not stolen. The second and third quests of Warrior, Monk, White Mage,
 Black Mage, Red Mage and Thief hand out a piece of armor of the job's set the same way,
 without its coffer's key. In 44 quests the ??? or other object that calls
@@ -1373,7 +1434,7 @@ their companions') level at LandSandBoat's cap (25 for the rank 2 fights). The
 character starts at the arena's own start; ENGINE: the monsters wait, and the
 fight and its time begin, as the character comes within 21 yalms of one.
 Leaving goes through the circle at the start ("Run away"), and only there; the
-arena has no line. Known gaps: the last two San d'Oria and Bastok fights of
+arena has no line. Known gaps: the Shadow Lord's fight in
 the Throne Room and both of Heir to the Light stand where the engine
 authored them, not in the arena with a tunnel, so they start at a clear spot
 24 to 30 yalms away and their way in leads out; the Hut Door mission's fight
@@ -1425,7 +1486,8 @@ grip is held only under a two-handed weapon. A copy an older build kept in the
 crafting satchel or the quest pouch moves to the bag when there is room.
 Home storage takes these pieces, the Mog Safe all but the RARE ones, and an
 Auction House counter buys those with a BaseSell (it never stocks them;
-ENGINE). Stored pieces are kept beside the save in `<file>.stored`; a build
+ENGINE). Any shopkeeper buys any item that has a BaseSell for that price,
+whatever the shop itself sells, and never for more than it asks itself. Stored pieces are kept beside the save in `<file>.stored`; a build
 older than this feature does not show them.
 
 **The inventory** holds 30 stacks or pieces of equipment (only what is worn
@@ -1500,7 +1562,10 @@ engine's own carries the song, a Mug takes a tenth more HP, and Regen potency
 counts at each pulse of the party's Regens. A bonus with a condition (HP, TP,
 time, weather, party, sub job, food, drawn weapon and more: `content/lsb/gear-latents.tsv`) counts while it holds.
 ENGINE: a hasted swing takes the nearest interval the engine's rounds know,
-and a hasted swing under way is saved as finished. ENGINE: haste and Fast Cast
+and a hasted swing under way is saved as finished. Fast Cast shortens
+the cast of every kind of magic, songs, Ninjutsu, Blue Magic and the calling of
+avatars among them, and the cast bar, the casting pose and the effects follow
+the shortened time. ENGINE: haste and Fast Cast
 make the recasts of spells run down faster by what is worn at the moment (the
 original decides it at the cast). HP and MP above the character's own maximum
 under a condition (a day, the moon, a companion's job) are not saved. Tested
@@ -1674,7 +1739,9 @@ undone and the fall speed cleared, so an edge over nothing, or over a
 drop deeper than 40, holds the character like a wall (as on Lower
 Jeuno's lower walkways, where the collision has no wall). Walking into
 a slope too steep to stand on (a pit wall or hillside in Gustaberg)
-stops the character at its foot, as the original's walls do. Still
+stops the character at its foot, as the original's walls do. A wall holds
+only from its front, as in the original: whoever stands behind it, or on a
+rock inside a ring of walls, walks out through it. Still
 different from the original: it treats faces steeper than about 45
 degrees as walls (the engine's walkable limit is about 49 degrees), a
 steep face pushes a falling body off it sideways so that it slides down
@@ -1699,6 +1766,25 @@ yet played by hand.
 ENGINE: a save made while a fall hung below the floor beside it loads
 with the character where the fall began.
 
+The gates of the Eldieme Necropolis and Garlaige Citadel work
+(`world_core::dungeon_gates`). The Necropolis' twenty gates are two sets, one
+open and one shut, and each of its eight switch plates changes both over; a
+shut gate says the install's line, and with the Magicked Astrolabe it opens for
+8 seconds from either side. Churano-Shurano in Windurst Waters sells the
+astrolabe once for 10,000 gil through the original events. Garlaige's three
+Banishing Gates stand where the original has them and open, from either side,
+1.5 seconds after the talk and for 15 seconds, with the Pouch of Weighted
+Stones, which its ??? gives through the original event. ENGINE-AUTHORED:
+without the pouch three living companions within 12 metres stand in for the
+people on the four plates (the gate then stays open 30, 45 or 60 seconds), the
+inner side of a Banishing Gate always opens, and the gates stand as at first
+each time the area is entered. The plates of the Banishing Gates themselves
+cannot be stepped on, and the Necropolis' braziers are not set up. Checked by
+tests, by a bake of the two zones' doors and by walking their collision (a
+plate can be reached from either side of every shut gate). Seen in runs of the
+game: a switch plate changing the Necropolis' gates over, and the pouch found
+and opening Banishing Gate #1.
+
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
 Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's
@@ -1712,8 +1798,8 @@ the Horutoto mission gates and Cracked Walls and the quests of the
 Strange Apparatuses are not set up. The other dungeons' doors, levers and
 inner gates are not set up and they have no treasure chests or quests.
 Rabao's five shops sell their LandSandBoat stock. Full Moon Fountain
-holds only Windurst 6-1's four Aces (The Moonlit Path's Fenrir Prime
-stands there while wanted, not yet seen in a build). The Cloisters of Tremors, Gales, Storms and Frost are in the
+holds only Windurst 6-1's four Aces (The Moonlit Path's Fenrir Prime and
+Windurst 9-2's stand there while wanted, not yet seen in a build). The Cloisters of Tremors, Gales, Storms and Frost are in the
 catalog, linked by their zone lines, with no battlefields (the
 monsters of Summoner's artifact quests and the avatar trials' primes
 stand in them while wanted); they pass
@@ -1977,7 +2063,8 @@ stands in the way: a fight, a cast or a battlefield first ends
 frame. What has a price of its own keeps it: merit points, scrolls, quests.
 
 Composure is the main Red Mage's: accuracy by level, enhancing magic on
-yourself three times as long (thirty minutes at most), enspell damage
+yourself three times as long (thirty minutes at most; every such spell, Haste
+II, Flurry, Temper, the Gains and the spikes too), enspell damage
 threefold, and spell recasts a quarter longer. Elemental Seal gives the next
 elemental, enfeebling or dark spell within a minute 256 magic accuracy.
 Afflatus Solace adds a Stoneskin of a quarter of a cure's power, and Afflatus
@@ -2376,16 +2463,25 @@ Mamool Ja Pikeman's wyvern (a dragoon without the job special, as the
 field ones) and Chaa Paqa the Profound's elemental (The Saintly
 Invitation is a battle group whose room policy confines exactly its four
 members).
-Outside thirteen families, TP moves show in the log and
-in their results but play no animation or effect yet, their strength is
-the engine's estimate from LandSandBoat's data, and a status the engine
-does not have (Doom, Flash, Elegy and others) is left out. Slow, Weight,
+A bomb's Self-Destruct kills it: everyone within 10 yalms of it takes a
+third of the HP it had left as fire damage (ENGINE: the game's own figures;
+LandSandBoat's are higher), lowered by a resist roll, Barfire, fire
+resistance, Shell and magic defence, and the fight pays experience and drops
+as any other. Bomb clusters do not use theirs yet.
+Every family's TP moves play their original effect and the monster's own
+motion (a few models the engine cannot fit a move's motion to, as some of
+the younger Quadav, play the effect alone). Outside thirteen families their
+strength is the engine's estimate from LandSandBoat's data, and a status the
+engine does not have (Doom, Flash, Elegy and others) is left out. Slow, Weight,
 Plague, Curse, Terror, Amnesia, Charm and Max HP Down act on the player
 (`world_core::authority::ailment_actions`): Erase, Viruna, Cursna and Holy
 Water end those LandSandBoat lets them; Charm holds its victim still for at
 most 15 seconds (ENGINE: there is no party to turn on). Only
-field and quest monsters use them; a mission battlefield's opponents
-outside the thirteen families still use none. The Promathia and Aht
+field and quest monsters use them (an area plan's own camp monster is the
+field monster of its name, `world_core::field_spawns::kin`, for its TP
+moves, drops, crystals, training regimes, patrols and caskets; its body
+size and its resistance to elements are still the default ones); a mission battlefield's
+opponents outside the thirteen families still use none. The Promathia and Aht
 Urhgan fields and dungeons, Castle Zvahl, The Sanctuary of Zi'Tah and the
 other mission areas now hold LandSandBoat's field monsters, but not the
 species whose models do not convert (about 440 spawns, among them Aht
@@ -3147,11 +3243,11 @@ facts for the missions LandSandBoat does not script; not played):
 - **Orichalcum Survey** (Leujaoam Sanctum, rank 2, level 50, 30
   minutes, 1,200 points; BG-Wiki's facts, LandSandBoat's places): Yahsra
   gives the orders, Nareema the armband, the Azouph Isle seal carries the
-  character to Mulwahah. He hands over a temporary Pickaxe (another when
-  one broke); nine Mining Points (LandSandBoat's rows) are worked with
+  character to Mulwahah. He hands over a temporary Pickaxe; nine Mining
+  Points (LandSandBoat's rows) are worked with
   it alone (an ordinary pickaxe does not do) at the engine's mining rates
-  (`world_core::helm`: something found 50 in 100, the pickaxe broken 33 in
-  100). One point, drawn per run, gives the temporary Orichalcum Ore once;
+  (`world_core::helm`: something found 50 in 100; ENGINE: the pickaxe never
+  breaks). One point, drawn per run, gives the temporary Orichalcum Ore once;
   the others give Zinc Ore (to the satchel) or nothing. With the ore mined
   the eight Qiqirn Miners (LandSandBoat's places) stand as hostile guards;
   handing the ore to Mulwahah meets the objective, and the Rune of Release
@@ -4179,8 +4275,10 @@ sound was measured at the game's audio output during the show, not
 listened to. The engine differs in order, by design: the host resolves
 the synthesis at once, so crafting stays quick; the items come first and
 the show follows, and the result's log line and notice wait until the
-result's effect has run (not seen in a run of the game yet); a new
-synthesis replaces a show still running and moving ends it. Some of the effect schedulers' commands are not played (the
+result's effect has run; a new synthesis replaces a show still running and
+moving ends it. The Synthesis window steps aside for the show (a run started
+with Synthesize all keeps it, for its Stop row); Enter or Esc brings it back at
+once. Some of the effect schedulers' commands are not played (the
 bake tool reports how many). A build without
 `ui/show.effects` or `ui/body.shows` shows the part it has. The kneel
 and crafting pose were checked on every body in off-screen renders, and
@@ -4430,10 +4528,12 @@ is silent.
 
 Waterfalls, rivers, fires, bells and the other sounds of an area come from
 their places (`ui/area.sounds`, `FFXI_AREA_SOUNDS`), each with the range and
-the hours its own program gives. Your footsteps sound by the ground, your
-footwear and the weather (`ui/foot.steps`, `FFXI_FOOTSTEPS`), and so do those
-of residents and party members within 30 yalms of the camera (ENGINE:
-monsters, and Trusts drawn with their own models, walk silently). Effects, voices and area sounds are panned between left
+the hours its own program gives. Your footsteps sound as each
+foot comes down (the file holds where the two feet of every body are), by the
+ground, your footwear and the weather (`ui/foot.steps`, `FFXI_FOOTSTEPS`; your
+own at full loudness, ENGINE), and so do those of residents and party members
+within 30 yalms of the camera (ENGINE: monsters, and Trusts drawn with their
+own models, walk silently; nobody hears an unseen body's steps). Effects, voices and area sounds are panned between left
 and right, and those behind you less so, as in the original. Under a roof the
 weather is heard as indoors. Missing: the sounds of town doors. Not listened to in play.
 

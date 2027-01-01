@@ -244,7 +244,10 @@ impl Authority {
 }
 
 /// The ability's own effect: whom it struck and its message's figure.
-fn apply(s: &mut State, a: Ability) -> Result<(Option<crate::practice::Opponent>, u16), String> {
+pub(super) fn apply(
+    s: &mut State,
+    a: Ability,
+) -> Result<(Option<crate::practice::Opponent>, u16), String> {
     let round = s.practice.filter(|r| r.active());
     let raise = |s: &mut State, power: u16| {
         if let Some((e, seconds)) = a.effect() {

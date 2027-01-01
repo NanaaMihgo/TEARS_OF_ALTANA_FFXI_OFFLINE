@@ -31,6 +31,14 @@ pub struct Ability {
     pub action_type: u8,
     /// re824: the recast in seconds.
     pub recast: u16,
+    /// LandSandBoat's valid targets (1 self, 2 party, 4 enemy, more above).
+    pub targets: u16,
+}
+impl Ability {
+    /// Whether the ability is aimed at an enemy.
+    pub fn at_enemy(&self) -> bool {
+        self.targets & 4 != 0
+    }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MobSkill {
@@ -124,6 +132,7 @@ fn parse() -> Result<Tables, String> {
             animation: num(f[4])?,
             action_type: num(f[6])?,
             recast: num(f[8])?,
+            targets: num(f[7])?,
         });
     }
     let mut mob_skills = BTreeMap::new();

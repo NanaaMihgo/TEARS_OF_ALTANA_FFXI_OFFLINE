@@ -196,6 +196,7 @@ impl Authority {
             u32::from(spell.definition().recast_ticks),
             spell.definition().spell_id,
         )?;
+        hurry(&mut staged, spell)?;
         // Retain paid recovery and auto-attack intent, while a newly paid cast
         // cannot carry a simultaneous ordinary strike into its channel.
         if let Some(round) = &mut staged.practice {
@@ -216,6 +217,17 @@ impl Authority {
     }
 }
 
+/// Fast Cast on the dark magic just paid for.
+pub(super) fn hurry(s: &mut State, spell: Spell) -> Result<(), String> {
+    let percent = s.fast_cast();
+    s.dark_magic.hurry(percent);
+    bard_tempo_actions::hurried(
+        s,
+        crate::bard_tempo::Channel::Dark(spell),
+        spell.definition().spell_id,
+        u32::from(s.dark_magic.recast(spell)),
+    )
+}
 /// Parent calls after incoming physical hits and their interruption checks.
 /// The release rechecks its original scene/actor, range, sight, survival and
 /// immunity. No current selection can redirect an already paid cast.
@@ -295,6 +307,7 @@ pub(super) fn tick_dark_magic(state: &mut State, spell_clock: bool) -> Result<()
         }
         return Ok(());
     };
+    super::concealment_actions::shed(state, super::concealment_actions::Shed::Detectable);
     super::aggro_actions::landed(state, target);
     let immune = crate::control_magic::undead(round) && impact.spell == Spell::DrainII;
     let sealed = if impact.sealed {
@@ -495,6 +508,46 @@ mod auxiliary_casting_tests {
                 "{job:?} must not gain the idle pulse while its paid cast is pending"
             );
         }
+    }
+
+    /// Fast Cast shortens dark magic too, its bar runs to the real end, and a
+    /// save in the middle of the cast still loads.
+    #[test]
+    fn fast_cast_shortens_dark_magic_and_its_bar() {
+        use crate::authority::gear_actions::given;
+        use crate::gear_mods::Mod;
+        let cast = |percent: i32| {
+            given::during(&[(Mod::FastCast, percent)], || {
+                let mut h = caster(Job::DarkKnight);
+                let career = h.state.career;
+                assert!(h.state.dark_magic.learn(career, Spell::DreadSpikes));
+                assert!(send(&mut h, Command::CastDark(Spell::DreadSpikes)));
+                let (_, left, whole) = h.state.other_cast_left().unwrap();
+                assert_eq!(left, whole);
+                let shown = h.state.other_magic().unwrap();
+                assert_eq!(
+                    (shown.spell, shown.left),
+                    (Spell::DreadSpikes.native(), left)
+                );
+                let saved = h.state.dark_magic;
+                assert_eq!(
+                    crate::dark_magic::State::decode(&saved.encode()).unwrap(),
+                    saved
+                );
+                let mut n = 0;
+                while h.state.dark_magic.cast().is_some_and(|c| c.remaining > 0) {
+                    h.advance(1. / 60.).unwrap();
+                    n += 1;
+                    assert!(n < 5000);
+                }
+                (n, whole)
+            })
+        };
+        let (slow, bar) = cast(0);
+        assert_eq!(bar, Spell::DreadSpikes.definition().cast_ticks);
+        let (fast, short) = cast(50);
+        assert_eq!(short, bar - bar / 2);
+        assert_eq!(slow - fast, bar - short);
     }
 
     #[test]

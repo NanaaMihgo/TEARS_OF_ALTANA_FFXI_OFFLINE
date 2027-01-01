@@ -43,11 +43,11 @@ spawn 165 0x010a5007 4030 1
 spawn 165 0x010a5008 4031 1
 spawn 165 0x010a5009 4032 1
 spawn 165 0x010a500a 4032 1
-# Gate N6: Windurst 8-1 Vain, Davoi (149, slot 6869) Purpleflash Brukdok (an
-# engine-authored choice for the owned text's unnamed "Orc carrying [item]"),
-# authored for a level-65 party; 9-2 Moon Reading, Full Moon Fountain (170,
-# slot 6890) row 1 Fenrir Prime beside the N5 aces, for a level-70 party.
+# Windurst 9-2 Moon Reading, Full Moon Fountain (170, slot 6890) row 1 Fenrir
+# Prime beside the N5 aces, for a level-70 party. (4040 was 8-1 Vain's Orc,
+# an engine choice, and binds nobody now: the Orc that carries the Curse Wand
+# is Davoi's own Dirtyhanded Gochakzuk, and Purpleflash Brukdok is The Crimson
+# Trial's, content/lsb/quest-spawns.tsv. Its definition stays for old saves.)
 enemy 4040 1 nation.davoi.purpleflash 62 3600 92 0
-spawn 149 0x010951c1 4040 1
 enemy 4041 1 nation.fountain.fenrir.prime 70 5000 104 0
 spawn 170 0x010aa001 4041 1

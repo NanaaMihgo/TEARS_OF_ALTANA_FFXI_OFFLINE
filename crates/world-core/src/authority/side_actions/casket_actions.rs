@@ -39,10 +39,14 @@ pub(super) fn defeated(state: &mut State, id: u32) {
     if state.career.campaign().is_none() || caskets::zone(zone).is_none() {
         return;
     }
-    let Some(spawn) = crate::field_spawns::spawn(id).filter(|s| s.zone == zone) else {
+    let Some(spawn) = super::super::field_kin(state, id) else {
         return;
     };
-    let level = spawn.level;
+    // One of an area plan has a level of its own.
+    let level = match crate::enemies::builtin().map(|c| c.actor(id)) {
+        Ok(Ok(own)) if spawn.id != id => own.level,
+        _ => spawn.level,
+    };
     let mut draw = draws(state, id);
     if draw() % 100 >= caskets::PERCENT + state.side_run.valor.caskets() {
         return;

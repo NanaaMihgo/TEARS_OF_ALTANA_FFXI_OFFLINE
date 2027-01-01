@@ -563,8 +563,18 @@ impl PlayState {
             self.wallet.gil()
         )
     }
+    /// Whether the window steps aside: the crystal is at work on the player
+    /// and the window would cover it. A run of them keeps it, for its Stop
+    /// row.
+    fn synthesis_aside(&self) -> bool {
+        self.craft_session.run.is_none()
+            && self
+                .synthesis_result
+                .as_ref()
+                .is_some_and(|r| r.until.is_some())
+    }
     pub(super) fn synthesis_modal(&self) -> Option<Modal> {
-        let menu = self.synthesis_menu?;
+        let menu = self.synthesis_menu.filter(|_| !self.synthesis_aside())?;
         let rows = self.synthesis_rows(&menu);
         let selected = menu.selected.min(rows.len().saturating_sub(1) as u16);
         let (title, help) = match menu.page {
@@ -1034,6 +1044,17 @@ impl PlayState {
         let Some(menu) = self.synthesis_menu else {
             return KeyAction::Handled;
         };
+        // ENGINE: the window is back, with the result, at a key; the rest of
+        // the show plays on behind it.
+        if self.synthesis_aside() {
+            if matches!(
+                key,
+                KeyCode::Escape | KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space
+            ) {
+                self.release_synthesis_result(u64::MAX);
+            }
+            return KeyAction::Handled;
+        }
         let last = self.synthesis_rows(&menu).len().saturating_sub(1) as u16;
         match key {
             KeyCode::Escape => {
@@ -1344,6 +1365,8 @@ mod tests {
         play.hold_synthesis_result(500);
         assert_eq!(play.notice, None);
         assert!(!play.battle_rows(8).iter().any(result));
+        // The window leaves the view to the crystal.
+        assert!(play.game_modal().is_none());
         play.release_synthesis_result(499);
         assert!(!play.battle_rows(8).iter().any(result));
         play.release_synthesis_result(500);
@@ -1353,6 +1376,20 @@ mod tests {
             play.notice
         );
         assert!(play.battle_rows(8).iter().any(result));
+        assert!(matches!(play.game_modal(), Some(Modal::Synthesis { .. })));
+
+        // A key brings the window back before that, and only that.
+        let mut play = crafting_play(10_000);
+        synthesize(&mut play);
+        assert!(play.take_synthesis_shown().is_some());
+        play.hold_synthesis_result(500);
+        let menu = play.synthesis_menu;
+        play.key(KeyCode::ArrowDown, false);
+        assert!(play.game_modal().is_none());
+        play.key(KeyCode::Enter, false);
+        assert!(matches!(play.game_modal(), Some(Modal::Synthesis { .. })));
+        assert_eq!(play.synthesis_menu, menu);
+        assert!(play.take_synthesis_shown().is_none(), "none made");
 
         // No show: nothing is held.
         let mut play = crafting_play(10_000);

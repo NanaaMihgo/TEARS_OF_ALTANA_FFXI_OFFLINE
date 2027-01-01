@@ -6,6 +6,16 @@ use crate::{
     party::Member,
 };
 
+/// A cast the spell book does not hold ([`State::other_magic`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OtherMagic {
+    /// The retail spell id.
+    pub spell: u16,
+    /// The ticks left of its casting time.
+    pub left: u16,
+    pub target: crate::pets::Target,
+}
+
 impl State {
     /// The worn kept gear's sum of a modifier, set and latent bonuses
     /// included, and what else gives it (`State::other_bonus`).
@@ -461,6 +471,120 @@ impl State {
                 self.corsair_roll
                     .strength(crate::corsair_rolls::Effect::FastCast),
             ))
+    }
+    /// The percent Fast Cast (traits, gear, gifts and Caster's Roll) takes off
+    /// a cast, at most 80.
+    pub(crate) fn fast_cast(&self) -> u32 {
+        let gifts = if self.party_battle.traits_extra.enabled() {
+            i32::from(self.fast_cast_gifts())
+        } else {
+            0
+        };
+        (gifts + self.gear(Mod::FastCast)).clamp(0, 80) as u32
+    }
+    /// The same for a song, whose own gear counts first.
+    pub(crate) fn song_cast_off(&self) -> u32 {
+        let own = self.gear(Mod::SongCast).clamp(0, 50) as u32;
+        100 - (100 - own) * (100 - self.fast_cast()) / 100
+    }
+    /// The player's cast outside the spell book, as the presentation needs
+    /// it: its retail spell id, the ticks left and whom it is cast on.
+    pub fn other_magic(&self) -> Option<OtherMagic> {
+        use crate::pets::{Recipient, Target};
+        let own = Target::Friendly(Recipient::Player);
+        let foe = || self.combat_target().map_or(own, Target::Enemy);
+        let of = |spell, left, target| {
+            Some(OtherMagic {
+                spell,
+                left,
+                target,
+            })
+        };
+        if let Some(c) = self.dark_magic.cast() {
+            let target = c.target.map_or(own, Target::Enemy);
+            return of(c.spell.native(), c.remaining, target);
+        }
+        if let Some(p) = self.summoner.summon() {
+            return of(crate::spell_groups::SUMMON, p.remaining, own);
+        }
+        if let Some(p) = self.ninja_runtime.pending() {
+            use crate::ninja_catalog::{by_native, Kind};
+            let hostile = by_native(p.quote.native)
+                .is_some_and(|n| matches!(n.family.kind(), Kind::Elemental | Kind::Enfeebling));
+            let target = if hostile { foe() } else { own };
+            return of(p.quote.native, p.remaining, target);
+        }
+        if let Some((native, left)) = self.blue_book.pending() {
+            const ENEMY: u8 = 32;
+            let hostile =
+                crate::blue_catalog::by_native(native).is_some_and(|b| b.targets & ENEMY != 0);
+            return of(native, left, if hostile { foe() } else { own });
+        }
+        if let Some((index, left)) = self.scholar_state.helix_pending() {
+            return of(crate::scholar::HELIX[usize::from(index)].0, left, foe());
+        }
+        if let Some(p) = self.bard_runtime.pending(crate::bard_music::Source::Player) {
+            use crate::bard_music::Aim;
+            let target = match p.aim {
+                Aim::Hostile(key) | Aim::BeneficialEnemy(key) => key.target,
+                Aim::Friendly(r) => Target::Friendly(r),
+                Aim::Party | Aim::EnemyParty => own,
+            };
+            return of(p.quote.song.native(), p.remaining, target);
+        }
+        let cast = self.expansion.casting?;
+        let left = cast.ready_at.saturating_sub(self.clock.ticks());
+        let left = left.min(u64::from(u16::MAX)) as u16;
+        match cast.intent {
+            crate::expansion_runtime::Intent::Cast(index) => {
+                let spell = crate::geomancy::spell(index)?;
+                let on_foe = spell.kind == crate::geomancy::Kind::Geo && spell.effect.hostile();
+                let target = cast.target.filter(|_| on_foe).map_or(own, Target::Enemy);
+                of(spell.id, left, target)
+            }
+            crate::expansion_runtime::Intent::Foil => of(crate::rune_fencer::FOIL_SPELL, left, own),
+            _ => None,
+        }
+    }
+    /// The player's cast outside the spell book (ninjutsu, blue and dark
+    /// magic, a song, a summoning): its name, the ticks left and the ticks it
+    /// takes in all, as the host counts them.
+    pub fn other_cast_left(&self) -> Option<(&'static str, u16, u16)> {
+        let of = |name, left: u16, whole: u16, percent| {
+            (
+                name,
+                left,
+                (whole - crate::real_magic::ahead(whole, percent)).max(left),
+            )
+        };
+        if let Some(c) = self.dark_magic.cast() {
+            let whole = c.spell.definition().cast_ticks;
+            return Some(of(c.spell.label(), c.remaining, whole, self.fast_cast()));
+        }
+        if let Some(p) = self.summoner.summon() {
+            return Some(of(
+                p.summon.label(),
+                p.remaining,
+                p.windup,
+                self.fast_cast(),
+            ));
+        }
+        if let Some(p) = self.ninja_runtime.pending() {
+            let name = crate::ninja_catalog::by_native(p.quote.native)?.name;
+            return Some(of(name, p.remaining, p.quote.casting, self.fast_cast()));
+        }
+        if let Some((native, left)) = self.blue_book.pending() {
+            let name = crate::blue_catalog::by_native(native)?.name;
+            let whole = crate::blue_set::casting_ticks(native);
+            return Some(of(name, left, whole, self.fast_cast()));
+        }
+        if let Some(p) = self.bard_runtime.pending(crate::bard_music::Source::Player) {
+            let name = crate::bard_catalog::definition(p.quote.song).name;
+            return Some(of(name, p.remaining, p.quote.casting, self.song_cast_off()));
+        }
+        let (name, whole, ready) = self.expansion_cast()?;
+        let left = ready.saturating_sub(self.clock.ticks()) as u16;
+        Some(of(name, left, whole, self.fast_cast()))
     }
     /// The percent of its casting time the spell being cast takes, under Fast
     /// Cast, Elemental Celerity, gear and the Scholar's arts.

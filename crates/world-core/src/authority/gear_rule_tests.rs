@@ -1457,8 +1457,8 @@ fn smocks_and_field_clothes() {
     let other = |h: &mut Authority| h.state.gear_craft(Craft::Alchemy);
     assert_eq!(rule(&h, (11330, Mod::Smithing, 1), other), (0, 0));
     assert_eq!(row(14176).modifier(Mod::Harvesting), 73);
-    let breaks = |draw| crate::helm::breaks(crate::helm::Kind::Harvesting, draw);
-    assert!(breaks(32) && !breaks(33) && !breaks(32 + 7));
+    // ENGINE: the tools never break, with such clothes or without.
+    assert!((0..100).all(|draw| !crate::helm::breaks(crate::helm::Kind::Harvesting, draw)));
 }
 
 /// The killers of the crafted pieces hold back their own kind.

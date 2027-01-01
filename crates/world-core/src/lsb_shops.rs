@@ -171,6 +171,32 @@ pub fn value(item: Item) -> Option<&'static Value> {
     values().iter().find(|v| v.item == item)
 }
 
+/// What any shopkeeper pays for one `item`, whatever the shop itself sells,
+/// as in the original: item_basic's BaseSell. `None` for what no shop takes
+/// (NOSALE, no BaseSell, and what the engine keeps out of shops).
+pub fn base_price(item: Item) -> Option<u32> {
+    if crate::area_shop::refused_item(item) || item == Item::CrystalBass {
+        return None;
+    }
+    if crate::drop_gear::contains(item) {
+        return crate::drop_gear::base_price(item);
+    }
+    let v = auction_row(item)
+        .map(|r| r.value)
+        .or_else(|| value(item).copied())?;
+    (!v.no_sale() && v.sell > 0).then_some(v.sell)
+}
+
+/// Whether "Sell all" leaves `item` in the bag: RARE and EX pieces are sold
+/// one at a time only.
+pub fn sold_singly(item: Item) -> bool {
+    crate::drop_gear::rare(item)
+        || auction_row(item)
+            .map(|r| r.value)
+            .or_else(|| value(item).copied())
+            .is_some_and(|v| v.rare() || v.ex())
+}
+
 /// What a resident shop is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -1056,6 +1082,32 @@ mod tests {
             assert!(!s.offers.is_empty());
             assert!(s.offers.iter().all(|o| o.buy > 0 && o.sell <= o.buy));
         }
+    }
+
+    /// No item can be bought at one counter and sold dearer at another.
+    #[test]
+    fn a_base_price_is_never_above_what_a_shop_asks() {
+        let mut priced = 0;
+        for s in shops() {
+            for o in &s.offers {
+                let paid = base_price(o.item).unwrap_or(0);
+                assert!(
+                    paid <= o.buy,
+                    "{:?} at {}: {paid} > {}",
+                    o.item,
+                    s.label(),
+                    o.buy
+                );
+                priced += usize::from(paid > 0);
+            }
+        }
+        assert!(priced > 300, "{priced}");
+    }
+
+    #[test]
+    fn sell_all_leaves_rare_and_ex_pieces() {
+        assert!(sold_singly(Item::WarriorTestimony));
+        assert!(!sold_singly(Item::BatWing) && !sold_singly(Item::Antidote));
     }
 
     #[test]

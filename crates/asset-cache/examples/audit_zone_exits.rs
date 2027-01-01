@@ -48,7 +48,7 @@ use glam::{Vec2, Vec3, Vec3Swizzles};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
-use world_core::collision::{CollisionWorld, Player, RUN_SPEED};
+use world_core::collision::{CollisionWorld, Player, Rules, RUN_SPEED};
 use world_host::connections::{zone_lines::ZoneLine, Exit, Graph};
 
 struct Area {
@@ -214,7 +214,14 @@ fn motor_walk(
     let ticks = (metres / RUN_SPEED * 60. * 4.) as usize;
     for tick in 0..ticks {
         let before = p.position;
-        p.tick_with_stride(world, Vec2::new(0., 1.), (yaw, 1.), dt, &[]);
+        p.tick_with_rules(
+            world,
+            Vec2::new(0., 1.),
+            (yaw, 1.),
+            dt,
+            &[],
+            Rules::ORIGINAL,
+        );
         let after = p.position;
         if let Some((e, l)) = graph.crossing_line(dest, before, after) {
             walked += (after - before).xz().length();

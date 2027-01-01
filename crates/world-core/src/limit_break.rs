@@ -15,60 +15,9 @@ pub const RULUDE: u64 = crate::nation_mission::appointment::RULUDE;
 pub const MAAT: u32 = 0x010f3031;
 pub const QUEST_ID: u32 = 4;
 pub const GARLAIGE: u64 = 0xdf52c41f8cc480f4;
+/// Banishing Gate #1 as the area plan's actor (`crate::dungeon_gates` opens
+/// it and the other two).
 pub const BANISHING_GATE: u32 = 0x010c8159;
-/// Offline plate assistance: player plus three living nearby companions. The
-/// inner latch always allows a return; positions/assistance are authored staging.
-pub fn gate_blocker(
-    scene: u64,
-    inward: bool,
-    player: glam::Vec3,
-    career: Career,
-    party: crate::party_battle::State,
-) -> Option<&'static str> {
-    if scene != GARLAIGE || !inward {
-        return None;
-    }
-    let helpers = career
-        .party()
-        .members()
-        .filter(|m| {
-            let actor = party.actor(*m);
-            actor.hp > 0 && actor.placed && actor.position.distance(player) <= 12.
-        })
-        .count();
-    (helpers < 3)
-        .then_some("Three living companions must be nearby to help operate the gate's four plates.")
-}
-pub fn service_destination(
-    scene: u64,
-    actor: u32,
-    player: glam::Vec3,
-    career: Career,
-    party: crate::party_battle::State,
-) -> Option<Result<glam::Vec3, &'static str>> {
-    if scene != GARLAIGE || actor != BANISHING_GATE {
-        return None;
-    }
-    let inward = player.x > -44.;
-    Some(match gate_blocker(scene, inward, player, career, party) {
-        Some(reason) => Err(reason),
-        None => Ok(if inward {
-            glam::Vec3::new(-64., 2., 380.)
-        } else {
-            glam::Vec3::new(-24., 6., 380.)
-        }),
-    })
-}
-pub fn service_arrivals(scene: u64, actor: u32) -> Vec<glam::Vec3> {
-    if scene == GARLAIGE && actor == BANISHING_GATE {
-        vec![
-            glam::Vec3::new(-64., 2., 380.),
-            glam::Vec3::new(-24., 6., 380.),
-        ]
-    } else {
-        vec![]
-    }
-}
 pub const ITEMS: [Item; 3] = [Item::AncientPapyrus, Item::ExorayMold, Item::BombCoal];
 const SOURCE: &str = include_str!("../content/campaign/limit-break.txt");
 pub fn identity() -> u64 {
@@ -508,7 +457,7 @@ pub fn validate_pack(areas: &[crate::area::Definition]) -> Result<(), String> {
                 .actor(BANISHING_GATE)
                 .is_none_or(|a| a.role != Role::Interactable)
         {
-            return Err("Garlaige needs its first Banishing Gate service".into());
+            return Err("Garlaige needs its first Banishing Gate".into());
         }
         if ids
             .iter()
@@ -596,47 +545,6 @@ mod tests {
                 .level_cap(),
             50
         );
-    }
-    #[test]
-    fn banishing_gate_needs_three_living_nearby_placed_helpers_and_inner_latch_is_free() {
-        use glam::Vec3;
-        let mut c = at_fifty(Job::Warrior);
-        for m in [
-            crate::party::Member::SanDoriaHealer,
-            crate::party::Member::SanDoriaGuardian,
-            crate::party::Member::SanDoriaVanguard,
-        ] {
-            c.recruit_companion(m).unwrap();
-            c.invite_companion(m).unwrap();
-        }
-        let mut s = crate::party_battle::State::adopt(c).unwrap();
-        let p = Vec3::new(-24., 6., 380.);
-        assert!(gate_blocker(GARLAIGE, true, p, c, s).is_some());
-        let world = std::sync::Arc::new(crate::collision::CollisionWorld::new([
-            [[-200., 6., 200.], [200., 6., 600.], [200., 6., 200.]],
-            [[-200., 6., 200.], [-200., 6., 600.], [200., 6., 600.]],
-        ]));
-        s.move_members(
-            &world,
-            c.party(),
-            crate::party_battle::Movement {
-                scene: GARLAIGE,
-                owner: p,
-                enemy: None,
-                enemy_reach: crate::monster_size::DEFAULT_REACH,
-                asleep: [false; 6],
-                engaged: true,
-            },
-            &[],
-            &mut Default::default(),
-        );
-        assert!(gate_blocker(GARLAIGE, true, p, c, s).is_none());
-        assert!(gate_blocker(GARLAIGE, true, p + Vec3::X * 50., c, s).is_some());
-        let member = crate::party::Member::SanDoriaHealer;
-        s.hurt(member, s.actor(member).hp);
-        assert!(gate_blocker(GARLAIGE, true, p, c, s).is_some());
-        assert!(gate_blocker(GARLAIGE, false, p, c, s).is_none());
-        assert!(gate_blocker(RULUDE, true, p, c, s).is_none());
     }
     #[test]
     fn three_items_trade_once_without_xp_grant_and_unlock_is_character_wide() {

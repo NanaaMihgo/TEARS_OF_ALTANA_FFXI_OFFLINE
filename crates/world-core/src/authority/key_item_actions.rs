@@ -27,9 +27,14 @@ fn look(state: &State) -> Seen {
 }
 
 /// Tells the key items gained since the last look. While a dialogue is open
-/// it waits, so that the line comes after it.
+/// it waits, so that the line comes after it; so it does for Garlaige's
+/// pouch, which is only the character's once its event is answered.
 pub(super) fn tell(state: &mut State, seen: &mut Option<Seen>) {
-    if state.paused || state.conversation.is_open() {
+    let asked = state
+        .event_answer
+        .as_ref()
+        .is_some_and(|p| p.otherwise == crate::event_answer::Otherwise::Pouch);
+    if state.paused || state.conversation.is_open() || asked {
         if seen.is_none() {
             *seen = Some(look(state));
         }

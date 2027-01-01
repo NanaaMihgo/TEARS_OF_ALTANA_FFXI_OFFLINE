@@ -183,7 +183,7 @@ pub(super) fn defeat(state: &mut State, id: u32) {
     if state.career.campaign().is_none() || state.soa.desk().held == 0 {
         return;
     }
-    let Some(s) = crate::field_spawns::spawn(id) else {
+    let Some(s) = super::field_kin(state, id) else {
         return;
     };
     let mut record = state.soa;

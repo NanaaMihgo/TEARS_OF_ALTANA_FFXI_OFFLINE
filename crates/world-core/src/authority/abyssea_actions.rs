@@ -850,9 +850,10 @@ pub(super) fn killing_blow(state: &State, opponent: crate::practice::Opponent) -
                     | Source::WaspSting
                     | Source::Combo
                     | Source::ThousandNeedles => atma::Kill::WeaponSkill,
-                    Source::Real(_) | Source::Prototype(_) | Source::BardSong => {
-                        atma::Kill::Magical
-                    }
+                    Source::Real(_)
+                    | Source::Lingering(_)
+                    | Source::Prototype(_)
+                    | Source::BardSong => atma::Kill::Magical,
                     _ => atma::Kill::Physical,
                 }
             }

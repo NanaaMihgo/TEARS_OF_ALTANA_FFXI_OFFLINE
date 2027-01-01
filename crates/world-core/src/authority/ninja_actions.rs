@@ -1,7 +1,8 @@
 //! Ninjutsu consumers. Ninja stays gated: ordinary jobs never reach these
 //! paths. Live release consumers: Utsusemi shadows, elemental ninjutsu
-//! damage with its resistance-down rider, and enfeebling ninjutsu through the
-//! shared control store. Each cast consumes one typed family tool at
+//! damage with its resistance-down rider, enfeebling ninjutsu through the
+//! shared control store, and Tonko and Monomi, which hide the ninja as
+//! Invisible and Sneak do. Each cast consumes one typed family tool at
 //! payment (no refund on interruption or no effect). Tool acquisition
 //! (supplier/toolbags) is an explicit, listed gap.
 use super::*;
@@ -41,6 +42,17 @@ fn control_spell(family: crate::ninja_catalog::Family) -> Option<crate::spellboo
         F::Dokumori => Spell::Poison,
         _ => return None,
     })
+}
+/// The spell whose effect Tonko and Monomi give the ninja. ENGINE: they last
+/// as long as that spell, five minutes, the most its record keeps
+/// (LandSandBoat: seven, and ten for Tonko: Ni).
+fn concealment(family: crate::ninja_catalog::Family) -> Option<crate::spellbook::Spell> {
+    use crate::ninja_catalog::Family as F;
+    match family {
+        F::Tonko => Some(crate::spellbook::Spell::Invisible),
+        F::Monomi => Some(crate::spellbook::Spell::Sneak),
+        _ => None,
+    }
 }
 fn element_index(element: Element) -> Option<u8> {
     Some(match element {
@@ -107,6 +119,11 @@ fn quote(native: u16) -> Option<crate::ninja_runtime::Quote> {
             1 => (4 * 60, 60 * 60),
             _ => (90, 60 * 60),
         },
+        // LandSandBoat's spell table: 1.5 s, and 30 s or 45 s.
+        _ if concealment(row.family).is_some() => match row.tier {
+            1 => (90, 30 * 60),
+            _ => (90, 45 * 60),
+        },
         _ => return None,
     };
     Some(crate::ninja_runtime::Quote {
@@ -157,11 +174,7 @@ impl Authority {
         let Some(quote) = quote(native) else {
             return Ok(false);
         };
-        if matches!(row.family.kind(), Kind::Elemental | Kind::Enfeebling)
-            && s.combat_target().is_none()
-        {
-            return Ok(false);
-        }
+        let hostile = matches!(row.family.kind(), Kind::Elemental | Kind::Enfeebling);
         let tool = row.family.tool_item();
         if s.inventory.count(tool) <= s.inventory.equipped_count(tool) {
             return Ok(false);
@@ -169,12 +182,16 @@ impl Authority {
         if !s.ninja_runtime.begin(quote)? {
             return Ok(false);
         }
+        s.ninja_runtime.hurry(s.fast_cast());
         let expert = s.merit("ninja_tool_expertise") as u8;
         let expert = expert > 0 && s.tactical.skills.roll(expert);
         if expert || s.gear_resists(crate::gear_mods::Mod::NinjaTool) {
             // The tool is not spent.
         } else if !s.inventory.remove(tool, 1) {
             return Err("Ninja tool payment changed after its check".into());
+        }
+        if hostile {
+            self.meet_cast_target()?;
         }
         Ok(true)
     }
@@ -419,6 +436,7 @@ impl Authority {
         let id = round.opponent.npc_id();
         let damage = s.job_scale(s.health.hp, "mijin_gakure_effect", 3);
         s.ninja_runtime.pay_mijin();
+        super::concealment_actions::shed(s, super::concealment_actions::Shed::Detectable);
         enmity_action(s, id, 0);
         let before = round.enemy_hp;
         round.enemy_hp = round.enemy_hp.saturating_sub(damage);
@@ -543,8 +561,15 @@ pub(super) fn tick(s: &mut State) -> Result<(), String> {
             Kind::Enfeebling => return release_enfeebling(s, *row),
             _ => {}
         }
-        let tier = tier(p.quote.native).ok_or("Released ninjutsu lacks its consumer")?;
-        let applied = release_utsusemi(s, tier)?;
+        let applied = if let Some(spell) = concealment(row.family) {
+            let level = crate::melee_skills::job_level(s.career, crate::jobs::Job::Ninja);
+            let power = crate::complete_magic::strength(spell, level);
+            s.real_magic.additional_enabled()
+                && super::complete_spells::cm_apply(s, 0, spell, power)?
+        } else {
+            let tier = tier(p.quote.native).ok_or("Released ninjutsu lacks its consumer")?;
+            release_utsusemi(s, tier)?
+        };
         s.battle.push(
             s.clock.ticks(),
             crate::battle::Kind::NinjutsuReleased {
@@ -579,6 +604,7 @@ fn release_elemental(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Resu
         affinity_accuracy(id, row.element) + rider_bonus + s.ninja_runtime.merits().accuracy();
     let landing = super::magic_landing(s, row.native, round, bonus, false);
     let divisor = super::magic_divisor(s, landing);
+    super::concealment_actions::shed(s, super::concealment_actions::Shed::Detectable);
     enmity_action(s, id, 0);
     let mut amount = 0;
     if divisor > 0 {
@@ -652,6 +678,7 @@ fn release_enfeebling(s: &mut State, row: crate::ninja_catalog::Ninjutsu) -> Res
     let bonus = affinity_accuracy(id, row.element) + s.ninja_runtime.merits().accuracy();
     let landing = super::magic_landing(s, row.native, round, bonus, false);
     let divisor = super::magic_divisor(s, landing);
+    super::concealment_actions::shed(s, super::concealment_actions::Shed::Detectable);
     enmity_action(s, id, 0);
     let applied = divisor > 0 && {
         let scaled = if row.tier == 1 {
@@ -826,9 +853,18 @@ impl State {
                 let Some(row) = n::by_native(native) else {
                     return Some("Unknown ninjutsu");
                 };
+                if matches!(row.family.kind(), Kind::Elemental | Kind::Enfeebling) {
+                    if let Some(reason) = self.hostile_cast_blocker(HOSTILE_RANGE) {
+                        return Some(reason);
+                    }
+                }
                 let Some(cost) = quote(native) else {
                     return Some("This ninjutsu is not available yet");
                 };
+                // Their effects live in the additional spells' record.
+                if concealment(row.family).is_some() && !self.real_magic.additional_enabled() {
+                    return Some("This ninjutsu is not available yet");
+                }
                 if !clocks.knows(native) {
                     return Some("Learn this ninjutsu from its scroll first");
                 }
@@ -840,8 +876,6 @@ impl State {
                 level >= row.level
                     && !moving
                     && !cast_blocked(self)
-                    && (!matches!(row.family.kind(), Kind::Elemental | Kind::Enfeebling)
-                        || self.combat_target().is_some())
                     && clocks.begin(cost).unwrap_or(false)
             }
             Command::LearnNinjutsu(native) => {
@@ -851,10 +885,16 @@ impl State {
                 let Some(scroll) = n::scroll_item(row) else {
                     return Some("No supported scroll source");
                 };
-                !moving
-                    && level >= row.level
-                    && !clocks.knows(native)
-                    && self.inventory.count(scroll) > self.inventory.equipped_count(scroll)
+                if clocks.knows(native) {
+                    return Some("Already learned");
+                }
+                if level < row.level {
+                    return Some("Current job/level cannot learn");
+                }
+                if moving {
+                    return Some("Stop moving first");
+                }
+                self.inventory.count(scroll) > self.inventory.equipped_count(scroll)
             }
             Command::UseNinjaStance(stance) => {
                 level >= 40

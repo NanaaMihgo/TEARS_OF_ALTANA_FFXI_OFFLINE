@@ -197,9 +197,18 @@ pub(super) fn defeat(state: &mut State, exp: u32, id: u32) {
     if super::sea_actions::withholds(state, id) {
         return;
     }
-    let Some(source) = fd::source(id) else {
+    // An area plan's own camp monster drops what its kind does.
+    let kind = || fd::source(super::field_kin(state, id)?.id);
+    let Some(source) = fd::source(id).or_else(kind) else {
         return;
     };
+    // And the plan's own drop for it, paid already, is not paid twice.
+    let paid = state
+        .area_loot_def
+        .as_ref()
+        .filter(|_| state.area_loot.enabled())
+        .and_then(|d| d.offer(id))
+        .map(|d| d.material.item());
     let seed = state.clock.ticks().wrapping_mul(0x9e37_79b9_7f4a_7c15)
         ^ u64::from(state.progression.wins).rotate_left(23)
         ^ u64::from(id);
@@ -215,7 +224,9 @@ pub(super) fn defeat(state: &mut State, exp: u32, id: u32) {
     let rules = state.session_rules.hunting(state.gear_hunter());
     for drop in fd::chosen(rolls, rules, seed) {
         if let Ok(item) = crate::inventory::Item::decode(u32::from(drop)) {
-            items.push(item);
+            if Some(item) != paid {
+                items.push(item);
+            }
         } else if crate::fishing::creel_item(drop) {
             // A bait of the fishing creel.
             creel.push(drop);

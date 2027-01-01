@@ -36,6 +36,12 @@
 //! opens those doors with the ordinary hold; both close (9) when their
 //! holds run out. A door a lever opens is locked to talk.
 //!
+//! Dungeon gates (`crate::dungeon_gates`). The Eldieme Necropolis' gates
+//! stand open or shut until a switch plate moves them (an opening without a
+//! hold), some of them from the moment the area is entered; Garlaige
+//! Citadel's open a moment after the talk and for their own time
+//! ([`Runtime::open_for`], [`Runtime::open_later`], [`Runtime::release`]).
+//!
 //! Floor slabs (re747). In the client every `_` region box is a solid in
 //! the zone's collision grid while its door is closed (SPEC-field-doors §3),
 //! so a closed trapdoor (Castle Oztroja's `_47a`, 4 x 0.25 x 4 m) is the
@@ -91,8 +97,9 @@ const LID_THICKNESS: f32 = 0.5;
 const LID_SIDE: f32 = 1.;
 /// Doors held per zone (the owned census peak is 65 tags).
 pub const MAX_DOORS: usize = 128;
-/// Status writes kept for the viewer.
-const MAX_WRITES: usize = 256;
+/// Status writes kept for the viewer (a switch plate of the Eldieme
+/// Necropolis writes 28 at once).
+const MAX_WRITES: usize = 1024;
 
 /// One door of a zone: its owned entity, tag and collision box.
 #[derive(Clone, Debug, PartialEq)]
@@ -251,6 +258,8 @@ pub struct ZoneDoors {
     /// The zone's owned "locked" message ("The door is locked..."), when
     /// the zone's message file holds one.
     pub locked: Option<&'static str>,
+    /// The owned lines its gates say (`crate::dungeon_gates::Line`).
+    pub lines: Vec<(crate::dungeon_gates::Line, &'static str)>,
 }
 
 /// One closed floor slab (re747): a flat `_` box no door entity joined.
@@ -365,6 +374,7 @@ impl Catalog {
                     zone,
                     doors: lids,
                     locked: None,
+                    lines: Vec::new(),
                 }),
             }
         }
@@ -420,13 +430,31 @@ pub enum Answer {
     Locked(&'static str),
 }
 
+/// A door that stands open.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Opened {
+    id: u32,
+    /// The tick it opened at or was last held.
+    since: u64,
+    /// Ticks it is held; `None`: until [`Runtime::release`] lets it go.
+    hold: Option<u64>,
+}
+
+/// A door that opens at a tick to come.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Opening {
+    id: u32,
+    at: u64,
+    hold: u64,
+}
+
 /// The session's door state for the current zone.
 #[derive(Clone, Debug, Default)]
 pub struct Runtime {
     catalog: Option<Arc<Catalog>>,
     zone: Option<u16>,
-    /// Open doors: (id, tick opened or last held).
-    open: Vec<(u32, u64)>,
+    open: Vec<Opened>,
+    later: Vec<Opening>,
     writes: Vec<Write>,
     serial: u64,
     /// The area's collision with its lids open (no floor there) and closed.
@@ -454,7 +482,9 @@ impl Runtime {
 
     pub fn configure(&mut self, catalog: Arc<Catalog>) {
         self.catalog = Some(catalog);
+        self.zone = None;
         self.open.clear();
+        self.later.clear();
     }
 
     /// The doors of the zone in play, if any.
@@ -475,14 +505,51 @@ impl Runtime {
     }
 
     pub fn is_open(&self, id: u32) -> bool {
-        self.open.iter().any(|(d, _)| *d == id)
+        self.open.iter().any(|o| o.id == id)
     }
 
-    /// Enter `zone` (or none): every door starts closed, as at zone load.
+    /// Whether the door is open or about to be.
+    pub fn opens(&self, id: u32) -> bool {
+        self.is_open(id) || self.later.iter().any(|o| o.id == id)
+    }
+
+    /// The zone's owned line `line`, when its message file holds it.
+    pub fn line(&self, line: crate::dungeon_gates::Line) -> Option<&'static str> {
+        let lines = &self.zone_doors()?.lines;
+        lines
+            .iter()
+            .find(|(l, _)| *l == line)
+            .map(|(_, text)| *text)
+    }
+
+    /// The zone's owned "locked" message, else the engine's.
+    pub fn locked_line(&self) -> &'static str {
+        self.zone_doors().and_then(|z| z.locked).unwrap_or(LOCKED)
+    }
+
+    /// Enter `zone` (or none): every door starts closed, as at zone load,
+    /// but the gates that stand open until they are moved
+    /// (`crate::dungeon_gates::open_at_first`).
     pub fn enter(&mut self, zone: Option<u16>) {
         if self.zone != zone {
             self.zone = zone;
             self.open.clear();
+            self.later.clear();
+            // The writes are the last zone's: the viewer starts over.
+            self.writes.clear();
+            let standing: Vec<u32> = match zone {
+                Some(z) => self
+                    .doors()
+                    .iter()
+                    .filter(|d| crate::dungeon_gates::open_at_first(z, d.tag))
+                    .map(|d| d.id)
+                    .collect(),
+                None => Vec::new(),
+            };
+            for id in standing {
+                // Long open when the player arrives (tick 0).
+                self.open_for(id, 0, None);
+            }
         }
     }
 
@@ -528,8 +595,7 @@ impl Runtime {
     pub fn talk(&mut self, id: u32, tick: u64, locked: bool) -> Option<Answer> {
         let opens = self.door(id)?.opens.clone();
         if locked {
-            let message = self.zone_doors().and_then(|z| z.locked).unwrap_or(LOCKED);
-            return Some(Answer::Locked(message));
+            return Some(Answer::Locked(self.locked_line()));
         }
         let answer = self.open_one(id, tick);
         for door in opens {
@@ -541,44 +607,91 @@ impl Runtime {
     }
 
     fn open_one(&mut self, id: u32, tick: u64) -> Answer {
-        if let Some(open) = self.open.iter_mut().find(|(d, _)| *d == id) {
-            open.1 = tick;
+        self.open_for(id, tick, Some(HOLD_TICKS))
+    }
+
+    /// Open door `id` at `tick` and hold it `hold` ticks (`None`: until
+    /// [`Self::release`]); one that is open already is held anew.
+    pub fn open_for(&mut self, id: u32, tick: u64, hold: Option<u64>) -> Answer {
+        self.later.retain(|o| o.id != id);
+        if let Some(open) = self.open.iter_mut().find(|o| o.id == id) {
+            (open.since, open.hold) = (tick, hold);
             return Answer::Held;
         }
-        self.open.push((id, tick));
+        self.open.push(Opened {
+            id,
+            since: tick,
+            hold,
+        });
         self.write(tick, id, OPEN);
         Answer::Opened
+    }
+
+    /// Open door `id` at the later tick `at`, held `hold` ticks from then.
+    pub fn open_later(&mut self, id: u32, at: u64, hold: u64) {
+        if !self.opens(id) {
+            self.later.push(Opening { id, at, hold });
+        }
+    }
+
+    /// Let door `id` go: it closes as soon as its doorway is clear.
+    pub fn release(&mut self, id: u32, tick: u64) {
+        self.later.retain(|o| o.id != id);
+        if let Some(open) = self.open.iter_mut().find(|o| o.id == id) {
+            (open.since, open.hold) = (tick, Some(0));
+        }
+    }
+
+    /// Close door `id` at once (a switch plate, which stands in nobody's
+    /// way).
+    pub fn shut(&mut self, id: u32, tick: u64) {
+        self.later.retain(|o| o.id != id);
+        if self.is_open(id) {
+            self.open.retain(|o| o.id != id);
+            self.write(tick, id, CLOSE);
+        }
     }
 
     /// Close every door whose hold has run out and whose doorway the
     /// player's body is clear of (status 9). Returns how many closed.
     pub fn settle(&mut self, tick: u64, feet: Vec3) -> usize {
-        self.settle_bodies(tick, &[feet])
+        self.settle_bodies(tick, &[feet]).len()
     }
 
     /// [`Self::settle`] with every body that can stand in a doorway (re744:
     /// the player, area NPCs and monsters, party companions): a door does
-    /// not close while any of them is in it.
-    pub fn settle_bodies(&mut self, tick: u64, bodies: &[Vec3]) -> usize {
+    /// not close while any of them is in it. Opens what was to open by now
+    /// ([`Self::open_later`]) and returns the doors that closed.
+    pub fn settle_bodies(&mut self, tick: u64, bodies: &[Vec3]) -> Vec<u32> {
+        let due: Vec<Opening> = self
+            .later
+            .iter()
+            .filter(|o| tick >= o.at)
+            .copied()
+            .collect();
+        for o in due {
+            self.open_for(o.id, tick, Some(o.hold));
+        }
         let mut closing = Vec::new();
-        for (id, since) in &self.open {
-            let Some(door) = self.door(*id) else {
-                closing.push(*id);
+        for o in &self.open {
+            let Some(door) = self.door(o.id) else {
+                closing.push(o.id);
                 continue;
             };
-            if tick.saturating_sub(*since) >= HOLD_TICKS
+            if o.hold
+                .is_some_and(|hold| tick.saturating_sub(o.since) >= hold)
                 && !bodies.iter().any(|f| door.touches_body(*f, CLEARANCE))
             {
-                closing.push(*id);
+                closing.push(o.id);
             }
         }
         for id in &closing {
-            self.open.retain(|(d, _)| d != id);
+            self.open.retain(|o| o.id != *id);
             if self.door(*id).is_some() {
                 self.write(tick, *id, CLOSE);
             }
         }
-        closing.len()
+        closing
     }
 
     /// The collision the area should use now, when it is not `current`: its
@@ -708,6 +821,7 @@ mod tests {
                 zone: 230,
                 doors: vec![locked_door, lever],
                 locked: Some("The door is firmly shut."),
+                lines: Vec::new(),
             }],
             ..Default::default()
         }));
@@ -722,6 +836,7 @@ mod tests {
                 zone: 230,
                 doors: vec![door(0.)],
                 locked,
+                lines: Vec::new(),
             }],
             ..Default::default()
         }));
@@ -954,8 +1069,10 @@ mod tests {
         // doorway: the door waits for it.
         let player = Vec3::new(0., 0., 8.);
         let in_doorway = Vec3::new(0.4, 0., 0.1);
-        assert_eq!(r.settle_bodies(10 + HOLD_TICKS, &[player, in_doorway]), 0);
+        assert!(r
+            .settle_bodies(10 + HOLD_TICKS, &[player, in_doorway])
+            .is_empty());
         assert!(r.is_open(0x010e60aa));
-        assert_eq!(r.settle_bodies(10 + HOLD_TICKS, &[player]), 1);
+        assert_eq!(r.settle_bodies(10 + HOLD_TICKS, &[player]).len(), 1);
     }
 }

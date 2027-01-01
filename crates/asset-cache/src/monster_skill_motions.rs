@@ -11,18 +11,35 @@
 //! monster model table's row identity), the clips each move's requests
 //! resolve to, every track bounded by that model's skeleton. Private: it
 //! holds only owned clip records.
-use crate::{action_effects, original_cast};
+use crate::{action_effects, held::Held, original_cast};
 use formats::{ftable::FileTables, motion::Motion, pc_tables::LookRace};
-use std::{collections::BTreeSet, io::Read, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io::Read,
+    path::Path,
+    sync::Arc,
+};
 use world_core::area::fingerprint;
 
 type Result<T> = std::result::Result<T, String>;
 
 const MAGIC: &[u8; 8] = b"FFXIMSMO";
 const VERSION: u32 = 1;
-pub const MAX_BYTES: usize = 128 * 1024 * 1024;
+/// 512 MiB (was 128): every family's moves. The clips of a file that was read
+/// stay in it until one is played ([`Held`]).
+pub const MAX_BYTES: usize = 512 * 1024 * 1024;
 fn rules() -> u64 {
     fingerprint(b"engine-monster-skill-motions-v1:op05:effect-file-then-model:skeleton-bounded")
+}
+
+/// One effect file's clips.
+pub type Clips = Held<Vec<Motion>>;
+/// The clips written at the start of `b`, and how many bytes they take.
+fn clips(b: &[u8]) -> Result<(Vec<Motion>, usize)> {
+    let mut r = original_cast::R(b, 0);
+    let n = r.count(64)?;
+    let clips = (0..n).map(|_| r.clip()).collect::<Result<_>>()?;
+    Ok((clips, r.1))
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -36,7 +53,7 @@ pub struct ModelMotions {
     pub model: u16,
     pub bones: u16,
     /// Effect file id and the clips its requests resolve to.
-    pub files: Vec<(u32, Vec<Motion>)>,
+    pub files: Vec<(u32, Clips)>,
 }
 
 /// Whether `tag` answers a request for `want` (`?` = any part digit).
@@ -57,8 +74,9 @@ impl MonsterSkillMotions {
             if m.files.windows(2).any(|p| p[0].0 >= p[1].0) {
                 return Err("Unsorted monster skill motion files".into());
             }
-            for (_, clips) in &m.files {
-                for clip in clips {
+            // Clips still in their file were checked when it was read.
+            for (_, clips) in m.files.iter().filter(|(_, c)| !c.in_file()) {
+                for clip in clips.iter() {
                     crate::original_armory::valid_clip(clip, usize::from(m.bones))?;
                 }
             }
@@ -80,7 +98,7 @@ impl MonsterSkillMotions {
             for (file, clips) in &m.files {
                 w.u32(*file);
                 w.u32(clips.len() as u32);
-                for c in clips {
+                for c in clips.iter() {
                     w.clip(c);
                 }
             }
@@ -115,8 +133,16 @@ impl MonsterSkillMotions {
             let mut files = Vec::with_capacity(count);
             for _ in 0..count {
                 let file = r.u32()?;
-                let clips = r.count(64)?;
-                files.push((file, (0..clips).map(|_| r.clip()).collect::<Result<_>>()?));
+                let rest = body.get(r.1..).ok_or_else(bad)?;
+                let (read, length) = clips(rest)?;
+                for clip in &read {
+                    crate::original_armory::valid_clip(clip, usize::from(bones))?;
+                }
+                let mut held = Held::from_bytes(r.take(length)?, Arc::new(read), |b| {
+                    Ok(Arc::new(clips(b)?.0))
+                });
+                held.let_go();
+                files.push((file, held));
             }
             models.push(ModelMotions {
                 identity,
@@ -152,7 +178,7 @@ impl ModelMotions {
             .iter()
             .find(|(f, _)| *f == file)
             .into_iter()
-            .flat_map(|(_, clips)| clips)
+            .flat_map(|(_, clips)| clips.iter())
             .filter(|c| answers(want, c.tag))
             .cloned()
             .collect();
@@ -162,13 +188,15 @@ impl ModelMotions {
 }
 
 pub fn read(path: &Path) -> Result<MonsterSkillMotions> {
-    let mut b = Vec::new();
-    std::fs::File::open(path)
-        .map_err(|e| format!("Open monster skill motion cache: {e}"))?
+    let file =
+        std::fs::File::open(path).map_err(|e| format!("Open monster skill motion cache: {e}"))?;
+    let size = file.metadata().map_or(0, |m| m.len());
+    let mut b = Vec::with_capacity(size.min(MAX_BYTES as u64) as usize + 1);
+    (&file)
         .take(MAX_BYTES as u64 + 1)
         .read_to_end(&mut b)
         .map_err(|e| e.to_string())?;
-    MonsterSkillMotions::decode(&b)
+    crate::held::reading(file, &b, || MonsterSkillMotions::decode(&b))
 }
 pub fn write(path: &Path, motions: &MonsterSkillMotions) -> Result<()> {
     crate::area::write_payload(path, &motions.encode()?)
@@ -212,11 +240,141 @@ pub struct Resolved {
     pub missing: Vec<[u8; 4]>,
 }
 
-/// Bake one model (`model`, converted `identity`) for the given monster TP
-/// animations: each effect file's op 0x05 requests, resolved in the effect
-/// file's own clips, then the model's. A clip that does not fit the model's
-/// skeleton is refused. `parts`: every part of a clip kept in parts (the
-/// alter egos' rigs), not its first alone.
+/// The monster TP effect files a bake has read, each once however many
+/// models use its move.
+pub struct MoveFiles<'a> {
+    root: &'a Path,
+    files: FileTables,
+    moves: BTreeMap<u16, Result<MoveFile>>,
+}
+#[derive(Clone)]
+struct MoveFile {
+    file: u32,
+    /// Its op 0x05 requests and its own clips.
+    wants: Vec<[u8; 4]>,
+    own: Vec<Motion>,
+}
+impl<'a> MoveFiles<'a> {
+    pub fn open(root: &'a Path) -> Result<Self> {
+        Ok(Self {
+            root,
+            files: FileTables::open(root).map_err(|e| e.to_string())?,
+            moves: BTreeMap::new(),
+        })
+    }
+    fn get(&mut self, animation: u16) -> Result<&MoveFile> {
+        let (root, files) = (self.root, &self.files);
+        self.moves
+            .entry(animation)
+            .or_insert_with(|| {
+                let (entry, _) = action_effects::bake(
+                    root,
+                    LookRace::HumeMale,
+                    world_core::monster_skills::CATEGORY,
+                    animation,
+                    animation,
+                )?;
+                Ok(MoveFile {
+                    file: entry.slot,
+                    wants: crate::action_motions::requested(&entry)
+                        .into_iter()
+                        .collect(),
+                    own: formats::motion::collect(&read_file(root, files, entry.slot)?)
+                        .map_err(|e| e.to_string())?,
+                })
+            })
+            .as_ref()
+            .map_err(Clone::clone)
+    }
+    /// Bake one model (`model`, converted `identity`) for the given monster
+    /// TP animations: each effect file's op 0x05 requests, resolved in the
+    /// effect file's own clips, then the model's. A move whose file does not
+    /// bake or whose clip does not fit the model's skeleton is its `Err` in
+    /// the report. `parts`: every part of a clip kept in parts (the alter
+    /// egos' rigs), not its first alone.
+    #[allow(clippy::type_complexity)]
+    pub fn bake(
+        &mut self,
+        model: u16,
+        identity: u64,
+        animations: &[u16],
+        parts: bool,
+    ) -> Result<(ModelMotions, Vec<(u16, Result<Resolved>)>)> {
+        let model_bytes = read_file(self.root, &self.files, formats::ftable::model_slot(model))?;
+        let bones = bones_of(&model_bytes)?;
+        let model_clips = formats::motion::collect(&model_bytes).map_err(|e| e.to_string())?;
+        let mut out = ModelMotions {
+            identity,
+            model,
+            bones: bones as u16,
+            files: Vec::new(),
+        };
+        let mut report = Vec::new();
+        for &animation in animations {
+            let baked = self
+                .get(animation)
+                .and_then(|m| resolve(m, &model_clips, bones, parts));
+            report.push((
+                animation,
+                baked.map(|(resolved, clips)| {
+                    if !clips.is_empty() {
+                        out.files.push((resolved.file, Held::new(clips)));
+                    }
+                    resolved
+                }),
+            ));
+        }
+        out.files.sort_by_key(|(f, _)| *f);
+        Ok((out, report))
+    }
+}
+/// The clips move `m` plays on a model of `bones` bones with `model_clips`.
+fn resolve(
+    m: &MoveFile,
+    model_clips: &[Motion],
+    bones: usize,
+    parts: bool,
+) -> Result<(Resolved, Vec<Motion>)> {
+    let mut resolved = Resolved {
+        file: m.file,
+        clips: Vec::new(),
+        missing: Vec::new(),
+    };
+    let mut clips: Vec<Motion> = Vec::new();
+    for &want in &m.wants {
+        let limit = if parts { usize::MAX } else { 1 };
+        let of = |clips: &[Motion]| -> Vec<Motion> {
+            clips
+                .iter()
+                .filter(|c| answers(want, c.tag))
+                .take(limit)
+                .cloned()
+                .collect()
+        };
+        let (found, in_file) = match of(&m.own) {
+            found if found.is_empty() => (of(model_clips), false),
+            found => (found, true),
+        };
+        if found.is_empty() {
+            resolved.missing.push(want);
+            continue;
+        }
+        for clip in found {
+            crate::original_armory::valid_clip(&clip, bones)
+                .map_err(|e| format!("file {} clip {:?}: {e}", m.file, clip.tag))?;
+            resolved.clips.push((want, clip.tag, in_file));
+            if !clips.iter().any(|c| c.tag == clip.tag) {
+                clips.push(Motion {
+                    record_offset: 0,
+                    header_word: 0,
+                    ..clip
+                });
+            }
+        }
+    }
+    Ok((resolved, clips))
+}
+/// [`MoveFiles::bake`] for one model, whose every move must bake.
 pub fn bake_model(
     root: &Path,
     model: u16,
@@ -224,72 +382,9 @@ pub fn bake_model(
     animations: &[u16],
     parts: bool,
 ) -> Result<(ModelMotions, Vec<Resolved>)> {
-    let files = FileTables::open(root).map_err(|e| e.to_string())?;
-    let model_bytes = read_file(root, &files, formats::ftable::model_slot(model))?;
-    let bones = bones_of(&model_bytes)?;
-    let model_clips = formats::motion::collect(&model_bytes).map_err(|e| e.to_string())?;
-    let mut out = ModelMotions {
-        identity,
-        model,
-        bones: bones as u16,
-        files: Vec::new(),
-    };
-    let mut report = Vec::new();
-    for &animation in animations {
-        let (entry, _) = action_effects::bake(
-            root,
-            LookRace::HumeMale,
-            world_core::monster_skills::CATEGORY,
-            animation,
-            animation,
-        )?;
-        let file = entry.slot;
-        let own =
-            formats::motion::collect(&read_file(root, &files, file)?).map_err(|e| e.to_string())?;
-        let mut resolved = Resolved {
-            file,
-            clips: Vec::new(),
-            missing: Vec::new(),
-        };
-        let mut clips: Vec<Motion> = Vec::new();
-        for want in crate::action_motions::requested(&entry) {
-            let limit = if parts { usize::MAX } else { 1 };
-            let of = |clips: &'_ [Motion]| -> Vec<Motion> {
-                clips
-                    .iter()
-                    .filter(|c| answers(want, c.tag))
-                    .take(limit)
-                    .cloned()
-                    .collect()
-            };
-            let (found, in_file) = match of(&own) {
-                found if found.is_empty() => (of(&model_clips), false),
-                found => (found, true),
-            };
-            if found.is_empty() {
-                resolved.missing.push(want);
-                continue;
-            }
-            for clip in found {
-                crate::original_armory::valid_clip(&clip, bones)
-                    .map_err(|e| format!("file {file} clip {:?}: {e}", clip.tag))?;
-                resolved.clips.push((want, clip.tag, in_file));
-                if !clips.iter().any(|c| c.tag == clip.tag) {
-                    clips.push(Motion {
-                        record_offset: 0,
-                        header_word: 0,
-                        ..clip
-                    });
-                }
-            }
-        }
-        if !clips.is_empty() {
-            out.files.push((file, clips));
-        }
-        report.push(resolved);
-    }
-    out.files.sort_by_key(|(f, _)| *f);
-    Ok((out, report))
+    let (motions, report) = MoveFiles::open(root)?.bake(model, identity, animations, parts)?;
+    let report = report.into_iter().map(|(_, r)| r).collect::<Result<_>>()?;
+    Ok((motions, report))
 }
 
 /// re721: the battle reactions whose op 0x05 clips a monster plays on its
@@ -395,10 +490,10 @@ pub fn add_file(
                 "identity {identity:#x}: file {file} already present"
             ));
         }
-        have.extend(new);
+        have.make_mut().extend(new);
         return Ok(());
     }
-    m.files.push((file, clips));
+    m.files.push((file, Held::new(clips)));
     m.files.sort_by_key(|(f, _)| *f);
     Ok(())
 }
@@ -416,7 +511,7 @@ mod tests {
                 identity: 7,
                 model: 268,
                 bones: 8,
-                files: vec![(3901, vec![clip(*b"wz20")])],
+                files: vec![(3901, Held::new(vec![clip(*b"wz20")]))],
             }],
         };
         add_file(&mut set, 7, 268, 8, 1568, vec![clip(*b"gud0")]).unwrap();
@@ -460,11 +555,23 @@ mod tests {
                 identity: 7,
                 model: 268,
                 bones: 8,
-                files: vec![(3901, vec![clip])],
+                files: vec![(3901, Held::new(vec![clip]))],
             }],
         };
         let bytes = set.encode().unwrap();
         assert_eq!(MonsterSkillMotions::decode(&bytes).unwrap(), set);
+        // Read from a file, the clips stay there until one is asked for.
+        let path = std::env::temp_dir().join(format!("toa-skill-motions-{}", std::process::id()));
+        std::fs::write(&path, &bytes).unwrap();
+        let kept = read(&path).unwrap();
+        assert!(kept.models[0].files[0].1.in_file());
+        assert_eq!(
+            kept.models[0].clip(3901, *b"wz2?"),
+            set.models[0].clip(3901, *b"wz2?")
+        );
+        assert!(!kept.models[0].files[0].1.in_file());
+        assert_eq!(kept, set);
+        std::fs::remove_file(path).unwrap();
         let mut bad = bytes.clone();
         bad[40] ^= 1;
         assert!(MonsterSkillMotions::decode(&bad).is_err());

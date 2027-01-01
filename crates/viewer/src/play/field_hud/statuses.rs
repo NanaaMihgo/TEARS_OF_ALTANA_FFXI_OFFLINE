@@ -68,9 +68,8 @@ impl PlayState {
             world_core::item_uses::MEDICATED,
             Some(self.item_uses.medicated()),
         );
-        let barrier = self.party_battle.absorption.at(0);
-        if barrier.capacity > 0 {
-            push(37, Some(u32::from(barrier.remaining)));
+        if let Some(left) = self.stoneskin_left() {
+            push(37, Some(left));
         }
         // The one-hour abilities.
         if let Some(a) = self.special.actor(0).active() {
@@ -256,12 +255,24 @@ impl PlayState {
             }
         }
         // Timed spells (the bar-spells, spikes, Phalanx, Reraise ...).
-        for row in self.real_magic.complete_effects().rows() {
-            if row.actor == 0 {
-                if let Some(id) = spell_status(row.spell) {
-                    push(id, Some(row.remaining));
-                }
+        for (spell, left) in self.timed_left() {
+            if let Some(id) = spell_status(spell) {
+                push(id, Some(left));
             }
+        }
+        // The tiers above level 75, kept beside the others.
+        for (spell, left) in self.expansion_left() {
+            use world_core::spellbook::Spell::*;
+            let id = match spell {
+                ProtectV => 40,
+                ShellV => 41,
+                RegenIV | RegenV => 42,
+                RefreshII => 43,
+                Crusade => 289,
+                Baramnesia => 286,
+                _ => continue,
+            };
+            push(id, Some(left));
         }
         // Rune Fencer and Geomancer.
         {

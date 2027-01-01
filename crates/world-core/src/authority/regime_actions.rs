@@ -111,7 +111,7 @@ pub(super) fn defeat(state: &mut State, gives_exp: bool, id: u32) {
     let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
         return;
     };
-    let Some(s) = crate::field_spawns::spawn(id).filter(|s| s.zone == zone) else {
+    let Some(s) = super::field_kin(state, id) else {
         return;
     };
     let Some(counted) = active.count(zone, &s.name, gives_exp) else {

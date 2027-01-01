@@ -7,7 +7,9 @@ mod synthesis_tests;
 #[cfg(test)]
 mod transfer_tests;
 use asset_cache::{
-    action_effects::{holds, scheduler as vm, Cache, CastFamily, Key, CAST_CATEGORY},
+    action_effects::{
+        holds, scheduler as vm, Cache, CastFamily, Key, CAST_CATEGORY, SPELL_CATEGORY,
+    },
     original_emote_effect::presentation,
     original_emote_particle as px,
 };
@@ -338,8 +340,26 @@ fn result(state: &State, e: &Entry) -> Option<Accepted> {
         }
         | Kind::BlueMagicEnfeeble {
             native, opponent, ..
+        }
+        | Kind::NinjutsuDamage {
+            native, opponent, ..
+        }
+        | Kind::NinjutsuEnfeeble {
+            native, opponent, ..
         } => (4, native, ActorId::Player, ActorId::Npc(opponent.npc_id())),
-        Kind::BlueMagicHealed { native, .. } => (4, native, ActorId::Player, ActorId::Player),
+        Kind::BlueMagicHealed { native, .. }
+        | Kind::NinjutsuReleased {
+            native,
+            applied: true,
+        } => (4, native, ActorId::Player, ActorId::Player),
+        Kind::HelixHit {
+            native, dot: false, ..
+        } => (
+            4,
+            native,
+            ActorId::Player,
+            ActorId::Npc(state.practice?.opponent.npc_id()),
+        ),
         // re717: a monster TP move presents its effect file (category 11,
         // the engine-authored animation) from the monster on its target.
         Kind::Hit {
@@ -422,6 +442,13 @@ fn result(state: &State, e: &Entry) -> Option<Accepted> {
             spell as u16,
             ActorId::Companion(source),
             ActorId::Npc(state.practice?.opponent.npc_id()),
+        ),
+        // An alter ego's song sounds from the singer.
+        Kind::CompanionAction(world_core::party_battle::Event::Song(source, song)) => (
+            4,
+            song,
+            ActorId::Companion(source),
+            ActorId::Companion(source),
         ),
         Kind::CompanionAction(event) => {
             let (category, action, source, on_enemy) = companion_key(event)?;
@@ -522,6 +549,21 @@ fn coalesce(actions: impl IntoIterator<Item = Accepted>) -> Vec<Accepted> {
     }
     out
 }
+/// When the player's last cast, of `spell`, landed by the battle log; `None`
+/// while that cast has no result (still going, interrupted).
+pub(super) fn landed(state: &State, spell: u16) -> Option<u64> {
+    for e in state.battle.entries().iter().rev() {
+        if matches!(e.kind, Kind::Casting(Source::Real(_))) {
+            return None;
+        }
+        if let Some(a) = result(state, e) {
+            if a.category == 4 && a.source == ActorId::Player {
+                return (a.action == spell).then_some(a.tick);
+            }
+        }
+    }
+    None
+}
 fn collect(state: &State, entries: impl IntoIterator<Item = Entry>) -> Vec<Accepted> {
     coalesce(entries.into_iter().filter_map(|e| result(state, &e)))
 }
@@ -590,7 +632,7 @@ fn casting(state: &State, poses: &[ActorPose]) -> Vec<Casting> {
     }
     for m in state.career.party().members() {
         let actor = state.party_battle.actor(m);
-        if actor.hp > 0 && actor.cast != u16::MAX && Spell::decode(actor.spell).is_ok() {
+        if actor.hp > 0 && actor.cast != u16::MAX && CastFamily::spell(actor.spell).is_some() {
             if let Some(start) = now.checked_sub(u64::from(actor.cast)) {
                 out.push(Casting {
                     source: ActorId::Companion(m),
@@ -619,6 +661,50 @@ fn casting(state: &State, poses: &[ActorPose]) -> Vec<Casting> {
         }
     }
     out
+}
+/// The player's cast outside the spell book (`State::other_magic`), as last
+/// seen: the host tells its ticks left, not when it began or how it ended.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct OtherCast {
+    view: Casting,
+    left: u16,
+    target: ActorId,
+}
+impl OtherCast {
+    /// What to remember once the host shows `cast`, and the cast that is
+    /// over, if one is and it was completed: one within
+    /// `avatar::OtherCast::DONE` ticks of its end was, an earlier one was
+    /// interrupted.
+    fn follow(
+        last: Option<Self>,
+        cast: Option<world_core::authority::OtherMagic>,
+        now: u64,
+    ) -> (Option<Self>, Option<Self>) {
+        use world_core::pets::{Recipient, Target};
+        if let (Some(last), Some(cast)) = (last, cast) {
+            if last.view.spell == cast.spell && cast.left <= last.left {
+                let left = cast.left;
+                return (Some(Self { left, ..last }), None);
+            }
+        }
+        let next = cast.map(|cast| Self {
+            view: Casting {
+                source: ActorId::Player,
+                spell: cast.spell,
+                start: now,
+            },
+            left: cast.left,
+            target: match cast.target {
+                Target::Enemy(id) => ActorId::Npc(id),
+                Target::Friendly(Recipient::Companion(m)) => ActorId::Companion(m),
+                Target::Friendly(_) => ActorId::Player,
+            },
+        });
+        (
+            next,
+            last.filter(|c| c.left <= crate::avatar::OtherCast::DONE),
+        )
+    }
 }
 struct CastOwner {
     view: Casting,
@@ -928,6 +1014,7 @@ pub struct Owned {
     abilities: Vec<Accepted>,
     /// The last drawn pose of each actor ([`Self::with_held`]).
     held: Vec<ActorPose>,
+    other: Option<OtherCast>,
 }
 impl Owned {
     /// Drop the prior epoch's CPU, holds and colors, retaining its verified
@@ -949,10 +1036,17 @@ impl Owned {
         self.transfers = Default::default();
         self.abilities.clear();
         self.held.clear();
+        self.other = None;
         (self, voices)
     }
+    /// The effects of actions: the main cache joined by the smaller ones.
+    /// A build without the main one still plays what the others hold (the
+    /// crystals of a synthesis, an alter ego's call); with none, `None`.
     pub fn load() -> Option<Self> {
-        let path = std::env::var_os("FFXI_ACTION_EFFECTS")?;
+        let path = std::env::var_os("FFXI_ACTION_EFFECTS").unwrap_or_default();
+        if path.is_empty() && EXTRA_CACHES.iter().all(|n| std::env::var_os(n).is_none()) {
+            return None;
+        }
         match shared_cache(&path) {
             Ok(cache) => Some(Self {
                 cache,
@@ -975,6 +1069,7 @@ impl Owned {
                 transfers: Default::default(),
                 abilities: Vec::new(),
                 held: Vec::new(),
+                other: None,
             }),
             Err(error) => {
                 log::warn!("owned action effects cache: {error}");
@@ -1679,10 +1774,15 @@ impl Owned {
     /// The baked entry of an action for a user of `race` (0: not a player
     /// race). An effect every race shares may be kept once, for race 1.
     fn entry_of(&self, accepted: &Accepted, race: u8) -> Option<usize> {
+        // A spell's entry is keyed by its effect, which spells can share.
+        let action = match accepted.category {
+            SPELL_CATEGORY => world_core::spell_groups::animation(accepted.action)?,
+            _ => accepted.action,
+        };
         let of = |race| {
             let key = Key {
                 category: accepted.category,
-                action: accepted.action,
+                action,
                 race,
             };
             self.cache
@@ -1710,10 +1810,12 @@ impl Owned {
             return;
         };
         let asset = &self.cache.entries[entry];
-        let fire_requested = accepted.category == 4 && accepted.action == Spell::Fire as u16;
-        if fire_requested
-            && (!self.fire_normal_visible || reconstruct || !asset.has_fire_provenance())
-        {
+        // The Fire checkpoint's own owner (an opt-in, for its tests); without
+        // it Fire plays as every other spell.
+        let fire_requested = self.fire_normal_visible
+            && accepted.category == 4
+            && accepted.action == Spell::Fire as u16;
+        if fire_requested && (reconstruct || !asset.has_fire_provenance()) {
             // Past proxy captures and moving emitters cannot be recovered from
             // a saved recast plus the latest body pose. Keep the ordinary cue.
             return;
@@ -1942,7 +2044,8 @@ impl Owned {
         })
     }
     fn synchronize_casts(&mut self, state: &State, poses: &[ActorPose], reconstruct: bool) {
-        let active = casting(state, poses);
+        let mut active = casting(state, poses);
+        active.extend(self.other.map(|o| o.view));
         for view in &active {
             if self
                 .running
@@ -1985,6 +2088,7 @@ impl Owned {
                     ended: false,
                 });
                 if !reconstruct
+                    && self.fire_normal_visible
                     && view.source == ActorId::Player
                     && view.spell == Spell::Fire as u16
                 {
@@ -2385,6 +2489,7 @@ impl Owned {
                 }
             }
             self.seen = newest;
+            self.follow_other(state, poses);
             for ability in std::mem::take(&mut self.abilities) {
                 if !self
                     .cache
@@ -2414,6 +2519,38 @@ impl Owned {
         self.last_tick = Some(now);
         self.retire_running(now);
         self.rebuild_holds(now);
+    }
+    /// Follow the player's cast outside the spell book; one that was
+    /// completed without a result of its own in the log (a song on the
+    /// party, Geomancy, a summoning, a Blue Magic buff) plays its effect.
+    fn follow_other(&mut self, state: &State, poses: &[ActorPose]) {
+        let now = state.clock.ticks();
+        let cast = (state.health.hp > 0).then(|| state.other_magic()).flatten();
+        let (next, done) = OtherCast::follow(self.other, cast, now);
+        self.other = next;
+        let Some(done) = done else {
+            return;
+        };
+        let told = self.running.iter().any(|r| {
+            r.accepted.category == SPELL_CATEGORY
+                && r.accepted.action == done.view.spell
+                && r.accepted.source == ActorId::Player
+                && r.accepted.tick >= done.view.start
+        });
+        if !told {
+            self.add(
+                Accepted {
+                    category: SPELL_CATEGORY,
+                    action: done.view.spell,
+                    source: ActorId::Player,
+                    targets: vec![done.target],
+                    variables: vec![BTreeMap::new()],
+                    presentations: vec![None],
+                    tick: now,
+                },
+                poses,
+            );
+        }
     }
     fn retire_running(&mut self, now: u64) {
         let current_lives = &self.lives;
@@ -2581,7 +2718,7 @@ impl Owned {
             for track in &mut running.tracks {
                 track.draws = track.simulation.draws(&entry.particles);
                 for draw in &mut track.draws {
-                    if self.fire_normal_visible && entry.has_fire_provenance() {
+                    if entry.has_fire_provenance() {
                         draw.fire_prepared_alpha = draw
                             .fire_stored_alpha
                             .and_then(|stored| px::prepare_fire_alpha(stored, 1., 1., false, true));
@@ -2996,7 +3133,7 @@ impl Owned {
                 track.mute_initial_audio = false;
                 track.draws = track.simulation.draws(&entry.particles);
                 for draw in &mut track.draws {
-                    if self.fire_normal_visible && entry.has_fire_provenance() {
+                    if entry.has_fire_provenance() {
                         // The specifically admitted normal owner has V=1,
                         // O=1, no external override and a visible category.
                         // The stored byte is not reconstructed from /128 tint.
@@ -3058,7 +3195,23 @@ fn shared_cache(path: &std::ffi::OsStr) -> Result<std::sync::Arc<Cache>, String>
             }
         }
     }
-    let cache = Arc::new(merge_extra(Cache::read(std::path::Path::new(path))?));
+    // An unreadable main cache is reported; the others still play.
+    let main = if path.is_empty() {
+        Err("not in this build".to_string())
+    } else {
+        Cache::read(std::path::Path::new(path))
+    }
+    .unwrap_or_else(|error| {
+        log::warn!("owned action effects cache: {error}; most spells show a stand-in");
+        Cache {
+            entries: Vec::new(),
+        }
+    });
+    let cache = merge_extra(main);
+    if cache.entries.is_empty() {
+        return Err("no action effects".into());
+    }
+    let cache = Arc::new(cache);
     *held = Some((path.to_owned(), extra, Arc::downgrade(&cache)));
     Ok(cache)
 }
@@ -3468,6 +3621,7 @@ mod tests {
             held: Vec::new(),
             abilities: Vec::new(),
             fire_normal_visible: false,
+            other: None,
             cache: std::sync::Arc::new(Cache {
                 entries: vec![entry],
             }),
@@ -4099,6 +4253,73 @@ mod tests {
             .unwrap()
             .iter()
             .any(|c| c.at == 6));
+    }
+    /// A song is followed by its ticks left: one cast from the first sight
+    /// of it to its end, completed when it goes near its end.
+    #[test]
+    fn a_cast_outside_the_spell_book_is_followed_to_its_end() {
+        use world_core::{
+            authority::OtherMagic,
+            pets::{Recipient, Target},
+        };
+        let song = |left| {
+            Some(OtherMagic {
+                spell: 394,
+                left,
+                target: Target::Friendly(Recipient::Player),
+            })
+        };
+        let (seen, done) = OtherCast::follow(None, song(240), 100);
+        assert_eq!((seen.unwrap().view.start, done), (100, None));
+        // Fast Cast may take more than one tick off at once.
+        let (seen, done) = OtherCast::follow(seen, song(3), 180);
+        assert_eq!((seen.unwrap().view.start, done), (100, None));
+        let (next, done) = OtherCast::follow(seen, None, 183);
+        assert_eq!((next, done.unwrap().view.spell), (None, 394));
+        assert_eq!(done.unwrap().target, ActorId::Player);
+        // Interrupted halfway: nothing was completed.
+        let (half, _) = OtherCast::follow(None, song(120), 10);
+        assert_eq!(OtherCast::follow(half, None, 11), (None, None));
+        // The same song again is a cast of its own.
+        let (again, done) = OtherCast::follow(seen, song(240), 190);
+        assert_eq!(again.unwrap().view.start, 190);
+        assert!(done.is_some());
+    }
+    /// Spells find the effect they name, not the one of their own id.
+    #[test]
+    fn a_spell_finds_its_effect_by_the_effects_number() {
+        let (mut owned, _, _) = hold_fixture();
+        let entries = &mut std::sync::Arc::make_mut(&mut owned.cache).entries;
+        let model = entries.remove(0);
+        *entries = [125, 127]
+            .map(|action| {
+                let mut e = model.clone();
+                (e.animation, e.slot) = (action, 2800 + u32::from(action));
+                e.key = Key {
+                    category: SPELL_CATEGORY,
+                    action,
+                    race: 1,
+                };
+                e
+            })
+            .to_vec();
+        let find = |action, race| {
+            let accepted = Accepted {
+                category: SPELL_CATEGORY,
+                action,
+                source: ActorId::Player,
+                targets: Vec::new(),
+                variables: Vec::new(),
+                presentations: Vec::new(),
+                tick: 0,
+            };
+            owned.entry_of(&accepted, race)
+        };
+        // Protectra's effect is 127, where Protectra III has its id.
+        assert_eq!(find(125, 1), Some(1));
+        assert_eq!(find(125, 8), Some(1), "one copy serves every race");
+        assert_eq!(find(127, 1), None);
+        assert_eq!(find(287, 1), None, "Klimaform has no effect");
     }
     /// An effect every race shares is kept once: any body finds race 1's
     /// entry and plays its own race's clips; a weapon skill's never is.

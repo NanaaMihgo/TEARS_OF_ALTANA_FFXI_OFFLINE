@@ -915,6 +915,7 @@ pub fn celestial_rig(
     };
     LightRig {
         display_referred: true,
+        lift: 0.,
         ambient,
         lights,
     }
@@ -931,6 +932,18 @@ pub fn indoor(area: u16, sample: &Sample) -> bool {
     } else {
         !sample.sky_enabled
     }
+}
+
+/// ENGINE: how much a fully roofed spot's dark surfaces are brightened at
+/// 100 % (`renderer::mesh::LightRig::lift`).
+const INDOOR_LIFT: f32 = 1.2;
+
+/// ENGINE: the light rig's lift where `roofed` (0 open sky to 1 a cave or a
+/// hall) at `percent` of [`INDOOR_LIFT`] (Settings > Graphics > Indoor
+/// light). The install's own light is not changed: its dungeons are dark by
+/// their baked shading, which swallows any light added to them.
+pub fn indoor_lift(roofed: f32, percent: u16) -> f32 {
+    (INDOOR_LIFT * f32::from(percent) / 100. * roofed.clamp(0., 1.)).min(LightRig::MAX_LIFT)
 }
 
 /// re734: an owned record colour (a display value, byte / 255) as the
@@ -988,6 +1001,12 @@ pub struct ActorLights {
 }
 
 impl ActorLights {
+    /// Both lights with the indoor lift ([`indoor_lift`]).
+    pub fn lifted(mut self, lift: f32) -> Self {
+        self.actor.rig.lift = lift;
+        self.world.rig.lift = lift;
+        self
+    }
     /// The light of one actor: the world group's when `world`, else the
     /// actor group's.
     pub fn select(&self, world: bool) -> ActorLight {
@@ -1150,6 +1169,7 @@ fn group_rig(group: formats::weather::LightGroup, phase: f32, lit: Lit) -> Light
     };
     LightRig {
         display_referred: true,
+        lift: 0.,
         ambient,
         lights,
     }
@@ -1602,6 +1622,10 @@ mod tests {
         assert!((display([0.5; 3])[0] - 0.21404).abs() < 1e-4);
         assert!(mesh.vertices[7 * 49].position[1] > 1499.);
         let (light, rig) = lighting(sample, 0.5, 1.);
+        // The indoor lift: none under open sky or at 0 %.
+        assert_eq!((indoor_lift(0., 300), indoor_lift(1., 0)), (0., 0.));
+        assert!(indoor_lift(1., 100) > indoor_lift(0.5, 100));
+        assert!(indoor_lift(1., u16::MAX) <= LightRig::MAX_LIFT);
         assert_eq!(light.sky, display(sample.sky_colors[0]), "dome on: ring 0");
         assert_eq!(light.fog_color, Some(display(group.fog)));
         assert_eq!(light.fog, [10., 100.]);

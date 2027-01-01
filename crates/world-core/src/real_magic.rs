@@ -40,6 +40,11 @@ impl Cast {
 pub fn shortened(casting_ticks: u16, percent: u16) -> u16 {
     (u32::from(casting_ticks) * u32::from(percent.clamp(1, 100)) / 100).max(1) as u16
 }
+/// The ticks `percent` (at most 90) takes off a cast of `ticks`: how far on
+/// the clocks of the other magics start (`hurry`).
+pub(crate) fn ahead(ticks: u16, percent: u32) -> u16 {
+    (u32::from(ticks) * percent.min(90) / 100) as u16
+}
 fn cast_friendly(spell: Spell, target: Option<Opponent>) -> bool {
     spell.friendly() || spell == Spell::Dispel && target.is_none()
 }

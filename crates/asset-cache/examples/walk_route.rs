@@ -17,7 +17,7 @@ use std::{
 };
 use world_core::{
     authority::Authority,
-    collision::{BodyObstacle, CollisionWorld, Player},
+    collision::{BodyObstacle, CollisionWorld, Player, Rules},
     falling::Motion,
 };
 const MAX_NODES: usize = 200_000;
@@ -58,7 +58,7 @@ impl Motor {
         bodies: &[BodyObstacle],
     ) {
         if self.original() {
-            player.tick_with_stride(world, input, (yaw, 1.), dt, bodies)
+            player.tick_with_rules(world, input, (yaw, 1.), dt, bodies, Rules::ORIGINAL)
         } else {
             player.tick_with_obstacles(world, input, yaw, dt, bodies)
         }

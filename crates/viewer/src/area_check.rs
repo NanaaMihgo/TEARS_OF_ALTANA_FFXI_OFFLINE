@@ -510,10 +510,6 @@ fn check_row_into(
                     bundle.zone,
                     actor.id,
                 ))
-                .chain(world_core::limit_break::service_arrivals(
-                    bundle.zone,
-                    actor.id,
-                ))
                 .chain(world_core::nation_mission::royal::service_arrivals(
                     bundle.zone,
                     actor.id,

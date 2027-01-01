@@ -398,6 +398,13 @@ Settings > Controls has the stick deadzone and invert Y.
   earned by their original quests (the journal lists the steps); a job a
   character already has experience in is kept. Settings > Gameplay > Job
   quests turns this off and opens every job.
+- **Gates in the dungeons.** In the Eldieme Necropolis half of the stone gates
+  stand open and half are shut; use any of the switch plates on the walls and
+  they change over. With the Magicked Astrolabe (Churano-Shurano in Windurst
+  Waters, 10,000 gil) a shut gate opens for you for eight seconds. In Garlaige
+  Citadel the three Banishing Gates open with the Pouch of Weighted Stones,
+  which lies at a ??? of the first map (G-8), or while three living companions
+  stand near you. From their inner side they always open.
 - **Maps.** The map vendors of the towns sell area maps through their
   original menu. A map is a key item listed on the journal's Fame page; the
   F2 map does not need one unless the `owned_maps` setting is on (see
@@ -434,8 +441,10 @@ Settings > Controls has the stick deadzone and invert Y.
   Enemies drop gil only where the original's do, unless Settings > Gameplay >
   Every monster drops gil is on.
 - **Shops.** Town shopkeepers sell their original goods beside the engine's
-  own stock of their kind. When selling, Sell all sells everything the list
-  shows after asking once; what you wear is left alone. Items stack to 99
+  own stock of their kind, and buy whatever you carry that has a selling
+  price, whether they stock it or not. When selling, Sell all sells everything
+  the list shows after asking once; what you wear and Rare and Ex pieces are
+  left alone. Items stack to 99
   (rare ones stay single), so a save with larger stacks does not load in a
   build before 0.142.0-rc12. Each piece of equipment takes a place of its own;
   arrows, bolts, bullets, thrown ammunition, bait and jugs stack. A bag an

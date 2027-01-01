@@ -301,6 +301,13 @@ impl Book {
         self.pending = Some((k as u8, casting_ticks(native)));
         true
     }
+    /// Fast Cast: the spell just begun starts as many ticks on as the percent
+    /// takes off.
+    pub fn hurry(&mut self, percent: u32) {
+        if let Some((_, remaining)) = &mut self.pending {
+            *remaining -= crate::real_magic::ahead(*remaining, percent);
+        }
+    }
     /// The spell being cast.
     pub fn pending_native(&self) -> Option<u16> {
         let (k, _) = self.pending?;

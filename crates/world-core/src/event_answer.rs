@@ -72,6 +72,12 @@ pub enum Otherwise {
     /// Shami's seal menu (`crate::seals`): an exchange answer (1 to 5)
     /// buys its orb with Beastmen's Seals. Named on the resident channel.
     OrbSeller,
+    /// Garlaige Citadel's ??? (`crate::dungeon_gates`): another answer than
+    /// picking the pouch up leaves it there. Named on the resident channel.
+    Pouch,
+    /// The Magicked Astrolabe's sale (`crate::dungeon_gates`): the answer
+    /// settles it; the talk applied nothing. Named on the resident channel.
+    Astrolabe,
     /// Assault (`crate::assault`): Rytaal's tag menu or a commander's
     /// orders and shop menu. Named on the resident channel.
     Assault,

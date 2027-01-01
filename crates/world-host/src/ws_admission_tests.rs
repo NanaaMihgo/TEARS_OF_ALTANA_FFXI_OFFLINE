@@ -81,11 +81,23 @@ fn authority(area: &Definition, ws: bool) -> Authority {
         world_core::family_weapons::offers().unwrap(),
     )
     .unwrap();
+    // A floor of its own under each opponent a mission calls up in this zone;
+    // that the real areas hold one is asset-cache's
+    // `quest_monsters_have_footing_near_their_spots`.
+    let called = world_core::quest_spawns::zone_spawns(area.binding().area_ordinal)
+        .filter(|s| matches!(s.caller, world_core::quest_spawns::Caller::Mission(_)))
+        .map(|s| s.at);
+    let floor = std::iter::once(glam::Vec3::ZERO)
+        .chain(called)
+        .flat_map(|at| {
+            [
+                [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
+                [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
+            ]
+            .map(|t| t.map(|v| (at + glam::Vec3::from(v)).to_array()))
+        });
     Authority::new_area(
-        CollisionWorld::new([
-            [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
-            [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
-        ]),
+        CollisionWorld::new(floor),
         glam::Vec2::ZERO,
         area.binding().scene,
         Arc::new(area.clone()),

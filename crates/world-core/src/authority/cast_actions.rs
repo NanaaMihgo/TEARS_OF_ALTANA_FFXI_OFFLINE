@@ -22,6 +22,37 @@ impl State {
     }
 }
 
+/// Ninjutsu, Blue Magic and helices on an enemy, whose rules strike the
+/// running fight's target.
+impl State {
+    /// Why such a cast has nobody to strike; `None` with a fight running, and
+    /// with an enemy selected within `range` that the cast would begin one
+    /// with, as every other spell does.
+    pub(super) fn hostile_cast_blocker(&self, range: f32) -> Option<&'static str> {
+        if self.combat_target().is_some() {
+            return None;
+        }
+        self.real_damage_target_blocker(range)
+    }
+}
+impl Authority {
+    /// Such a cast is paid: the fight with its target begins, or turns to the
+    /// selected enemy when that one is in it already.
+    pub(super) fn meet_cast_target(&mut self) -> Result<(), String> {
+        let s = &self.state;
+        let Some(target) = s.attack_opponent() else {
+            return Ok(());
+        };
+        let fighting = s.combat_target();
+        if fighting == Some(target.npc_id())
+            || fighting.is_some() && !s.battle_group.contains(target.npc_id())
+        {
+            return Ok(());
+        }
+        self.start_encounter(target)
+    }
+}
+
 /// One tick: a cast that has ended other than by interruption starts the
 /// wait.
 pub(super) fn tick(state: &mut State) {

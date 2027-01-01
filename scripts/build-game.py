@@ -250,7 +250,9 @@ class Context:
         if rc < 0 or rc > 255:
             raise StepInterrupted(f'{Path(cmd[0]).name} was stopped ({rc}); see {log}')
         if rc != 0:
-            raise StepFailed(f'{Path(cmd[0]).name} exited {rc}; see {log}')
+            why = last_words(log)
+            failure = StepInterrupted if PASSING.search(why) else StepFailed
+            raise failure(f'{Path(cmd[0]).name} exited {rc}: {why}; see {log}')
 
 
 class StepFailed(Exception):
@@ -258,8 +260,29 @@ class StepFailed(Exception):
 
 
 class StepInterrupted(StepFailed):
-    """A tool was stopped from outside (interrupted, killed for memory). A
-    soft step is not left out for it: the step fails and runs again."""
+    """A tool was stopped from outside (interrupted, killed for memory), or
+    by something that passes (PASSING). A soft step is not left out for it:
+    the step fails and runs again."""
+
+
+# A tool's error that says nothing about the install: a full disk, no memory,
+# too many open files, a drive that went away (Linux's and Windows's codes as
+# Rust prints them).
+PASSING = re.compile(
+    r'no space left|not enough space|disk quota|out of memory|cannot allocate|allocation of|'
+    r'too many open files|input/output error|'
+    r'\(os error (?:4|5|12|23|24|28|112|121|122|1450|1455)\)', re.IGNORECASE)
+
+
+def last_words(log, limit=300):
+    """What a failed tool said last: its error line from the end of `log`."""
+    with open(log, 'rb') as f:
+        f.seek(0, os.SEEK_END)
+        f.seek(max(0, f.tell() - 8192))
+        lines = [l.strip() for l in f.read().decode('utf-8', 'replace').splitlines()]
+    said = [l for l in lines if l and not l.startswith(('$ ', '# exit ', 'note: '))]
+    errors = [l for l in said if re.match(r'(?i)error|thread .* panicked|traceback', l)]
+    return (errors or said or ['it said nothing'])[-1][:limit]
 
 
 def slug(name):
@@ -420,7 +443,24 @@ def without_left_out(launch, paths):
         elif value in named:
             continue
         env[name] = value
+    # The game says at the start of play what it runs without.
+    lacks = sorted({feature_words(p) for p in paths})
+    if lacks:
+        env[MISSING] = '; '.join(lacks)
     return {**launch, 'env': env}
+
+
+MISSING = 'FFXI_MISSING_FEATURES'
+
+
+def feature_words(path):
+    """What a player misses without the optional file `path`
+    (scripts/game-recipe/features.tsv), or the path itself."""
+    for line in recipe_lines('features.tsv'):
+        file, words = line.split('\t')
+        if file == path:
+            return words
+    return path
 
 
 def write_launcher(ctx, stage):
@@ -456,7 +496,8 @@ def load_recipe(set_='full'):
          tools=['pack_marker'])
     step('engine', 'core', [ENGINE], copy_engine, tools=['viewer'])
     step('launcher', 'core', ['play.sh', 'launch.json'], write_launcher,
-         inputs=['scripts/game-recipe/launch.json'], params=f'launch-format-{LAUNCH_FORMAT}:play.sh-v2')
+         inputs=['scripts/game-recipe/launch.json', 'scripts/game-recipe/features.tsv'],
+         params=f'launch-format-{LAUNCH_FORMAT}:play.sh-v2')
     for module in sorted(RECIPE.glob('*.py')):
         code = compile(module.read_text(encoding='utf-8'), str(module), 'exec')
         exec(code, {'step': step, 'STEPS': STEPS, 'Step': Step, 'StepFailed': StepFailed,
@@ -644,28 +685,50 @@ def run_step(ctx, s):
 
 
 def leave_out(ctx, s, key, stage, error, started):
-    """A soft step that failed: its feature is left out of the build (an
-    `off` compat row), the files an earlier run of it wrote are removed, and
-    it is recorded as done under its key with no files."""
-    reason = (str(error).strip().splitlines() or ['failed'])[0][:200]
-    compat_row(ctx, s, s.soft, s.name, 'off', f'left out: {reason}')
+    """A soft step that failed. Where an earlier run of it wrote its files
+    from this same install, they stay (a `degraded` compat row): the install
+    holds the feature, so the fault is the newer tool's, and the engine reads
+    the earlier formats. Else the feature is left out of the build (an `off`
+    compat row), files made from another install are removed, and the step is
+    recorded as done under its key with no files."""
+    reason = (str(error).strip().splitlines() or ['failed'])[0]
+    # The report may be posted: no folder of this computer in it.
+    reason = reason.split('; see ')[0]
+    for folder, word in ((ctx.data, 'the install'), (ctx.out, 'the build'), (ROOT, 'the source'),
+                         (Path.home(), '~')):
+        if folder:
+            reason = reason.replace(str(folder), word)
+    reason = reason[:200]
     shutil.rmtree(stage, ignore_errors=True)
     record = ctx.state / f'{slug(s.name)}.json'
+    done = {}
     if record.exists():
         try:
-            earlier = json.loads(record.read_text(encoding='utf-8')).get('files', {})
+            done = json.loads(record.read_text(encoding='utf-8'))
         except ValueError:
-            earlier = {}
+            pass
+    earlier = done.get('files', {})
+    kept = bool(earlier) and bool(ctx.install) and done.get('install') == ctx.install and all(
+        (ctx.out / p).is_file() and (ctx.out / p).stat().st_size == f['bytes']
+        for p, f in earlier.items())
+    what = ', '.join(sorted({feature_words(p) for p in s.outputs})) or s.soft
+    if kept:
+        compat_row(ctx, s, 'feature', what, 'degraded',
+                   f'{s.name}: kept from the earlier build: {reason}')
+        done = {'key': key, 'seconds': round(time.monotonic() - started, 1), 'files': earlier,
+                'kept': reason}
+    else:
+        compat_row(ctx, s, 'feature', what, 'off', f'{s.name}: left out: {reason}')
         for rel in earlier:
             (ctx.out / rel).unlink(missing_ok=True)
-    done = {'key': key, 'seconds': round(time.monotonic() - started, 1), 'files': {},
-            'left_out': reason}
+        done = {'key': key, 'seconds': round(time.monotonic() - started, 1), 'files': {},
+                'left_out': reason}
     if ctx.install:
         done['install'] = ctx.install
     partial = record.with_name(record.name + '.new')
     partial.write_text(json.dumps(done, indent=1, sort_keys=True) + '\n', **TEXT)
     os.replace(partial, record)
-    return f'left out: {reason}'
+    return f'kept from the earlier build: {reason}' if kept else f'left out: {reason}'
 
 
 # --------------------------------------------------------------------------

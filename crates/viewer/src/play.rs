@@ -324,6 +324,8 @@ pub struct PlayState {
     sent_input: Vec2,
     /// re719 Settings: the Tab / sub-target selection order.
     pub auto_target: targeting::AutoTarget,
+    /// Where the area's drawn scene has a roof (the light indoors).
+    pub roof: viewer::dynamic_lighting::Roof,
     /// Settings: which of the two orders applies (`Classic` uses
     /// `auto_target`, `Modern` weighs distance against the view).
     pub target_system: targeting::TargetSystem,
@@ -482,33 +484,6 @@ pub struct AbilityUse {
     pub target: Option<u32>,
 }
 // Presentation can inspect authority state but cannot mutate it through deref.
-/// A Geomancy spell or Foil being cast at tick `now`: its retail id and the
-/// ticks left.
-fn geomancy_cast(cast: world_core::expansion_runtime::Casting, now: u64) -> Option<(u16, u16)> {
-    use world_core::expansion_runtime::Intent;
-    let id = match cast.intent {
-        Intent::Cast(index) => world_core::geomancy::spell(index)?.id,
-        Intent::Foil => world_core::rune_fencer::FOIL_SPELL,
-        Intent::Ability(_) | Intent::Rune(_) => return None,
-    };
-    let left = cast.ready_at.saturating_sub(now);
-    Some((id, left.min(u64::from(u16::MAX)) as u16))
-}
-#[cfg(test)]
-#[test]
-fn a_geomancy_cast_tells_its_spell_and_time_left() {
-    use world_core::expansion_runtime::{Casting, Intent};
-    let cast = |intent| Casting {
-        intent,
-        ready_at: 100,
-        target: None,
-        mp: 0,
-    };
-    let id = world_core::geomancy::spell(0).unwrap().id;
-    assert_eq!(geomancy_cast(cast(Intent::Cast(0)), 40), Some((id, 60)));
-    assert_eq!(geomancy_cast(cast(Intent::Foil), 120), Some((840, 0)));
-}
-
 impl std::ops::Deref for PlayState {
     type Target = State;
     fn deref(&self) -> &State {
@@ -997,6 +972,7 @@ impl PlayState {
             chosen_lock: None,
             sent_input: Vec2::ZERO,
             auto_target: targeting::AutoTarget::AnyDirection,
+            roof: Default::default(),
             target_system: targeting::TargetSystem::Modern,
             target_range: viewer::settings::TargetRange::default().units(),
             tab_lock: true,
@@ -1186,23 +1162,12 @@ impl PlayState {
         };
         real.or(legacy).unwrap_or(CastPhase::Idle)
     }
-    /// The song, ninjutsu, Blue Magic or Geomancy under way: its retail id
+    /// The cast under way outside the spell book (a song, ninjutsu, Blue
+    /// Magic, Geomancy, a helix, a summoning, dark magic): its retail id
     /// and the ticks left.
     pub fn other_cast(&self) -> Option<(u16, u16)> {
-        if !self.online() {
-            return None;
-        }
-        let song = self
-            .bard_runtime
-            .pending(world_core::bard_music::Source::Player)
-            .map(|p| (p.quote.song.native(), p.remaining));
-        let ninjutsu = || {
-            let cast = self.ninja_runtime.pending()?;
-            Some((cast.quote.native, cast.remaining))
-        };
-        song.or_else(ninjutsu)
-            .or_else(|| self.blue_book.pending())
-            .or_else(|| geomancy_cast(self.expansion.casting?, self.clock.ticks()))
+        let cast = self.online().then(|| self.other_magic()).flatten()?;
+        Some((cast.spell, cast.left))
     }
     /// Stage S4b: the engine-authored cast family of the spell being cast
     /// (or last cast): by the spell's retail id range
@@ -1339,7 +1304,9 @@ impl PlayState {
                 })
             })
             .or_else(|| self.practice.and_then(|r| r.player_swing))
-            .or_else(|| crate::effects::casting_pose(self.magic, self.real_magic))
+            .or_else(|| {
+                crate::effects::casting_pose(self.magic, self.real_magic, self.real_cast_ticks())
+            })
             .or_else(|| {
                 self.battle.entries().iter().rev().find_map(|entry| {
                     if matches!(
@@ -2082,6 +2049,8 @@ impl PlayState {
         let Some(from) = from else {
             return (Vec::new(), next);
         };
+        // A log that is shorter than what was read of it has begun again.
+        let from = if next < Some(from) { 0 } else { from };
         let cues = entries
             .iter()
             .filter(|e| e.sequence >= from)
@@ -8542,6 +8511,18 @@ pub fn fade_opacity(presence: f32) -> f32 {
     }
 }
 
+/// How much of a body shows while Invisible, Hide or Camouflage is up
+/// (`State::unseen`), as the client draws its actors: the player's own at 39
+/// parts in 128, see-through, anybody else's not at all. What it wears and
+/// wields goes with it; its name stays.
+pub fn unseen_opacity(unseen: bool, own: bool) -> f32 {
+    match (unseen, own) {
+        (false, _) => 1.,
+        (true, true) => 39. / 128.,
+        (true, false) => 0.,
+    }
+}
+
 /// re891: where the host places `npc` this tick (an area monster at its
 /// motion pose, everything else at its record), before tick interpolation.
 pub fn npc_host_position(state: &PlayState, npc: &Npc) -> Vec3 {
@@ -9482,6 +9463,7 @@ mod tests {
     fn sell_all_asks_once_then_sells_every_piece_listed() {
         use ui::game::{Hit, Modal};
         use world_core::inventory::Item;
+        // Twelve wings at 10 and the starter scrolls, four at 17.
         let mut play = supplies_play(12);
         assert!(play.interact());
         open_book_services(&mut play);
@@ -9492,8 +9474,11 @@ mod tests {
         let sell = play.game_modal().unwrap();
         assert!(play.modal_input(&sell, Hit::ShopSellAll));
         let prompt = play.game_modal().unwrap();
-        assert!(matches!(&prompt, Modal::Shop { confirmation: Some(c), .. }
-            if !c.yes && c.count == 12 && c.total == 120));
+        assert!(
+            matches!(&prompt, Modal::Shop { confirmation: Some(c), .. }
+            if !c.yes && c.count == 16 && c.total == 188),
+            "{prompt:?}"
+        );
         assert_eq!(play.inventory.count(Item::BatWing), 12, "only asked");
         assert!(play.modal_input(&prompt, Hit::ShopCancel));
         assert_eq!(play.inventory.count(Item::BatWing), 12);
@@ -9502,7 +9487,8 @@ mod tests {
         let prompt = play.game_modal().unwrap();
         assert!(play.modal_input(&prompt, Hit::ShopConfirm));
         assert_eq!(play.inventory.count(Item::BatWing), 0);
-        assert_eq!(play.wallet.gil(), 120);
+        assert_eq!(play.inventory.count(Item::CureScroll), 0);
+        assert_eq!(play.wallet.gil(), 188);
         // Nothing is left to ask about.
         let sell = play.game_modal().unwrap();
         play.modal_input(&sell, Hit::ShopSellAll);
@@ -15965,6 +15951,14 @@ mod tests {
         // In the Mog House the host stands still; the room walk moves.
         assert_eq!(body_motion(None, Some(room), host), room);
         assert_eq!(body_motion(Some(event), Some(room), host), event);
+    }
+
+    #[test]
+    fn an_unseen_body_is_see_through_when_it_is_the_players_and_gone_when_it_is_not() {
+        assert_eq!(unseen_opacity(false, true), 1.);
+        assert_eq!(unseen_opacity(false, false), 1.);
+        assert_eq!(unseen_opacity(true, true), 39. / 128.);
+        assert_eq!(unseen_opacity(true, false), 0.);
     }
 
     #[test]

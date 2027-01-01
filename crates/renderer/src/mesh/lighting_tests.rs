@@ -78,6 +78,7 @@ fn night_rig() -> LightRig {
         ],
         ambient: [0.22, 0.24, 0.32],
         display_referred: true,
+        lift: 0.,
     }
 }
 
@@ -603,6 +604,7 @@ fn surface_materials_add_relief_and_highlights_only_when_on() {
             ],
             ambient: [0.3, 0.32, 0.36],
             display_referred: true,
+            lift: 0.,
         }))
         .unwrap();
     let off = scene.render(GraphicsOptions::default());
@@ -645,4 +647,40 @@ fn the_scene_s_effect_lights_follow_effect_lights() {
     assert_eq!(scene.root.frame_lights().len(), 1);
     assert_eq!(scene.root.frame_lights()[0].kind, LightKind::Effect);
     assert_ne!(on.pixels, off.pixels, "it lights the scene");
+}
+
+#[test]
+fn a_lifted_rig_brightens_dark_surfaces_most_and_zero_changes_nothing() {
+    let Some(mut scene) = Scene::new() else {
+        return;
+    };
+    // The ground (the character stand-in has no rig).
+    let ground = scene.pixel(Vec3::new(4., 0., 2.));
+    let mut draw = |level: f32, lift: f32| {
+        scene
+            .root
+            .set_light_rig(Some(LightRig {
+                lights: [([0., 1., 0.], [0.; 3]); 4],
+                ambient: [level; 3],
+                display_referred: true,
+                lift,
+            }))
+            .unwrap();
+        scene.render(GraphicsOptions::default())
+    };
+    let brightest = |p: [i32; 3]| p.into_iter().max().unwrap() as f32;
+    // How many times brighter it is drawn with the lift.
+    let mut gain = |level: f32| {
+        let plain = brightest(at(&draw(level, 0.), ground));
+        assert!(plain > 0.);
+        brightest(at(&draw(level, 1.), ground)) / plain
+    };
+    let (dark, bright) = (gain(0.1), gain(0.9));
+    assert!(dark > bright && bright >= 1., "{dark} {bright}");
+    assert!(dark > 1.3 && dark <= 2.2, "{dark}");
+    let too_much = LightRig {
+        lift: LightRig::MAX_LIFT + 1.,
+        ..LightRig::creation_preview(Mat4::IDENTITY)
+    };
+    assert!(scene.root.set_light_rig(Some(too_much)).is_err());
 }

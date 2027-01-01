@@ -1747,6 +1747,9 @@ fn area_move(
         .and_then(|r| r.radius.parse::<f32>().ok())
         .unwrap_or(0.);
     let from = state.party_battle.actor(m).position;
+    if radius > 0. {
+        super::area_targets::gather(state, from, radius, m as u8)?;
+    }
     let mut hit = vec![main];
     for mut round in state.combat_rounds().into_iter().flatten() {
         let id = round.opponent.npc_id();

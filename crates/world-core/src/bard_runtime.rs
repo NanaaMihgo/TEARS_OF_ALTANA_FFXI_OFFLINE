@@ -535,7 +535,7 @@ impl Runtime {
     pub fn hurry(&mut self, percent: u32) {
         if let Some(p) = &mut self.player.pending {
             let clock = &mut self.player.songs[p.quote.song.index()];
-            let ahead = (u32::from(p.remaining) * percent.min(90) / 100) as u16;
+            let ahead = crate::real_magic::ahead(p.remaining, percent);
             if p.remaining > ahead && clock.remaining > ahead {
                 p.remaining -= ahead;
                 clock.remaining -= ahead;

@@ -277,3 +277,34 @@ fn a_shopkeeper_sells_after_dialogue_and_only_bag_and_wallet_change() {
         tv::area_vendors(230).count()
     );
 }
+
+/// A shopkeeper pays the item's base price for what it does not stock, and
+/// takes no Ex piece.
+#[test]
+fn a_shopkeeper_buys_what_it_does_not_stock() {
+    use crate::inventory::Item;
+    let mut h = town(230);
+    let taumila = *tv::vendor_for(0x010e_6035).unwrap();
+    let mut cp = h.checkpoint();
+    let at = h.state.npcs.iter().find(|n| n.id == taumila.id).unwrap();
+    cp.position = at.position + Vec3::Z * 1.2;
+    h.restore(cp).unwrap();
+    assert!(send(&mut h, Command::Interact));
+    assert!(send(&mut h, Command::OpenShop(taumila.id)));
+    let item = Item::BatWing;
+    assert!(h.state.shop_def(taumila.id).unwrap().offer(item).is_none());
+    let base = crate::lsb_shops::base_price(item).unwrap();
+    assert_eq!(h.state.shop_buys(taumila.id, item), Some(base));
+    assert!(h.state.inventory.add(item, 3));
+    let (gil, held) = (h.state.wallet.gil(), h.state.inventory.count(item));
+    let sell = |count| Command::SellShop {
+        actor: taumila.id,
+        item,
+        count,
+    };
+    assert!(!send(&mut h, sell(held + 1)), "more than is carried");
+    assert!(send(&mut h, sell(2)));
+    assert_eq!(h.state.wallet.gil(), gil + 2 * base);
+    assert_eq!(h.state.inventory.count(item), held - 2);
+    assert_eq!(h.state.shop_buys(taumila.id, Item::WarriorTestimony), None);
+}

@@ -11,6 +11,9 @@ mod ambient_magic_tests;
 mod ambient_pet_tests;
 #[cfg(test)]
 mod ambient_tests;
+mod area_targets;
+#[cfg(test)]
+mod area_targets_tests;
 mod bard_actions;
 mod bard_enemy_actions;
 mod bard_enfeebling_actions;
@@ -43,6 +46,9 @@ mod cop_actions;
 mod corsair_actions;
 mod crystal_war_actions;
 mod dancer_actions;
+mod dungeon_gate_actions;
+#[cfg(test)]
+mod dungeon_gate_tests;
 mod engage_actions;
 pub use engage_actions::{BEYOND_LIMIT as ENGAGE_REFUSAL, ENGAGE_LIMIT};
 pub mod arena_actions;
@@ -189,6 +195,9 @@ mod bcnm_actions;
 mod chocobo_actions;
 mod coin_exchange_actions;
 /// Conquest points, the conquest guards and their stock (`crate::conquest`).
+mod concealment_actions;
+#[cfg(test)]
+mod concealment_tests;
 mod conquest_actions;
 #[cfg(test)]
 mod conquest_tests;
@@ -915,6 +924,8 @@ pub struct State {
     pub quest_log: crate::quest_log::Ledger,
     /// The Fanged One's old tiger (not saved).
     pub old_tiger: quest_log_actions::OldTiger,
+    /// What the dungeons' gates keep (`crate::dungeon_gates`, not saved).
+    pub dungeon_gates: crate::dungeon_gates::Session,
     /// re916: the monsters fished up and not yet gone (session only).
     pub fished: Vec<fishing_actions::Fished>,
     /// re916: fished notorious monsters waiting out their respawn window
@@ -3648,6 +3659,20 @@ impl State {
             .filter(|d| d.actor() == actor && self.area_shop == crate::area_shop::Binding::new(d))
             .or_else(|| self.vendor_shops.iter().find(|d| d.actor() == actor))
     }
+    /// What the shop `actor` keeps pays for one `item`: its own price, or the
+    /// item's base price ([`crate::lsb_shops::base_price`]), never more than
+    /// it asks for one. The Auction House buys only what is on its list.
+    pub fn shop_buys(&self, actor: u32, item: crate::inventory::Item) -> Option<u32> {
+        let offer = self.shop_def(actor)?.offer(item);
+        if let Some(own) = offer.filter(|o| o.sell > 0) {
+            return Some(own.sell);
+        }
+        if self.resident_shop_label(actor) == Some("Auction House") {
+            return None;
+        }
+        let base = crate::lsb_shops::base_price(item)?;
+        Some(offer.map_or(base, |o| base.min(o.buy)))
+    }
     /// Explicit nearby supply service readiness, independent of NPC names.
     pub fn shop_open_blocker(&self, actor: u32) -> Option<&'static str> {
         if let Some(reason) = self.lifecycle_blocker(true) {
@@ -3862,9 +3887,16 @@ impl State {
         let mut bag = self.inventory;
         let mut wallet = self.wallet;
         let mut career = self.career;
-        if let Err(reason) =
+        let traded = if sell {
+            self.shop_buys(actor, item)
+                .ok_or("Item cannot be sold here")
+                .and_then(|unit| {
+                    crate::area_shop::sell_to(&mut bag, &mut wallet, item, count, unit)
+                })
+        } else {
             def.trade_character(&mut career, &mut bag, &mut wallet, item, count, sell)
-        {
+        };
+        if let Err(reason) = traded {
             return Some(reason);
         }
         if crate::bard_items::is_bard(item)
@@ -4090,6 +4122,10 @@ impl State {
                 self.use_blocker(item as u16)
             }
             Item::TrainingSalve => self.action_blocker(Action::Salve),
+            _ if crate::ninja_catalog::by_scroll(item).is_some() => self.ninja_menu_blocker(
+                Command::LearnNinjutsu(crate::ninja_catalog::by_scroll(item)?.native),
+                self.moving,
+            ),
             _ if crate::bard_items::song(item).is_some() => {
                 self.bard_scroll_learning_blocker(crate::bard_items::song(item).unwrap())
             }
@@ -12610,6 +12646,7 @@ impl Authority {
                 meal: Default::default(),
                 quest_log: Default::default(),
                 old_tiger: Default::default(),
+                dungeon_gates: Default::default(),
                 fished: Vec::new(),
                 fished_back: Vec::new(),
                 trust: Default::default(),
@@ -12869,6 +12906,8 @@ impl Authority {
         // re760: the skill record trains at the session's skill-up rate.
         adopt_skill_ups(candidate.state.as_mut());
         let peaceful = !aggro_actions::busy(&candidate.state);
+        let concealed = concealment_actions::before(&candidate.state);
+        let scene = concealment_actions::scene(&candidate.state);
         // A job ability is used on the run: the run goes on after it.
         let ability = crate::ability_effects::used_ability(&request.command).is_some();
         let run = ability.then(|| cast_actions::pause_run(&mut candidate));
@@ -12916,6 +12955,10 @@ impl Authority {
         if changed && peaceful {
             aggro_actions::begun(candidate.state.as_mut());
         }
+        if changed {
+            concealment_actions::commanded(candidate.state.as_mut(), &request.command, concealed);
+        }
+        concealment_actions::announce(candidate.state.as_mut(), concealed.up(), scene);
         holdings_actions::settle(candidate.state.as_mut())?;
         // re811: the Auction House follows the main job and its level.
         candidate.refresh_auction_stock();
@@ -13894,16 +13937,27 @@ impl Authority {
                     false
                 } else {
                     let def = self.state.shop_arc(actor).unwrap().clone();
-                    let changed = def
-                        .trade_character(
-                            &mut self.state.career,
-                            &mut self.state.inventory,
-                            &mut self.state.wallet,
+                    let unit = self.state.shop_buys(actor, item).unwrap_or(0);
+                    let state = self.state.as_mut();
+                    let changed = if sell {
+                        crate::area_shop::sell_to(
+                            &mut state.inventory,
+                            &mut state.wallet,
+                            item,
+                            count,
+                            unit,
+                        )
+                    } else {
+                        def.trade_character(
+                            &mut state.career,
+                            &mut state.inventory,
+                            &mut state.wallet,
                             item,
                             count,
                             sell,
                         )
-                        .is_ok();
+                    }
+                    .is_ok();
                     if changed && !sell && item == crate::inventory::Item::StoneskinScroll {
                         self.state.party_battle.enhancing.adopt();
                     }
@@ -14050,7 +14104,7 @@ impl Authority {
             Command::ClaimNinjaArtifact(piece) => self.claim_ninja_artifact(piece)?,
             Command::SetBlueSpell(native) => self.set_blue_spell(native, true)?,
             Command::UnsetBlueSpell(native) => self.set_blue_spell(native, false)?,
-            Command::CastBlueMagic(native) => self.cast_blue_magic(native),
+            Command::CastBlueMagic(native) => self.cast_blue_magic(native)?,
             Command::UseBlueAbility(a) => self.use_blue_ability(a),
             Command::ClaimBlueArtifact(piece) => self.claim_blue_artifact(piece)?,
             Command::ClaimCorsairArtifact(piece) => self.claim_corsair_artifact(piece)?,
@@ -14104,7 +14158,7 @@ impl Authority {
             Command::UseChocoboJig => self.use_jig(),
             Command::UseArts(arts) => self.use_arts(arts),
             Command::UseStratagem(st) => self.use_stratagem(st),
-            Command::CastHelix(index) => self.cast_helix(index),
+            Command::CastHelix(index) => self.cast_helix(index)?,
             Command::LearnBardSong(song) => self.learn_bard_song(song)?,
             Command::CastBardSong { song, target } => self.cast_bard_song(song, target)?,
             Command::UseBardAbility(ability) => self.use_bard_ability(ability)?,
@@ -15994,18 +16048,6 @@ impl Authority {
                 face_opponent(&mut self.state, opponent);
             }
         }
-        if changed
-            && (matches!(
-                request.command,
-                Command::Engage
-                    | Command::HeavySwing
-                    | Command::WaspSting
-                    | Command::Combo
-                    | Command::UseWeaponSkill(_)
-            ) || matches!(request.command,Command::CastReal(s) if !s.friendly()))
-        {
-            self.state.real_magic.additional.effects.remove(0, 5);
-        }
         if changed {
             if matches!(
                 request.command,
@@ -16275,6 +16317,8 @@ impl Authority {
         // command, here; one begun in the frame, after it).
         fishing_actions::interrupt(self.state.as_mut());
         let titles_before = crate::titles::implied(&titles_done(&self.state));
+        let concealed = concealment_actions::Concealed::of(&self.state);
+        let scene = concealment_actions::scene(&self.state);
         if self.state.puppetmaster_feedback.adopted() || self.state.mixed.used() {
             // Preserve all phase order while making newly checked runtime
             // failures atomic across clocks, resources, motion and events.
@@ -16285,6 +16329,7 @@ impl Authority {
         } else {
             self.advance_inner(elapsed)?;
         }
+        concealment_actions::announce(self.state.as_mut(), concealed, scene);
         fishing_actions::interrupt(self.state.as_mut());
         // re811: a level gained in the field restocks the Auction House.
         self.refresh_auction_stock();
@@ -16354,6 +16399,7 @@ impl Authority {
         let cop_before = cop_actions::view(state);
         let mut zilart_changed = false;
         while self.accumulator >= 1. / 60. {
+            let concealed = concealment_actions::Step::begin(state);
             // re774: aggressive field monsters and their linking kin
             // engage (a no-op unless the session turned aggression on).
             aggro_actions::settle_unaware(state);
@@ -17003,14 +17049,16 @@ impl Authority {
                 || state.medicine.locked(0);
             let real_pending_before_tick =
                 state.real_magic.event() == crate::real_magic::Event::Pending;
-            if state.career.real_spells_enabled()
-                && !real_pending_before_tick
-                && samurai_spell_clock
-            {
-                // Fast Cast and Elemental Celerity shorten the completion
-                // threshold; the stored cast phase and recast stay valid.
-                let cast_percent = state.real_cast_percent();
-                state.real_magic.advance_tick_hasted(cast_percent)?;
+            if state.career.real_spells_enabled() && !real_pending_before_tick {
+                if samurai_spell_clock {
+                    // Fast Cast and Elemental Celerity shorten the completion
+                    // threshold; the stored cast phase and recast stay valid.
+                    let cast_percent = state.real_cast_percent();
+                    state.real_magic.advance_tick_hasted(cast_percent)?;
+                } else {
+                    state.real_magic.additional.tick_effects();
+                }
+                state.mixed.complete_magic.tick_overflow();
             }
             let casting_before_tick = state.magic.casting.is_some();
             let mut spell_ready = state.magic.tick_for_cap(
@@ -17116,7 +17164,7 @@ impl Authority {
             let active_bodies = state.area.as_ref().map(|area| {
                 let mut bodies = state
                     .area_motion
-                    .solid_to_player(area, |id| state.npc_visible(id));
+                    .solid_to_player(area, |id| state.npc_visible(id) && !state.is_a_gate(id));
                 // Somebody the player already stands in does not hold them.
                 bodies.retain(|b| !b.blocks(state.player.position));
                 bodies
@@ -17210,7 +17258,9 @@ impl Authority {
                     feet.extend(
                         state
                             .area_motion
-                            .bodies_filtered(area, |id| state.npc_visible(id))
+                            .bodies_filtered(area, |id| {
+                                state.npc_visible(id) && !state.is_a_gate(id)
+                            })
                             .iter()
                             .map(|b| b.feet),
                     );
@@ -17225,7 +17275,8 @@ impl Authority {
                     );
                 }
             }
-            state.field_doors.settle_bodies(tick, &feet);
+            let closed = state.field_doors.settle_bodies(tick, &feet);
+            dungeon_gate_actions::closed(state, &closed);
             if state.player.motion.airborne() {
                 state.auto_attack = None;
                 if let Some(round) = &mut state.practice {
@@ -18504,6 +18555,7 @@ impl Authority {
                     continue;
                 }
                 if strike.amount > 0 {
+                    concealment_actions::struck(state, 0);
                     wake_enemy_magic_target(state, 0);
                     state.health.resting = None;
                 }
@@ -18539,7 +18591,9 @@ impl Authority {
                             state.clock.ticks(),
                             crate::battle::Kind::Healed {
                                 amount: healing,
-                                source: crate::battle::Source::Real(crate::spellbook::Spell::Drain),
+                                source: crate::battle::Source::Lingering(
+                                    crate::spellbook::Spell::Drain,
+                                ),
                             },
                         );
                     }
@@ -18551,7 +18605,9 @@ impl Authority {
                                 opponent,
                                 outgoing: true,
                                 amount: reflected,
-                                source: crate::battle::Source::Real(crate::spellbook::Spell::Drain),
+                                source: crate::battle::Source::Lingering(
+                                    crate::spellbook::Spell::Drain,
+                                ),
                                 braced: false,
                             },
                         );
@@ -19305,7 +19361,9 @@ impl Authority {
                             state.clock.ticks(),
                             crate::battle::Kind::Healed {
                                 amount: healing,
-                                source: crate::battle::Source::Real(crate::spellbook::Spell::Drain),
+                                source: crate::battle::Source::Lingering(
+                                    crate::spellbook::Spell::Drain,
+                                ),
                             },
                         );
                     }
@@ -20007,6 +20065,7 @@ impl Authority {
             }
             kit_99::swung(state, &kit_swings);
             if let Some(hit) = player_swing_taken.filter(|n| *n > 0) {
+                concealment_actions::struck(state, 0);
                 state.gear_damage_to_mp(hit, covered_companion.is_some());
                 state.health.resting = None;
             }
@@ -20044,7 +20103,11 @@ impl Authority {
                         opponent,
                         outgoing: true,
                         amount,
-                        source: crate::battle::Source::Real(spell),
+                        source: if spell == crate::spellbook::Spell::Drain {
+                            crate::battle::Source::Lingering(spell)
+                        } else {
+                            crate::battle::Source::Real(spell)
+                        },
                         braced: false,
                     },
                 );
@@ -20415,6 +20478,7 @@ impl Authority {
                 if lost {
                     state.real_magic.return_payment();
                 } else if let Some(target) = cast.target {
+                    concealment_actions::shed(state, concealment_actions::Shed::Detectable);
                     aggro_actions::landed(state, target.npc_id());
                 }
                 if state.real_magic.resolve(hit)? {
@@ -20509,6 +20573,7 @@ impl Authority {
                 let source = crate::battle::Source::Prototype(state.magic.spell);
                 let target = state.magic.target;
                 if let Some(target) = target.filter(|_| !state.magic.spell.healing()) {
+                    concealment_actions::shed(state, concealment_actions::Shed::Detectable);
                     aggro_actions::landed(state, target.npc_id());
                 }
                 match state.magic.spell {
@@ -20805,6 +20870,7 @@ impl Authority {
             bard_hostile_actions::reconcile(state);
             bard_tempo_actions::normalize(state)?;
             sync_fire_population(state);
+            concealed.end(state);
             self.accumulator -= 1. / 60.;
             if state.item_use.ready().is_some() {
                 self.accumulator = 0.;
@@ -21071,6 +21137,7 @@ impl Authority {
                 },
             );
         }
+        let struck_at = control_position(&next, opponent.npc_id());
         let mut landed_damage = false;
         let mut feedback_contact = false;
         let mut feedback_actual = 0u16;
@@ -21275,6 +21342,10 @@ impl Authority {
             feedback_contact,
             feedback_actual,
         )?;
+        if let Some(center) = struck_at {
+            let main = opponent.npc_id();
+            area_targets::weapon_skill(&mut next, id, main, center, feedback_actual, spent_tp)?;
+        }
         if id == crate::weapon_skills::Id::ShieldBreak
             && landed_damage
             && next.practice.is_some_and(|r| r.active())
@@ -22619,6 +22690,11 @@ impl Authority {
         if target_only && target != Some(id) {
             return false;
         }
+        // A gate of the Eldieme Necropolis or Garlaige Citadel, or a switch
+        // plate (`crate::dungeon_gates`).
+        if dungeon_gate_actions::talk(state, id) {
+            return true;
+        }
         // re737: a door actor the authority serves itself (a mission door)
         // answers through the authority's own interaction, wherever that
         // actor's own spot is (`State::talkable`).
@@ -23144,6 +23220,9 @@ impl Authority {
                             state.maw_event,
                         )
                         && bcnm_actions::talk(state, actor))
+                    // The Pouch of Weighted Stones' ??? and the Magicked
+                    // Astrolabe's seller (`crate::dungeon_gates`).
+                    || dungeon_gate_actions::examine(state, actor)
                     // Shami's seal service (`crate::seals`).
                     || bcnm_actions::shami(state, actor)
                     // Assault: Rytaal, the commanders, the staging points'
@@ -23743,15 +23822,6 @@ impl Authority {
                             })
                             .flatten()
                             .map(Ok)
-                    })
-                    .or_else(|| {
-                        crate::limit_break::service_destination(
-                            area.binding().scene,
-                            actor,
-                            state.player.position,
-                            state.career,
-                            state.party_battle,
-                        )
                     }) {
                         match service {
                             Ok(destination) => match state.supported_local_destination(destination)
@@ -24574,7 +24644,7 @@ impl Authority {
                 if area.binding().scene == crate::limit_break::GARLAIGE
                     && npc.id == crate::limit_break::BANISHING_GATE
                 {
-                    npc.pages = vec!["Banishing Gate #1: your party can help operate the four plates. Bring three living companions within12m, then examine the gate. The inner latch permits a return even if companions are defeated. This is an offline assistance service.".into()];
+                    npc.pages = vec!["Banishing Gate #1. Three living companions within 12 m can hold its four plates down with you, and the Pouch of Weighted Stones opens it for you alone. From the inner side it always opens.".into()];
                 }
                 if let Some(def) = crate::quests::builtin()
                     .expect("validated quest catalog")
@@ -27152,6 +27222,7 @@ impl Authority {
         self.state.field_pops.arrive();
         self.state.quest_log = checkpoint.quest_log;
         self.state.old_tiger = Default::default();
+        self.state.dungeon_gates = Default::default();
         self.state.fished.clear();
         self.state.claimed = checkpoint.claimed;
         // re823: the called alter egos' seats; the session (casting, retry
@@ -29516,6 +29587,7 @@ fn hurt_player(state: &mut State, damage: u16) -> u16 {
         .support_abilities
         .record_misery_damage(amount, state.resource_caps().hp);
     if amount > 0 {
+        concealment_actions::struck(state, 0);
         state.gear_damage_to_mp(amount, false);
         state.summoner.cancel_summon();
         state.ranger.break_camouflage();
@@ -29564,6 +29636,7 @@ fn hurt_companion_untold(
     let damage = summoner_incoming(&mut state.summoner_wards, member as u8, damage);
     let event = state.party_battle.hurt(member, damage);
     if matches!(event, crate::party_battle::Event::Hurt(_, n) if n > 0) {
+        concealment_actions::struck(state, member as u8);
         wake_enemy_magic_target(state, member as u8);
     }
     event
@@ -31407,6 +31480,15 @@ fn tick_projectile(state: &mut State) -> Result<(), String> {
         return Ok(());
     };
     let channel = state.ranger.channel();
+    concealment_actions::shed(
+        state,
+        // Whether Camouflage holds is rolled with the shot, below.
+        if channel.is_some_and(|c| c.camouflage()) {
+            concealment_actions::Shed::Quiet
+        } else {
+            concealment_actions::Shed::Detectable
+        },
+    );
     aggro_actions::landed(state, p.target);
     let Some(mut round) = state
         .round_for_actor(p.target)
@@ -31603,6 +31685,9 @@ fn tick_projectile(state: &mut State) -> Result<(), String> {
     }
     if let Some(ch) = channel {
         let camo_kept = !ch.camouflage() || state.tactical.skills.roll(50);
+        if !camo_kept {
+            concealment_actions::shed(state, concealment_actions::Shed::Detectable);
+        }
         let refund = state.ranger.complete_channel(
             ch,
             successful_paid.is_some(),
@@ -31870,6 +31955,19 @@ fn wake_control_damage_since(
         }
     }
 }
+/// The field spawn monster `id` is, or is one more of in this area
+/// ([`crate::field_spawns::kin`]).
+fn field_kin(state: &State, id: u32) -> Option<&'static crate::field_spawns::Spawn> {
+    let area = state.area.as_ref()?;
+    let zone = area.binding().area_ordinal;
+    match area.actor(id) {
+        Some(a) if a.role == crate::area::Role::Hostile => {
+            crate::field_spawns::kin(zone, id, &a.name)
+        }
+        _ => crate::field_spawns::spawn(id),
+    }
+    .filter(|s| s.zone == zone)
+}
 fn control_position(state: &State, id: u32) -> Option<Vec3> {
     state
         .area_motion
@@ -31992,6 +32090,7 @@ fn apply_area_damage_spell(
         return Ok(false);
     }
 
+    area_targets::gather(state, center, radius, 0)?;
     let mut resolved = false;
     let mut most = 0;
     for mut round in state.combat_rounds().into_iter().flatten() {
@@ -32136,6 +32235,9 @@ fn apply_control_spell(state: &mut State, cast: crate::real_magic::Cast) -> Resu
     }
     let mut success = false;
     let manifested = scholar_kit_actions::manifested(state, cast.spell as u16);
+    if crate::control_magic::area_spell(cast.spell) || manifested {
+        area_targets::gather(state, center, 10., 0)?;
+    }
     let rounds = state.combat_rounds();
     for mut r in rounds.into_iter().flatten().filter(|r| r.active()) {
         let id = r.opponent.npc_id();
@@ -32411,7 +32513,7 @@ fn tick_control_damage(state: &mut State) -> Result<(), String> {
                 opponent: r.opponent,
                 outgoing: true,
                 amount: n,
-                source: crate::battle::Source::Real(spell),
+                source: crate::battle::Source::Lingering(spell),
                 braced: false,
             },
         );
@@ -58441,6 +58543,88 @@ mod physical_authority_tests {
             );
         }
 
+        /// Composure reaches every enhancing spell the player casts on
+        /// itself, whichever record keeps it, and the time shown is the time
+        /// it really has: three times its own, falling by a second a second.
+        #[test]
+        fn composure_lengthens_and_shows_every_enhancing_effect() {
+            use crate::spellbook::Spell;
+            let own = crate::support_magic::duration;
+            let timed = crate::complete_magic::duration;
+            let capped = |ticks: u32| (ticks * 3).min(30 * 60 * 60);
+            let mut h = armed(Job::RedMage, 50);
+            re801_tests::with_additional(&mut h);
+            h.state
+                .party_battle
+                .absorption
+                .adopt(h.state.career, true)
+                .unwrap();
+            let buffs = [Spell::Haste, Spell::Refresh, Spell::Protect, Spell::Enfire];
+            let rows = [Spell::Phalanx, Spell::Barfire, Spell::BlazeSpikes];
+            for spell in buffs {
+                assert!(h.state.real_magic.effects.apply(0, spell), "{spell:?}");
+            }
+            for spell in rows {
+                let effects = &mut h.state.real_magic.additional.effects;
+                assert!(effects.apply(0, spell, 1), "{spell:?}");
+            }
+            assert!(h.state.apply_absorption(0, 100, crate::stoneskin::DURATION));
+            let shown = |h: &Authority| -> Vec<u32> {
+                let support: Vec<_> = h.state.support_left().collect();
+                let all = h.state.timed_left();
+                buffs
+                    .iter()
+                    .map(|s| support.iter().find(|r| r.1 == *s).unwrap().2)
+                    .chain(
+                        rows.iter()
+                            .map(|s| all.iter().find(|r| r.0 == *s as u16).unwrap().1),
+                    )
+                    .chain(h.state.stoneskin_left())
+                    .collect()
+            };
+            // Without it, the record's own time.
+            let full: Vec<u32> = buffs
+                .iter()
+                .map(|s| own(*s))
+                .chain(rows.iter().map(|s| timed(*s)))
+                .chain([u32::from(crate::stoneskin::DURATION)])
+                .collect();
+            assert_eq!(shown(&h), full);
+            assert!(send(&mut h, Command::UseSupportAbility(Ability::Composure)));
+            let long: Vec<u32> = full.iter().copied().map(capped).collect();
+            assert_eq!(shown(&h), long);
+            // No alter ego casts anything anew.
+            for m in crate::party::Member::ALL {
+                h.state.party_battle.hurt(m, u16::MAX);
+            }
+            for _ in 0..3 {
+                let before = shown(&h);
+                h.state.health.hp = h.state.resource_caps().hp;
+                step(&mut h, 200);
+                for (i, (was, is)) in before.iter().zip(shown(&h)).enumerate() {
+                    let fell = was - is;
+                    assert!((194..=206).contains(&fell), "effect {i} fell {fell}");
+                }
+            }
+            // The ones kept beside (Haste II, the Gains): set at the cast, on
+            // the caster alone, and no spell of another skill.
+            let plain = armed(Job::RedMage, 50);
+            let lasts = |h: &Authority, spell, actor| {
+                kit_spells::lasting(&h.state, spell, actor, 180) / crate::job_kit::TICKS
+            };
+            for spell in [
+                Spell::HasteII,
+                Spell::FlurryII,
+                Spell::Temper,
+                Spell::GainStr,
+            ] {
+                assert_eq!(lasts(&plain, spell, 0), 180, "{spell:?}");
+                assert_eq!(lasts(&h, spell, 0), 540, "{spell:?}");
+                assert_eq!(lasts(&h, spell, 1), 180, "{spell:?}");
+            }
+            assert_eq!(lasts(&h, Spell::Enlight, 0), 180);
+        }
+
         /// Elemental Seal: 256 magic accuracy for the next elemental,
         /// enfeebling or dark spell within a minute; ten minutes' recast.
         #[test]
@@ -60036,6 +60220,7 @@ mod puppetmaster_admission_tests;
 mod puppetmaster_parent_tests;
 
 mod gear_actions;
+pub use gear_actions::OtherMagic;
 #[cfg(test)]
 mod native_aim_acceptance_tests;
 mod native_aim_actions;

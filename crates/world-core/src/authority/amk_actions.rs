@@ -219,7 +219,7 @@ pub(super) fn defeat(state: &mut State, id: u32) {
     if zone(state) != Some(amk::OUTER_HORUTOTO_RUINS) {
         return;
     }
-    let Some(spawn) = crate::field_spawns::spawn(id) else {
+    let Some(spawn) = super::field_kin(state, id) else {
         return;
     };
     let Some(orb) = amk::suit_orb(&spawn.name) else {

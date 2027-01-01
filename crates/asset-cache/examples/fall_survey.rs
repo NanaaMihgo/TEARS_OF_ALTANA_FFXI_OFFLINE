@@ -40,7 +40,7 @@ use std::{
     },
 };
 use world_core::{
-    collision::{CollisionWorld, Player},
+    collision::{CollisionWorld, Player, Rules},
     falling::Motion,
 };
 
@@ -149,7 +149,14 @@ fn walk(world: &CollisionWorld, start: Vec3, heading: f32) -> End {
     let mut takeoff = None;
     let mut low = f32::INFINITY;
     for tick in 0..930 {
-        p.tick_with_stride(world, Vec2::Y, (heading, 1.), 1. / 60., &[]);
+        p.tick_with_rules(
+            world,
+            Vec2::Y,
+            (heading, 1.),
+            1. / 60.,
+            &[],
+            Rules::ORIGINAL,
+        );
         match p.motion {
             Motion::Falling { origin, .. } => {
                 takeoff.get_or_insert(origin);

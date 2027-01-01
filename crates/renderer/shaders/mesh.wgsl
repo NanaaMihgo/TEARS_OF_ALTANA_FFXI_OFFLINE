@@ -181,6 +181,16 @@ fn srgb_decode(c: vec3<f32>) -> vec3<f32> {
 fn display_rig() -> bool {
     return globals.rig_ambient.w > 1.5;
 }
+// ENGINE: the indoor lift (LightRig::lift, carried above 2 in the mode): a
+// dark display colour times up to 1 + lift, a full one unchanged, its hue
+// kept. The fog is mixed in afterwards, so the distance keeps its colour.
+fn rig_lift(lit: vec3<f32>) -> vec3<f32> {
+    let lift = globals.rig_ambient.w - 2.0;
+    if lift <= 0.0 {
+        return lit;
+    }
+    return lit * ((1.0 + lift) / (1.0 + lift * max(lit.r, max(lit.g, lit.b))));
+}
 fn rig_shade(texel: vec3<f32>, colour: vec3<f32>, normal: vec3<f32>, dist: f32, world: vec3<f32>) -> vec3<f32> {
     let fog_t = saturate((dist - globals.fog_range.x) / max(globals.fog_range.y - globals.fog_range.x, 0.001));
     let sum = rig_light(normal);
@@ -195,6 +205,7 @@ fn rig_shade(texel: vec3<f32>, colour: vec3<f32>, normal: vec3<f32>, dist: f32, 
             let lamp = enc * min(colour * (sum + point_light(world, normal)), vec3<f32>(2.0));
             lit = soft_add(lit, lamp);
         }
+        lit = rig_lift(lit);
         return srgb_decode(mix(lit * globals.actor_color.rgb, srgb_encode(globals.fog_color.rgb), fog_t));
     }
     var lit = texel * colour * sum * globals.actor_color.rgb;

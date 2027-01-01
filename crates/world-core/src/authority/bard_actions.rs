@@ -159,11 +159,11 @@ fn basic_blocker(s: &State) -> Option<&'static str> {
     }
     s.lifecycle_with_combat(false, true)
 }
-/// The worn gear's quicker singing: the song just begun starts as many ticks
-/// on as the percent takes off, so its clocks stay those of its quote.
+/// The worn gear's quicker singing and Fast Cast: the song just begun starts
+/// as many ticks on as the percent takes off, so its clocks stay those of its
+/// quote.
 pub(super) fn hurry(s: &mut State) {
-    let percent = s.gear(crate::gear_mods::Mod::SongCast).clamp(0, 50) as u32;
-    s.bard_runtime.hurry(percent);
+    s.bard_runtime.hurry(s.song_cast_off());
 }
 fn capture(s: &State, song: SongId) -> Result<Capture, String> {
     let level = knowledge::effective_level(s.career);

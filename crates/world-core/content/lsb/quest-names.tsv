@@ -13,6 +13,7 @@
 # and the key items xi.abyssea.mob gives (scripts/globals/abyssea.lua).
 # The quests that exist only in the client (quest-chains.tsv): the Rusty Key,
 # Shelling Piece and Copper Key they pass along and Ken's Escort Award.
+# The key items that open dungeon gates (world_core::dungeon_gates).
 # Columns: kind(item|key)  id  name
 item	5126	Muddy Siredon
 item	560	Zeruhn Soot
@@ -436,3 +437,5 @@ key	169	Testimonial
 key	781	Boarding Permit
 key	2205	Watercrafting
 key	2461	Fragmenting
+key	1846	Pouch of Weighted Stones
+key	2578	Magicked Astrolabe

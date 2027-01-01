@@ -403,7 +403,11 @@ pub fn pet_hit_text(kind: &Kind, names: &Names) -> Option<String> {
 }
 
 fn spell(source: Source) -> Option<&'static str> {
-    matches!(source, Source::Real(_) | Source::Prototype(_)).then(|| source.label())
+    matches!(
+        source,
+        Source::Real(_) | Source::Lingering(_) | Source::Prototype(_)
+    )
+    .then(|| source.label())
 }
 fn skill(source: Source) -> Option<&'static str> {
     matches!(

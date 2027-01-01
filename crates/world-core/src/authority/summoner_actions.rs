@@ -130,6 +130,15 @@ impl Authority {
             summon.recast_ticks(),
             summon as u16,
         )?;
+        let percent = next.fast_cast();
+        next.summoner.hurry(percent);
+        let left = next.summoner.summon_recast(summon);
+        bard_tempo_actions::hurried(
+            &mut next,
+            crate::bard_tempo::Channel::Summon(summon),
+            summon as u16,
+            left,
+        )?;
         next.battle.push(
             next.clock.ticks(),
             crate::battle::Kind::SummonCast {

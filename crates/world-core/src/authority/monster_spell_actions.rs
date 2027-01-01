@@ -179,6 +179,9 @@ pub(super) fn resolve(
     match row.use_ {
         Use::Enfeeble(effect) => {
             let applied = state.apply_affliction(actor, effect, row.ticks / u16::from(divisor));
+            if applied {
+                super::concealment_actions::struck(state, actor);
+            }
             push(state, round, spell, Ev::Enfeebled { target, applied });
         }
         Use::Damage => {

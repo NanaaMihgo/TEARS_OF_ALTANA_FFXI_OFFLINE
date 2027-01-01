@@ -61,11 +61,12 @@ fn idle_ranger() -> Authority {
 #[test]
 fn ranger_emote_advances_paid_and_effect_clocks_once_while_pause_freezes_both() {
     let mut h = idle_ranger();
-    assert!(send(&mut h, Command::UseRangerAbility(Ability::Camouflage)));
+    // In this order: another ability would end Camouflage.
     assert!(send(
         &mut h,
         Command::UseRangerAbility(Ability::VelocityShot)
     ));
+    assert!(send(&mut h, Command::UseRangerAbility(Ability::Camouflage)));
     assert!(send(&mut h, Command::Emote(crate::emote::Kind::Wave)));
     let tick = h.state.clock.ticks();
     let camo = h.state.ranger.remaining(Ability::Camouflage);
@@ -280,7 +281,7 @@ fn ranger_paid_channel_goes_on_through_an_actual_melee_hit() {
             .filter_map(|entry| match entry.kind {
                 Kind::Healed {
                     amount,
-                    source: Source::Real(crate::spellbook::Spell::Drain),
+                    source: Source::Lingering(crate::spellbook::Spell::Drain),
                 } => Some(amount),
                 _ => None,
             })

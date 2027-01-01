@@ -65,7 +65,7 @@ def bake_step(group, output, env_mode, tool, arguments, producers):
             raise StepFailed(f'{tool} did not write {path}')
 
     step(name, group, shipped, run, deps=deps, inputs=inputs + [f'scripts/game-recipe/{group}.bakes'],
-         tools=[tool], memory_gb=8 if 'actions' in path else 2,
+         tools=[tool], memory_gb=10 if 'actions' in path else 2,
          intermediates=[path] if intermediate else [],
          soft=f'{group} {path}' if soft else None)
     return name

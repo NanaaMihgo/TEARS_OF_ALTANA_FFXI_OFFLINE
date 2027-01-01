@@ -875,6 +875,9 @@ fn harmful(
     let d = *paid.id.definition();
     let merits = smn::earned_merits(state.career, state.summoner_rewards.merits());
     let mut total = 0u16;
+    if let Some(center) = pet_actions::target_position(state, paid.target).filter(|_| d.area) {
+        super::area_targets::gather(state, center, 10., 0)?;
+    }
     for target in hostile_targets(state, pet, paid.target, d.area) {
         let Some(defender) = target_fighter(state, target) else {
             continue;

@@ -40,7 +40,8 @@ impl Report {
                 let [feature, key, status, detail] = f.as_slice() else {
                     return None;
                 };
-                (*feature != "feature").then(|| Row {
+                // The header; a row may be of the kind "feature" too.
+                ((*feature, *key) != ("feature", "key")).then(|| Row {
                     feature: feature.to_string(),
                     key: key.to_string(),
                     status: status.to_string(),
@@ -127,6 +128,12 @@ fn sentence(feature: &str, status: &str, rows: &[&Row]) -> (u8, String) {
                 if n == 1 { "was" } else { "were" }
             )
         }
+        // The builder names a feature in plain words (features.tsv).
+        ("feature", "off") => format!("Left out of this build: {}.", listed(rows)),
+        ("feature", "degraded") => format!(
+            "Kept as it was in your earlier build, because a newer version could not be made: {}.",
+            listed(rows)
+        ),
         ("registry", "off") => format!(
             "{} left out of the game's lists.",
             plural(n, "baked file was", "baked files were")
@@ -134,6 +141,12 @@ fn sentence(feature: &str, status: &str, rows: &[&Row]) -> (u8, String) {
         (feature, status) => format!("{} {status}.", plural(n, &format!("{feature} row"), &format!("{feature} rows"))),
     };
     (order, text)
+}
+
+/// The rows' keys one after another (a key may hold commas).
+fn listed(rows: &[&Row]) -> String {
+    let keys: Vec<&str> = rows.iter().map(|r| r.key.as_str()).collect();
+    keys.join("; ")
 }
 
 #[cfg(test)]
@@ -150,6 +163,27 @@ mod tests {
         actor\t234 0x01000002\toff\tid not in this install\n\
         actor\t235 0x01000003\toff\trig skipped\n\
         future\tx\tdegraded\tsomething new\n";
+
+    #[test]
+    fn a_missing_feature_is_named() {
+        let text = |rows: &str| {
+            let tsv = format!("feature\tkey\tstatus\tdetail\n{rows}");
+            Report::parse("c.tsv".into(), tsv).summary()
+        };
+        let off = text(
+            "feature\tfootsteps\toff\tx\nfeature\tpets\toff\tx\n\
+             feature\tcutscene music\tdegraded\tx\n",
+        );
+        assert!(
+            off.contains(&"Left out of this build: footsteps; pets.".to_string()),
+            "{off:?}"
+        );
+        assert!(
+            off.iter()
+                .any(|l| l.ends_with("could not be made: cutscene music.")),
+            "{off:?}"
+        );
+    }
 
     #[test]
     fn summarises_by_feature_in_plain_words() {

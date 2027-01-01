@@ -1752,7 +1752,54 @@ pub const BLUE_MAGIC: [BlueSpell; 107] = [
 pub fn by_native(native: u16) -> Option<&'static BlueSpell> {
     BLUE_MAGIC.iter().find(|s| s.native == native)
 }
+
+/// What an area spell covers besides its target, in yalms.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Area {
+    /// Round the target.
+    Around(f32),
+    /// In front of the caster, a cone of 45 degrees.
+    Cone(f32),
+}
+/// The spells of [`BLUE_MAGIC`] that strike an area (LandSandBoat data).
+pub const AREAS: &str = include_str!("../content/lsb/blue-areas.tsv");
+fn parse_areas() -> Result<std::collections::BTreeMap<u16, Area>, String> {
+    let mut lines = AREAS.lines().filter(|l| !l.starts_with('#'));
+    if lines.next() != Some("native\tname\tshape\tradius") {
+        return Err("Blue Magic area header".into());
+    }
+    let mut out = std::collections::BTreeMap::new();
+    for line in lines {
+        let bad = || format!("Blue Magic area row: {line}");
+        let [native, name, shape, radius] =
+            <[&str; 4]>::try_from(line.split('\t').collect::<Vec<_>>()).map_err(|_| bad())?;
+        let native = native.parse().map_err(|_| bad())?;
+        let radius: u8 = radius.parse().map_err(|_| bad())?;
+        let area = match shape {
+            "around" => Area::Around(radius.into()),
+            "cone" => Area::Cone(radius.into()),
+            _ => return Err(bad()),
+        };
+        if radius == 0
+            || by_native(native).is_none_or(|s| s.name != name || s.healing)
+            || out.insert(native, area).is_some()
+        {
+            return Err(bad());
+        }
+    }
+    Ok(out)
+}
+/// The area `native` strikes (`None`: its target alone).
+pub fn area(native: u16) -> Option<Area> {
+    static T: std::sync::OnceLock<std::collections::BTreeMap<u16, Area>> =
+        std::sync::OnceLock::new();
+    T.get_or_init(|| parse_areas().expect("valid Blue Magic areas"))
+        .get(&native)
+        .copied()
+}
+
 pub fn validate_definition() -> Result<(), String> {
+    parse_areas()?;
     let mut seen = std::collections::BTreeSet::new();
     for (i, s) in BLUE_MAGIC.iter().enumerate() {
         if !seen.insert(s.native)
@@ -1788,5 +1835,13 @@ mod tests {
         assert!(BLUE_MAGIC
             .iter()
             .all(|s| s.casting_quarters > 0 && s.recast > 0));
+    }
+    #[test]
+    fn area_spells_say_what_they_cover() {
+        let of = |name| area(BLUE_MAGIC.iter().find(|s| s.name == name).unwrap().native);
+        assert_eq!(of("Sheep Song"), Some(Area::Around(5.)));
+        assert_eq!(of("Poison Breath"), Some(Area::Cone(5.)));
+        assert_eq!(of("Foot Kick"), None);
+        assert_eq!(parse_areas().unwrap().len(), 43);
     }
 }

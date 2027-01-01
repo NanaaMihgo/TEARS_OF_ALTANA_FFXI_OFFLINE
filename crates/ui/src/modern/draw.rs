@@ -20,8 +20,7 @@ pub const TEXT: [u8; 3] = [236, 230, 214];
 /// client's yellow, orange and red ([`crate::game::hp_colour_index`]) in
 /// tones that stand out on the Modern layout.
 pub fn hp_ink(hp: u32, max: u32, usual: [u8; 3]) -> [u8; 3] {
-    let percent = u64::from(hp.min(max)) * 100 / u64::from(max.max(1));
-    match crate::game::hp_colour_index(percent as i32) {
+    match crate::game::hp_colour_index(crate::game::hp_colour_percent(hp, max)) {
         0 => usual,
         1 => [250, 230, 90],
         2 => [255, 156, 48],

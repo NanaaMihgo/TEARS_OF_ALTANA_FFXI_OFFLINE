@@ -204,7 +204,7 @@ fn ninjutsu_command_casts_utsusemi_ni_into_shadows_with_paid_recast() {
 
 #[test]
 fn ninjutsu_command_refuses_gates_and_interrupts_without_refund() {
-    // Below level, an unconsumed family, or the wrong job: no payment.
+    // Below level, without the tool, or the wrong job: no payment.
     let mut low = ninja(20);
     assert!(!send(
         &mut low,
@@ -212,7 +212,7 @@ fn ninjutsu_command_refuses_gates_and_interrupts_without_refund() {
     ));
     assert!(
         !send(&mut low, Command::CastNinjutsu(353)),
-        "Tonko has no consumer yet"
+        "no Shinobi-Tabi carried"
     );
     assert_eq!(low.state.ninja_runtime, known(&low), "unpaid");
     let mut bard = engaged();
@@ -504,6 +504,113 @@ fn known(h: &Authority) -> crate::ninja_runtime::Runtime {
     rt
 }
 
+/// Tonko hides the ninja as Invisible does and Monomi as Sneak does; each
+/// takes its own tool and recast, and a blow that lands ends them.
+#[test]
+fn tonko_and_monomi_hide_the_ninja() {
+    use crate::spellbook::Spell;
+    for (native, spell, recast) in [
+        (353, Spell::Invisible, 30),
+        (354, Spell::Invisible, 45),
+        (318, Spell::Sneak, 30),
+    ] {
+        let row = crate::ninja_catalog::by_native(native).unwrap();
+        let tool = row.family.tool_item();
+        let mut h = ninja_idle(40);
+        h.state.ninja_runtime = Default::default();
+        h.state.ninja_runtime.learn(native).unwrap();
+        assert!(h.state.inventory.add(tool, 2));
+        assert!(!send(&mut h, Command::CastNinjutsu(native)), "no record");
+        re801_tests::with_additional(&mut h);
+        h.state.party_battle.adopt_additional().unwrap();
+        assert!(h.state.inventory.remove(tool, 2));
+        assert!(!send(&mut h, Command::CastNinjutsu(native)), "no tool");
+        assert!(h.state.inventory.add(tool, 2));
+        assert_eq!(h.state.concealed_by(spell), 0);
+        assert!(send(&mut h, Command::CastNinjutsu(native)));
+        assert_eq!(h.state.inventory.count(tool), 1);
+        assert_eq!(h.state.other_magic().unwrap().spell, native);
+        for _ in 0..91 {
+            h.advance(1. / 60.).unwrap();
+        }
+        assert_eq!(released(&h).last(), Some(&(native, true)));
+        let left = h.state.concealed_by(spell);
+        let full = crate::complete_magic::duration(spell);
+        assert!(left > full - 60 && left <= full, "{left}");
+        assert!(h.state.ninja_runtime.recast(native) > (recast - 3) * 60);
+        assert!(h.state.ninja_runtime.recast(native) <= recast * 60);
+        // It is kept in a save.
+        let saved = h.checkpoint();
+        h.restore(saved.clone()).unwrap();
+        assert_eq!(h.checkpoint(), saved);
+        assert_eq!(h.state.concealed_by(spell), left);
+    }
+}
+
+/// The user's Ninja could cast only once a fight was running: hostile
+/// ninjutsu begins one with the selected enemy, as every other spell does.
+#[test]
+fn hostile_ninjutsu_begins_the_fight() {
+    let mut h = ninja_idle(40);
+    h.state.ninja_runtime = Default::default();
+    h.state.ninja_runtime.learn(321).unwrap();
+    assert!(h
+        .state
+        .inventory
+        .add(crate::ninja_catalog::Family::Katon.tool_item(), 2));
+    let why = |h: &Authority| {
+        h.state
+            .ninja_menu_blocker(Command::CastNinjutsu(321), false)
+    };
+    assert_eq!(h.state.combat_target(), None);
+    assert!(why(&h).is_some(), "nobody selected");
+    assert!(!send(&mut h, Command::CastNinjutsu(321)));
+    assert!(send(&mut h, Command::SelectTarget(Some(ENEMY))));
+    assert_eq!(why(&h), None);
+    assert!(send(&mut h, Command::CastNinjutsu(321)));
+    assert_eq!(h.state.combat_target(), Some(ENEMY));
+    assert_eq!(h.state.auto_attack, None, "no blow with it");
+    let shown = h.state.other_magic().unwrap();
+    assert_eq!(shown.target, crate::pets::Target::Enemy(ENEMY));
+    for _ in 0..91 {
+        h.advance(1. / 60.).unwrap();
+    }
+    assert!(h.state.battle.entries().iter().any(|e| matches!(
+        e.kind,
+        crate::battle::Kind::NinjutsuDamage { native: 321, .. }
+    )));
+}
+
+/// What the item list uses has a reason of its own kind when it cannot be
+/// used: only what goes into the weapon slot is refused as no weapon.
+#[test]
+fn only_a_weapon_is_refused_as_no_weapon() {
+    use crate::inventory::Item;
+    let base = ninja_idle(40);
+    let mut seen = 0;
+    for item in (0..=u16::MAX).filter_map(|id| Item::decode(u32::from(id)).ok()) {
+        let Some(command) = item_use_command(item) else {
+            continue;
+        };
+        if matches!(command, Command::EquipWeapon(_) | Command::EquipSlot { .. }) {
+            continue;
+        }
+        let mut state = base.state.clone();
+        state.inventory = Default::default();
+        if !state.inventory.add(item, 1) {
+            continue;
+        }
+        seen += 1;
+        assert_ne!(
+            state.item_use_blocker(item),
+            Some("Not a weapon"),
+            "{}",
+            item.label()
+        );
+    }
+    assert!(seen > 300, "{seen}");
+}
+
 #[test]
 fn ninjutsu_scrolls_teach_once_and_gate_casting() {
     use crate::inventory::Item;
@@ -520,6 +627,8 @@ fn ninjutsu_scrolls_teach_once_and_gate_casting() {
         item_use_command(Item::KatonNiScroll),
         Some(Command::LearnNinjutsu(321))
     );
+    // The item list offers it too.
+    assert_eq!(h.state.item_use_blocker(Item::KatonNiScroll), None);
     assert!(send(&mut h, Command::LearnNinjutsu(321)));
     assert!(h.state.ninja_runtime.knows(321));
     assert_eq!(h.state.inventory.count(Item::KatonNiScroll), 0);
@@ -528,6 +637,11 @@ fn ninjutsu_scrolls_teach_once_and_gate_casting() {
         "no second scroll"
     );
     assert!(send(&mut h, Command::CastNinjutsu(321)));
+    // The presentation shows that very spell, on its target.
+    let shown = h.state.other_magic().unwrap();
+    assert_eq!(shown.spell, 321);
+    assert_eq!(shown.target, crate::pets::Target::Enemy(ENEMY));
+    assert!(shown.left > 0);
     // Knowledge restores exactly.
     let cp = h.checkpoint();
     let mut cold = bard_actions::tests::hostile_fixture(75, true, true, true);
@@ -539,6 +653,10 @@ fn ninjutsu_scrolls_teach_once_and_gate_casting() {
     let mut cp = low.checkpoint();
     assert!(cp.inventory.add(Item::KatonNiScroll, 1));
     low.restore(cp).unwrap();
+    assert_eq!(
+        low.state.item_use_blocker(Item::KatonNiScroll),
+        Some("Current job/level cannot learn")
+    );
     assert!(!send(&mut low, Command::LearnNinjutsu(321)));
     assert_eq!(low.state.inventory.count(Item::KatonNiScroll), 1);
     let mut bytes = Request {

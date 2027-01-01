@@ -145,6 +145,47 @@ pub fn real_cue(magic: world_core::real_magic::State, alive: bool, playing: bool
     })
 }
 
+/// How long ago the player's last spell landed or healed, by the battle log.
+/// The recast does not tell it: Fast Cast ends the cast sooner, and haste
+/// shortens what is left of the recast.
+fn landed_age(state: &State) -> Option<u64> {
+    if state.real_magic.cast().is_some() {
+        return None;
+    }
+    let tick = owned::landed(state, state.real_magic.spell()? as u16)?;
+    (state.clock.ticks().checked_sub(tick)).filter(|age| *age <= 600)
+}
+/// [`real_cue`] with the cast's real length and its real landing.
+pub fn real_cue_now(state: &State, playing: bool) -> Option<Cue> {
+    use world_core::real_magic::Event;
+    let alive = state.health.hp > 0;
+    if let (Some(cast), Some(ticks)) = (state.real_magic.cast(), state.real_cast_ticks()) {
+        return real_cue(state.real_magic, alive, playing).map(|cue| Cue {
+            phase: (f32::from(cast.elapsed) / f32::from(ticks)).min(1.),
+            ..cue
+        });
+    }
+    let Some(age) = landed_age(state) else {
+        return real_cue(state.real_magic, alive, playing);
+    };
+    let kind = match state.real_magic.event() {
+        Event::Healed => Kind::Healing,
+        Event::Hit => Kind::StoneImpact,
+        _ => return None,
+    };
+    (playing && alive && age < 30).then_some(Cue {
+        kind,
+        phase: age as f32 / 30.,
+    })
+}
+/// [`cast_host_age`] by the spell's real landing.
+pub fn cast_age_now(state: &State) -> Option<f32> {
+    match landed_age(state) {
+        Some(age) => Some(age as f32),
+        None => cast_host_age(state.real_magic),
+    }
+}
+
 /// Saved producer age for the already-owned family body routines. Never infer
 /// an elapsed age after recast expiry or an interrupted cast.
 pub fn cast_host_age(real: world_core::real_magic::State) -> Option<f32> {
@@ -171,9 +212,17 @@ pub fn cast_host_age(real: world_core::real_magic::State) -> Option<f32> {
 
 /// Reuse the existing authored gesture until an owned casting clip is calibrated.
 /// The host phase drives the pose, including exact paused/save-load presentation.
-pub fn casting_pose(legacy: Magic, real: world_core::real_magic::State) -> Option<u16> {
+/// `ticks` is how long the cast takes in all (`None`: as its definition says).
+pub fn casting_pose(
+    legacy: Magic,
+    real: world_core::real_magic::State,
+    ticks: Option<u16>,
+) -> Option<u16> {
     real.cast()
-        .map(|cast| cast.elapsed * 30 / real.definition(cast.spell).casting_ticks)
+        .map(|cast| {
+            let whole = ticks.unwrap_or(real.definition(cast.spell).casting_ticks);
+            (cast.elapsed * 30 / whole.max(1)).min(30)
+        })
         .or_else(|| legacy.casting.map(|n| n * 30 / legacy.spell.duration()))
 }
 
@@ -813,7 +862,7 @@ impl GenericEffects {
     pub fn update(&mut self, state: &State, playing: bool, eye: Vec3) -> Option<&mut MeshRenderer> {
         let remaining = state.career.benediction_cooldown();
         let recast = world_core::job_content::BENEDICTION_RECAST;
-        let real = real_cue(state.real_magic, state.health.hp > 0, playing);
+        let real = real_cue_now(state, playing);
         if let Some(cue) = real.filter(|cue| matches!(cue.kind, Kind::Casting | Kind::Healing)) {
             if let Some(cure) = &mut self.cure {
                 let plane = if cue.kind == Kind::Casting {
@@ -1401,7 +1450,7 @@ mod tests {
                     Kind::StoneCasting
                 }
             );
-            assert_eq!(casting_pose(Magic::default(), restored), Some(15));
+            assert_eq!(casting_pose(Magic::default(), restored, None), Some(15));
             assert_eq!(real_cue(restored, true, true), real_cue(state, true, true));
             assert!(real_cue(state, false, true).is_none());
             assert!(real_cue(state, true, false).is_none());
@@ -1430,7 +1479,7 @@ mod tests {
             let resumed = State::decode(&state.encode().unwrap()).unwrap();
             assert_eq!(real_cue(resumed, true, true), Some(completed));
             assert_eq!(resumed.target(), target);
-            assert_eq!(casting_pose(Magic::default(), resumed), None);
+            assert_eq!(casting_pose(Magic::default(), resumed, None), None);
             for _ in 0..29 {
                 state.advance_tick().unwrap();
             }
@@ -1475,7 +1524,7 @@ mod tests {
         }
         let restored =
             State::decode_party(State::default(), &state.encode_party().unwrap()).unwrap();
-        assert_eq!(casting_pose(Magic::default(), restored), Some(15));
+        assert_eq!(casting_pose(Magic::default(), restored, None), Some(15));
         assert_eq!(real_cue(restored, true, true).unwrap().phase, 0.5);
         assert_eq!(mp, 36);
     }

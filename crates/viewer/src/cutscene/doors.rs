@@ -160,6 +160,11 @@ impl DoorHost {
         }
     }
 
+    /// Forget the due sounds whose time was before tick `before`.
+    pub fn drop_late_sounds(&mut self, before: f32) {
+        self.due.retain(|(_, _, at, _)| *at >= before);
+    }
+
     /// Start the due door sounds as positional voices through `audio` at
     /// listener `eye`, and refresh the live ones' distance gain. Without
     /// audio, or without the sound's baked wave, a due sound is not played.

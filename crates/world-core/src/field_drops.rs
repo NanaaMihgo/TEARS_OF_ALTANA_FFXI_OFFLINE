@@ -537,6 +537,17 @@ mod tests {
         assert!(carried > 3000, "{carried}");
     }
 
+    /// ENGINE-AUTHORED row: one Lord of Onzozo in a hundred drops it.
+    #[test]
+    fn lord_of_onzozo_drops_the_kraken_club() {
+        let club = rolls(213, "Lord_of_Onzozo")
+            .iter()
+            .find(|r| r.items == [(17440, 1000)])
+            .unwrap();
+        assert_eq!(club.rate, 10);
+        assert!(Item::decode(17440).is_ok(), "the engine carries it");
+    }
+
     /// re922: a fishing monster's drop counts for a quest's pouch item.
     #[test]
     fn a_fished_monsters_drop_is_a_yield() {

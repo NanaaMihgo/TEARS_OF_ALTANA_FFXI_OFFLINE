@@ -7,8 +7,8 @@
 //! - the tool's rate (50 %) decides whether anything is found; the drop is
 //!   then picked by the zone's weights; a Red Rock becomes the rock of the
 //!   day's element;
-//! - the tool breaks (is used up) at its break chance (33 %), whether or
-//!   not anything was found;
+//! - ENGINE: the tool never breaks, where LandSandBoat uses it up at a
+//!   chance of 33 %: the table's break chance is 0;
 //! - a found item that does not fit is not given;
 //! - after [`USES`] items a point hides for [`HIDDEN_TICKS`] (LandSandBoat's
 //!   120 seconds) and comes back at another free spot of its area.
@@ -103,7 +103,7 @@ pub struct Tool {
     pub item: u16,
     /// The chance a use finds anything.
     pub rate: u8,
-    /// The chance the tool breaks.
+    /// The chance the tool breaks (ENGINE: 0 for every one).
     pub breaks: u8,
 }
 
@@ -468,7 +468,7 @@ mod tests {
         assert_eq!(tool(Kind::Harvesting).item, 1020);
         assert_eq!(
             (tool(Kind::Mining).rate, tool(Kind::Mining).breaks),
-            (50, 33)
+            (50, 0)
         );
         // Every tool and drop is an item the engine holds.
         for a in areas() {
@@ -524,7 +524,10 @@ mod tests {
         assert_eq!(pick(a, 0, total - 1, 0), Some(RED_ROCK));
         assert_eq!(pick(a, 0, total - 1, 2), Some(770));
         assert_eq!(pick(a, 0, total - 1, 7), Some(775));
-        assert!(breaks(Kind::Mining, 32) && !breaks(Kind::Mining, 33));
+        // ENGINE: no tool ever breaks.
+        for kind in Kind::ALL {
+            assert!((0..100).all(|draw| !breaks(kind, draw)), "{kind:?}");
+        }
     }
 
     #[test]

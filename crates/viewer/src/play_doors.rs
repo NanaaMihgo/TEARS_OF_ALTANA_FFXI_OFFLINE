@@ -14,6 +14,8 @@ pub struct PlayDoors {
     pub force: bool,
 }
 
+/// Ticks after its time a door sound is no longer played.
+const LATE_SOUND: f32 = 60.;
 /// Status writes kept per zone visit before the host is rebuilt.
 const MAX_WRITES: usize = 4096;
 
@@ -95,9 +97,11 @@ pub fn service(
             });
         }
     }
-    doors
-        .host
-        .service(&doors.writes, state.clock.ticks() as f32, None, false);
+    let now = state.clock.ticks() as f32;
+    doors.host.service(&doors.writes, now, None, false);
+    // A door that opened or closed well before it is drawn (a gate that
+    // stands open when the area is entered) is silent.
+    doors.host.drop_late_sounds(now - LATE_SOUND);
     let moved = base.is_some_and(|b| doors.host.mesh(b).is_some());
     moved | std::mem::take(&mut doors.force) | dropped
 }
@@ -161,6 +165,7 @@ mod tests {
                     opens: Vec::new(),
                 }],
                 locked: None,
+                lines: Vec::new(),
             }],
             floors: Vec::new(),
         }))
@@ -219,5 +224,33 @@ mod tests {
         // Without the cache the doors are dropped and the base drawn again.
         assert!(service(&mut slot, server.state(), Some(&base), None));
         assert!(slot.is_none());
+    }
+
+    /// A gate that stands open when the area is entered: its opening is
+    /// long past at the first drawn frame, which shows it open and silent.
+    #[test]
+    fn a_door_that_has_long_stood_open_is_drawn_open_without_its_sound() {
+        let (cache, base) = crate::cutscene::doors::tests::fixture();
+        let drawn = |from_the_start: bool| {
+            let mut server = host();
+            assert!(send(&mut server, Command::Interact));
+            let mut slot = None;
+            for _ in 0..300 {
+                if from_the_start {
+                    service(&mut slot, server.state(), Some(&base), Some(&cache));
+                    slot.as_mut().unwrap().service_audio(Vec3::ZERO, None);
+                }
+                server.advance(1. / 60.).unwrap();
+            }
+            service(&mut slot, server.state(), Some(&base), Some(&cache));
+            let mut doors = slot.unwrap();
+            doors.service_audio(Vec3::ZERO, None);
+            let leaf = doors.live().unwrap().vertices[4].position;
+            (leaf, doors.host.sounds_unplayed.len())
+        };
+        let (seen, missed) = (drawn(true), drawn(false));
+        assert_eq!(seen.0, missed.0);
+        assert_ne!(seen.0, base.vertices[4].position);
+        assert_eq!((seen.1, missed.1), (1, 0));
     }
 }

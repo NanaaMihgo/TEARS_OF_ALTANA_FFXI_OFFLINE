@@ -904,6 +904,11 @@ fn run(
     pending: Receiver<(u64, Shot)>,
 ) -> Result<(), String> {
     let worker = Worker::new(music);
+    if device.starts_with(null::FILE) {
+        if let Some(sink) = null::Sink::named(device, worker.channels, worker.rate) {
+            return paced(worker, sink?, "recording", device, controls, pending);
+        }
+    }
     let sink = linux::Sink::open(device, worker.channels, worker.rate)?;
     paced(worker, sink, "ALSA", device, controls, pending)
 }
@@ -917,9 +922,8 @@ fn run(
     pending: Receiver<(u64, Shot)>,
 ) -> Result<(), String> {
     let worker = Worker::new(music);
-    if device == null::DEVICE {
-        let sink = null::Sink::new(worker.channels, worker.rate);
-        return paced(worker, sink, "software", device, controls, pending);
+    if let Some(sink) = null::Sink::named(device, worker.channels, worker.rate) {
+        return paced(worker, sink?, "software", device, controls, pending);
     }
     let sink = wasapi::Sink::open(device, worker.channels, worker.rate)?;
     paced(worker, sink, "WASAPI", device, controls, pending)
@@ -932,11 +936,9 @@ fn run(
     controls: &Controls,
     pending: Receiver<(u64, Shot)>,
 ) -> Result<(), String> {
-    if device != null::DEVICE {
-        return Err("native audio backend requires Linux or Windows".into());
-    }
     let worker = Worker::new(music);
-    let sink = null::Sink::new(worker.channels, worker.rate);
+    let sink = null::Sink::named(device, worker.channels, worker.rate)
+        .ok_or("native audio backend requires Linux or Windows")??;
     paced(worker, sink, "software", device, controls, pending)
 }
 /// Runs device-paced mix periods into `sink` until the stream stops.
@@ -988,9 +990,7 @@ fn paced(
     }
     Ok(())
 }
-// Compiled everywhere for its tests; Linux plays through ALSA's own `null`.
-#[cfg(any(not(target_os = "linux"), test))]
-#[cfg_attr(target_os = "linux", allow(dead_code))]
+// Linux plays `null` through ALSA's own, and only recordings through this.
 mod null;
 #[cfg(windows)]
 mod wasapi;

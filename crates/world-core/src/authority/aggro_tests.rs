@@ -18,14 +18,14 @@ const ORC3: u32 = 0x0106_408a;
 /// A Wild Rabbit: never aggressive, never links.
 const RABBIT: u32 = 0x0106_4009;
 
-fn send(h: &mut Authority, command: Command) -> bool {
+pub(super) fn send(h: &mut Authority, command: Command) -> bool {
     h.request(Request {
         sequence: h.next_sequence(),
         command,
     })
     .unwrap()
 }
-fn step(h: &mut Authority, ticks: u32) {
+pub(super) fn step(h: &mut Authority, ticks: u32) {
     for _ in 0..ticks {
         h.advance(1. / 60.).unwrap();
     }
@@ -36,10 +36,15 @@ fn on() -> Rules {
 
 /// A level-`level` player at the origin; each actor at its home, facing
 /// +z (heading 0). The ordinary ambient roster is available.
-fn field(level: u8, actors: &[(u32, &str, Vec3)], rules: Rules) -> Authority {
+pub(super) fn field(level: u8, actors: &[(u32, &str, Vec3)], rules: Rules) -> Authority {
     field_in(100, level, actors, rules)
 }
-fn field_in(zone: u16, level: u8, actors: &[(u32, &str, Vec3)], rules: Rules) -> Authority {
+pub(super) fn field_in(
+    zone: u16,
+    level: u8,
+    actors: &[(u32, &str, Vec3)],
+    rules: Rules,
+) -> Authority {
     let source = bard_actions::tests::enfeebling_fixture(level, true, false, false);
     let actors = actors
         .iter()
@@ -130,7 +135,7 @@ fn engage_and_act(h: &mut Authority, id: u32) {
         assert!(engage_actions::provoke(&mut h.state, opponent));
     }
 }
-fn fighting(h: &Authority, id: u32) -> bool {
+pub(super) fn fighting(h: &Authority, id: u32) -> bool {
     h.state.round_for_actor(id).is_some_and(|r| r.active())
 }
 fn focus(h: &Authority) -> Option<u32> {
@@ -724,4 +729,32 @@ fn engaging_from_afar_with_alter_egos_out_does_not_wake_the_target() {
     step(&mut h, 60 * 10);
     assert!(!fighting(&h, RABBIT), "Engage woke the distant rabbit");
     assert_eq!(engage_actions::pending(&h.state), h.state.auto_attack);
+}
+
+/// Tester report rc28: monsters that hunt by sight went for the alter egos
+/// of a player they could not see. Only the player is noticed.
+#[test]
+fn a_monster_never_notices_an_alter_ego_on_its_own() {
+    let orc = Vec3::new(0., 0., -8.);
+    let mut h = field(5, &[(ORC, "Orcish Fodder", orc)], Rules::default());
+    h.state.trust.quests[0] = crate::trust::Status::Completed;
+    assert!(h.state.trust.learn(899));
+    assert!(
+        send(&mut h, Command::Trust(trust_actions::Intent::Call(899))),
+        "{:?}",
+        h.state
+            .trust_call_blocker(&trust_actions::Calling::Trust(899))
+    );
+    step(&mut h, 200);
+    assert_eq!(h.state.trust.called(), 1);
+    // The alter ego stands in the orc's sight, the player behind its back.
+    let member = h.state.career.party().members().next().unwrap();
+    let ego = h.state.party_battle.actor(member);
+    assert!(ego.hp > 0);
+    let b = crate::aggro::behaviour(ORC).unwrap();
+    let shown = aggro_actions::senses(&h.state, member as u8);
+    assert!(crate::aggro::notices(&b, orc, 0., ego.position, shown));
+    assert_eq!(aggro_actions::aggressor(&h.state), Some(ORC));
+    h.state.player.position = Vec3::new(0., 0., -20.);
+    assert_eq!(aggro_actions::aggressor(&h.state), None);
 }

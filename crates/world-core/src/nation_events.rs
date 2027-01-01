@@ -3919,11 +3919,12 @@ pub const QUHAU_SPRING: Npc = npc(122, 0x113, "Qu'Hau Spring").at([1.8, 29.3, 64
 pub const ORACLES_DIRECTOR: Npc = npc(168, 0x0f6, "DIRECTOR");
 pub const UGGALEPIH_RUBBLE: Npc = npc(159, 0x1b8, "???").at([-220.1, 0.0, -20.0]);
 
-/// Gate N6: Windurst 8-1's opponent (an engine-authored choice: the owned
-/// text names only an Orc carrying the item; Davoi's unique Orc rows) and
-/// 9-2's Moon Reading opponents (Full Moon Fountain rows 1 and 4-7, the
+/// Gate N6: Windurst 8-1's opponent (the owned text names only an Orc
+/// carrying the Curse Wand: LandSandBoat's drop table gives it to this
+/// notorious Orc of Davoi alone, one of the area's field spawns) and 9-2's
+/// Moon Reading opponents (Full Moon Fountain rows 1 and 4-7, the
 /// battlefield's first instance).
-pub const DAVOI_ORC: &str = "Purpleflash Brukdok";
+pub const DAVOI_ORC: &str = "Dirtyhanded Gochakzuk";
 pub const MOON_READING: [&str; 5] = [
     "Ace of Cups",
     "Ace of Batons",
@@ -4007,10 +4008,10 @@ const WINDURST_8: [Step; 17] = [
         },
         NONE,
         Outcome::Always,
-        "Defeat the Orc that is enspelling Sedal-Godjal.",
+        "Defeat Dirtyhanded Gochakzuk in Davoi, the Orc that is enspelling Sedal-Godjal.",
         "The cursing Orc is defeated.",
         &[talk(SEDAL_GODJAL, 119)],
-        "149/118 msg 7506, 149/119 msg 7512, 149/120 msg 7513; the owned text does not name the Orc: engine-authored choice of Davoi's unique Orc row Purpleflash Brukdok (0x010951c1, slot 6869) as an area hostile of the N6 Davoi beside Sedal-Godjal",
+        "149/118 msg 7506, 149/119 msg 7512, 149/120 msg 7513; the owned text does not name the Orc: Davoi's Dirtyhanded Gochakzuk (0x010951a9, slot 6869), the one LandSandBoat's drop table gives the Curse Wand; engine-authored: his defeat itself is the step, the wand is not handed over",
         K,
         K,
     ),
@@ -5934,10 +5935,10 @@ mod tests {
         assert_eq!(next_step(line(n, 10).unwrap(), true, 15), None);
         // The new opponents are bound owned hostiles.
         let catalog = crate::enemies::builtin().unwrap();
-        for (id, level) in [(0x0109_51c1, 62), (0x010a_a001, 70)] {
-            let d = catalog.actor(id).unwrap();
-            assert_eq!((d.level, d.base_exp, d.gil), (level, 0, 0));
-        }
+        let fenrir = catalog.actor(0x010a_a001).unwrap();
+        assert_eq!((fenrir.level, fenrir.base_exp, fenrir.gil), (70, 0, 0));
+        // Davoi's own Orc, an ordinary notorious monster of the field.
+        assert_eq!(catalog.actor(0x0109_51a9).unwrap().level, 71);
         // Rank 8 holds codes above 63 (the KEY2 record) and returns them all.
         let mut held = crate::key_items::KeyItems::default();
         let mut wide = false;

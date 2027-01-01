@@ -654,8 +654,7 @@ fn pay(state: &mut State, mission: &asl::Mission) {
 }
 
 /// A helper's mission's helper: the item found, it is handed over and the
-/// objective is met; without the tool, the temporary tool (again after one
-/// broke); else its line.
+/// objective is met; without the tool, the temporary tool; else its line.
 fn helper(state: &mut State, m: &asl::Mission) {
     let Some(h) = m.helper.as_ref() else {
         return;
@@ -682,8 +681,8 @@ fn helper(state: &mut State, m: &asl::Mission) {
 }
 
 /// A helper's mission's point worked with its temporary tool (the mining
-/// rates of `crate::helm`: something found at 50 in 100, the tool broken at
-/// 33 in 100): the point that holds the item gives it once (and the
+/// rates of `crate::helm`: something found at 50 in 100; ENGINE: the tool
+/// never breaks): the point that holds the item gives it once (and the
 /// mission's ambush stands); another gives the mission's common find.
 fn vein(state: &mut State, m: &asl::Mission, index: usize) {
     let (Some(h), Some(mut run)) = (m.helper.as_ref(), state.assault_run) else {

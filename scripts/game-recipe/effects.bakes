@@ -11,18 +11,23 @@
 # ui/monster.skill.motions reads ui/monster.skill.motions.tp (the TP-move clips
 # alone, an intermediate (marked ~) that is not shipped); every other
 # row is independent of the rest.
-# Derivation of the action groups: the main action cache holds the job abilities
-# except the Geomancer's and Rune Fencer's (`classic-abilities`), every weapon skill
-# (`weaponskills`), the spells learnable by level 30 (`spells:30`; 59 and 64 do not
-# resolve in the install and are reported SKIPPED) and the monster TP moves for
-# race 1 (`races:1 monsterskills`). The extra cache holds the Geomancer's and Rune
-# Fencer's abilities (`expansion`), the Indi-/Geo- spells and Foil (`geomancy`) and
-# the alter egos' TP moves for race 1 (`races:1 trustskills`; animation 3460 has no
-# file in the install's file table and is reported UNOWNED), and the jug pets' Ready
-# moves (`petskills`), and the ability table's `extra` rows: the per-race
-# body banks (`body-abilities`) and, once for race 1, the effects every race shares
-# (`extra-abilities`: the dances, wards and effusions among them, whose body clips
-# ui/action.motions holds for every race). `races:` applies to the groups after it.
+# Derivation of the action groups: the main action cache holds, for every body,
+# every weapon skill (`weaponskills`), the abilities whose effect is a clip file of
+# the body (`classic-bodies`), the casting routines of each kind of magic (`casts`)
+# and Provoke (`provoke`: its entries give the attachment points of each
+# race's body to the effects kept once); then, once for race 1 (`races:1`), the job
+# abilities except the Geomancer's and Rune Fencer's (`classic-abilities`), the
+# effect of every spell, song, ninjutsu, Blue Magic and Geomancy the engine casts
+# (`spells`; a spell whose effect does not resolve in the install is reported
+# SKIPPED) and the monster TP moves (`monsterskills`). The extra cache holds the
+# per-race body banks of the ability table's `extra` rows (`body-abilities`) and, once
+# for race 1, the Geomancer's and Rune Fencer's abilities (`expansion`), the other
+# `extra` rows (`extra-abilities`: the dances, wards and effusions among them, whose
+# body clips ui/action.motions holds for every race), the alter egos' TP moves
+# (`trustskills`; animation 3460 has no file in the install's file table and is
+# reported UNOWNED), the jug pets' Ready moves (`petskills`) and the TP moves of
+# the monster families LandSandBoat's lists give theirs (`derivedskills`).
+# `races:` applies to the groups after it.
 # The battle caches are merged by key, first wins, in the launcher's order: combat,
 # defense, battle, ranged, species, readies.
 # A row whose output starts with ? is soft: if its bake fails on a player's
@@ -33,8 +38,8 @@
 # requires it).
 # world.weather takes the area ids of crates/world-core/content/weather/zone-weather.tsv
 # (column 1, in file order): {zone-weather-areas}.
-?ui/actions.effects	FFXI_DATA_DIR	action_effects	{out} classic-abilities weaponskills spells:30 races:1 monsterskills
-?ui/actions-expansion.effects	FFXI_DATA_DIR	action_effects	{out} expansion geomancy body-abilities races:1 extra-abilities trustskills petskills
+?ui/actions.effects	FFXI_DATA_DIR	action_effects	{out} weaponskills classic-bodies casts provoke races:1 classic-abilities spells monsterskills
+?ui/actions-expansion.effects	FFXI_DATA_DIR	action_effects	{out} body-abilities races:1 expansion extra-abilities trustskills petskills derivedskills
 ?ui/action.motions	FFXI_DATA_DIR	action_motions	bake {pkg}/ui/actions.effects {pkg}/ui/actions-expansion.effects {out}
 ?ui/combat.effects	-	bake_battle_effects	{install} {out} spikes counters casts
 ?ui/defense.effects	-	bake_battle_effects	{install} {out} voices defenses
