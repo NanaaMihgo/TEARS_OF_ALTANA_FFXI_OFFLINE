@@ -667,7 +667,58 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
         carry(state, actor, again);
         return true;
     }
-    false
+    artifact_again(state, zone, name)
+}
+
+/// ENGINE-AUTHORED: whoever gave an artifact piece as the end of its quest
+/// gives it again to one who has lost it: dropped, sold, or earned while the
+/// piece was still the engine's own. One that is anywhere in the character's
+/// keeping, or was made into its better one, is not lost.
+fn artifact_again(state: &mut State, zone: u16, name: &str) -> bool {
+    use crate::side_systems::armor_trades;
+    let lost = ql::chains().iter().find_map(|c| {
+        let end = c.steps.last()?;
+        if state.quest_log.status(c.log, c.id) != ql::Status::Completed
+            || end.zone != zone
+            || end.target != name
+        {
+            return None;
+        }
+        let job = crate::jobs::Job::decode(c.artifact?).ok()?;
+        let piece = crate::artifact_chains::Piece::decode(c.artifact_piece).ok()?;
+        let item = artifact_item(job, piece)?;
+        let better = armor_trades::table()
+            .upgrades
+            .iter()
+            .filter(|t| t.takes.first().is_some_and(|(i, _)| *i == item as u16))
+            .filter_map(|t| crate::inventory::Item::decode(t.gives.into()).ok());
+        let kept = |i: crate::inventory::Item| state.owns(i) || state.side.slips.holds(i as u16);
+        (!kept(item) && !better.into_iter().any(kept)).then_some(item)
+    });
+    let Some(item) = lost else {
+        return false;
+    };
+    let now = state.clock.ticks();
+    state.battle.push(
+        now,
+        if state.inventory.add(item, 1) {
+            Kind::RewardObtained { item, count: 1 }
+        } else {
+            Kind::RewardWaiting(item)
+        },
+    );
+    true
+}
+
+/// The piece `job`'s artifact quest for `piece` hands out.
+fn artifact_item(
+    job: crate::jobs::Job,
+    piece: crate::artifact_chains::Piece,
+) -> Option<crate::inventory::Item> {
+    match crate::artifact_chains::Chain::decode(job as u8) {
+        Ok(chain) => Some(crate::artifact_chains::step(chain, piece).item),
+        Err(_) => super::artifact_quest_actions::piece(job, piece).map(|(item, _)| item),
+    }
 }
 
 /// Examining the object that calls the monsters of a quest's next step
@@ -1024,11 +1075,10 @@ fn claim_artifact(
     let now = state.clock.ticks();
     let Ok(chain) = crate::artifact_chains::Chain::decode(job as u8) else {
         return match super::artifact_quest_actions::claim(state, job, piece) {
-            Ok(Some(_)) => {
-                state.battle.push(
-                    now,
-                    Kind::LimitBreakEvent("Earned a piece of your job's artifact set."),
-                );
+            Ok(Some(item)) => {
+                state
+                    .battle
+                    .push(now, Kind::RewardObtained { item, count: 1 });
                 true
             }
             Ok(None) => true,
@@ -1048,14 +1098,9 @@ fn claim_artifact(
         chain,
         piece,
     ) {
-        Ok(Some(_)) => state.battle.push(
-            now,
-            Kind::Artifact {
-                chain,
-                piece,
-                earned: true,
-            },
-        ),
+        Ok(Some(item)) => state
+            .battle
+            .push(now, Kind::RewardObtained { item, count: 1 }),
         Ok(None) => {}
         Err(_) => {
             state.battle.push(

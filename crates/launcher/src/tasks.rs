@@ -460,11 +460,22 @@ pub fn game_tail(path: &Path, lines: usize) -> String {
 
 /// The game's own explanation of why it stopped: the last log line it
 /// wrote as `ERROR: <sentence>` (no usable graphics device, for example),
-/// else the line it wrote before its usage text.
+/// else what its world or the game itself stopped on (a panic's words, on the
+/// line after its place), else the line it wrote before its usage text.
 pub fn game_error(path: &Path) -> Option<String> {
     let text = std::fs::read_to_string(path).ok()?;
     if let Some(why) = text.lines().rev().find_map(|l| l.strip_prefix("ERROR: ")) {
         return Some(why.trim().to_string());
+    }
+    let mut lines = text.lines();
+    if let Some(at) = lines.find_map(|l| {
+        l.strip_prefix("thread '")?
+            .split_once(" panicked at ")?
+            .1
+            .strip_suffix(':')
+    }) {
+        let words = lines.next().unwrap_or_default().trim();
+        return Some(format!("{words} ({at})"));
     }
     if !text.lines().any(|l| l.starts_with(USAGE)) {
         return None;
@@ -749,6 +760,21 @@ mod tests {
         assert_eq!(
             game_error(&game.log).as_deref(),
             Some("No usable graphics device.")
+        );
+    }
+
+    #[test]
+    fn a_panic_is_the_games_error() {
+        let dir = TestDir::new("panic");
+        let log = dir.path().join("game.log");
+        std::fs::write(
+            &log,
+            "[x INFO viewer] hello\n\nthread 'world-host' (812) panicked at crates/a/src/b.rs:12:5:\nno such pose\nnote: run with `RUST_BACKTRACE=1`\n[x WARN viewer::play] host command rejected\n",
+        )
+        .unwrap();
+        assert_eq!(
+            game_error(&log).as_deref(),
+            Some("no such pose (crates/a/src/b.rs:12:5)")
         );
     }
 

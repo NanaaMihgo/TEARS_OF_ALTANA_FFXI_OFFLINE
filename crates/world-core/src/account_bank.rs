@@ -43,7 +43,7 @@ impl Key {
     }
     pub fn decode(code: u32) -> Result<Self, String> {
         if code & SATCHEL == 0 {
-            return Item::decode(code).map(Self::Item);
+            return Item::recorded(code).map(Self::Item);
         }
         u16::try_from(code & !SATCHEL)
             .ok()
@@ -197,12 +197,16 @@ impl Bank {
             ..Self::default()
         };
         for _ in 0..int(take(4)?) {
-            let key = Key::decode(int(take(4)?))?;
-            let count = int(take(4)?);
-            if count == 0 || out.count(key) != 0 {
-                return Err("Invalid account bank row".into());
+            let code = int(take(4)?);
+            let (key, former) = crate::inventory::noting_former(|| Key::decode(code));
+            let (key, count) = (key?, int(take(4)?));
+            match out.rows.iter_mut().find(|r| r.0 == key) {
+                _ if count == 0 => return Err("Invalid account bank row".into()),
+                // A piece under its former number and under its own.
+                Some(row) if former => row.1 = row.1.saturating_add(count),
+                Some(_) => return Err("Invalid account bank row".into()),
+                None => out.rows.push((key, count)),
             }
-            out.rows.push((key, count));
         }
         for _ in 0..int(take(4)?) {
             let id = int(take(4)?);

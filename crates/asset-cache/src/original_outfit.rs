@@ -155,17 +155,20 @@ pub fn kept_candidates() -> Vec<(u8, u16)> {
 }
 
 /// The (model slot, model) of everything the gear outside the item table
-/// draws (`world_core::kept_gear`, the pieces monsters drop among it, and
-/// `world_core::expansion_gear`): armor, both hands' weapons, shields and
+/// draws (`world_core::kept_gear`, the pieces monsters drop among it,
+/// `world_core::expansion_gear` and `world_core::artifact_gear`): armor, both hands' weapons, shields and
 /// ranged weapons. Sorted, unique. A bake holds those its install has and
 /// the engine can draw ([`Wardrobe::bake`]).
 pub fn gear_candidates() -> Vec<(u8, u16)> {
     let kept = world_core::kept_gear::rows().iter().map(|r| r.item);
     let expansion = world_core::expansion_gear::rows().iter().map(|r| r.item);
+    let artifact = world_core::artifact_gear::pieces()
+        .iter()
+        .map(|p| p.row.item);
     // These rows name one model for every body.
     let body = BodyKey::HumeMale;
     let mut out = std::collections::BTreeSet::new();
-    for item in kept.chain(expansion) {
+    for item in kept.chain(expansion).chain(artifact) {
         for slot in item_models::DRAWN {
             if let Visual::Model(model) = item_models::visual(item, slot, body) {
                 out.insert((item_models::model_slot(slot).expect("drawn slot"), model));

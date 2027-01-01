@@ -133,7 +133,7 @@ fn parse_artifacts(text: &str) -> Result<Vec<Step>, String> {
             damage: number(f[11])?,
             delay: number(f[12])?,
         };
-        if item as u32 != ITEM_BASE + u32::from(piece as u8 - 1)
+        if crate::artifact_gear::former_id(item) != ITEM_BASE + u32::from(piece as u8 - 1)
             || row.route != crate::artifact_chains::route_for(piece)
             || !(50..=60).contains(&row.level)
             || rows.iter().any(|old: &Step| old.piece == piece)
@@ -210,12 +210,15 @@ pub fn validate_definition() -> Result<(), String> {
         let expected = if row.piece == Piece::Weapon {
             format!(
                 "weapon {} {} {JOB_MASK:08x} {} {}",
-                row.item as u32, row.level, row.damage, row.delay
+                crate::artifact_gear::former_id(row.item),
+                row.level,
+                row.damage,
+                row.delay
             )
         } else {
             format!(
                 "armor {} {} {:04x} {JOB_MASK:08x} {}",
-                row.item as u32,
+                crate::artifact_gear::former_id(row.item),
                 row.level,
                 1u16 << row.piece.slot() as u8,
                 row.defense
@@ -309,6 +312,7 @@ pub fn weapon_catalog() -> &'static [Weapon] {
                 damage: row.damage,
                 client_delay: row.delay,
             })
+            .map(crate::artifact_gear::weapon)
             .collect()
     })
 }
@@ -330,6 +334,7 @@ pub fn armor_catalog() -> &'static [Armor] {
                 buy: 0,
                 sell: 0,
             })
+            .map(crate::artifact_gear::armor)
             .collect()
     })
 }
@@ -693,7 +698,13 @@ mod tests {
         assert!(b.equip(Some(step(Piece::Weapon).item), c));
         assert_eq!(crate::melee_skills::weapon(b), Skill::Sword);
         assert!(b.equip_slot(crate::loadout::Slot::Body, Some(step(Piece::Body).item), c));
-        assert_eq!(b.loadout.defense(), step(Piece::Body).defense);
+        // Worn, it is the original's piece (`crate::artifact_gear`).
+        assert_eq!(
+            b.loadout.defense(),
+            crate::artifact_gear::row(step(Piece::Body).item)
+                .unwrap()
+                .defense
+        );
         let sword = step(Piece::Weapon);
         let a = area(sword);
         let mut other = bag(career(Job::Warrior, 60));

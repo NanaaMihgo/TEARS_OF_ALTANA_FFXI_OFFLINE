@@ -133,10 +133,11 @@ fn walk(
 }
 
 #[test]
-fn the_present_strip_into_the_past_opens_with_the_feather() {
+fn nobody_walks_into_the_past() {
     let root = root("walk");
     let routes = graph();
-    let forward = routes.pair_edge(PRESENT, PAST).unwrap();
+    assert!(!routes.pair_edge(PRESENT, PAST).unwrap().walked());
+    assert!(!routes.pair_edge(PAST, PRESENT).unwrap().walked());
     let store = save::SaveStore::new(&root, PRESENT);
     let mut entry = CharacterEntry::load(&root);
     let mut host = Host::with_connections(southern(), entry.gate(), store, routes);
@@ -148,10 +149,10 @@ fn the_present_strip_into_the_past_opens_with_the_feather() {
     let mut cp = host.checkpoint();
     cp.position = Vec3::new(-127.4, -1., -29.3);
     let (blocked, exit) = walk(&mut host, &cp);
-    assert!(blocked && exit.is_none(), "locked without the feather");
+    assert!(!blocked && exit.is_none(), "nothing there");
     cp.key_items.grant(KeyItem::PureWhiteFeather);
     let (_, exit) = walk(&mut host, &cp);
-    assert_eq!(exit, Some(forward), "open with it");
+    assert_eq!(exit, None, "only a Cavernous Maw leads there");
     let _ = std::fs::remove_dir_all(root);
 }
 

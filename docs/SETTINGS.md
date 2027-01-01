@@ -79,6 +79,9 @@ move_forward = "W"              # one line per action: move_back, move_left,
                                 # recenter_camera, cycle_target, clear_target,
                                 # interact, engage, strike
 #! lock_on = "End"              # the lock-on key; absent = Numpad *
+#! chat = "Space"               # the chat line's key (T always opens it too);
+                                # a file without this line is from before it,
+                                # and its strike moves from Space to `
 
 [gameplay]
 damage_numbers = "environment"  # environment | off | on

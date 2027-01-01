@@ -339,7 +339,7 @@ fn parse_body(text: &str) -> Result<Vec<Step>, String> {
                         .map_err(|_| "Invalid artifact number".to_string())
                 };
                 let item = Item::decode(number(3)?)?;
-                if item as u32 != item_id(chain, piece) {
+                if crate::artifact_gear::former_id(item) != item_id(chain, piece) {
                     return Err("Artifact row is outside the reserved own item block".into());
                 }
                 let level: u8 = number(4)?
@@ -388,7 +388,7 @@ fn parse_body(text: &str) -> Result<Vec<Step>, String> {
                     .map_err(|_| "Invalid artifact delay")?;
                 let reward = fields[13];
                 if !name_ok(reward)
-                    || normalized(reward) != normalized(item.label())
+                    || normalized(reward) != normalized(crate::artifact_gear::former_label(item))
                     || rows.iter().any(|r| r.item == item)
                 {
                     return Err("Artifact reward does not match its own item, or repeats it".into());
@@ -486,6 +486,7 @@ pub fn armor_catalog() -> &'static [Armor] {
                 buy: 0,
                 sell: 0,
             })
+            .map(crate::artifact_gear::armor)
             .collect()
     })
 }
@@ -508,6 +509,7 @@ pub fn weapon_catalog() -> &'static [Weapon] {
                 damage: s.damage,
                 client_delay: s.delay,
             })
+            .map(crate::artifact_gear::weapon)
             .collect()
     })
 }
@@ -518,10 +520,11 @@ pub fn weapon_definition(item: Item) -> Option<&'static Weapon> {
 
 /// The weapon-skill family of an artifact main-hand piece.
 pub fn family(item: Item) -> Option<Skill> {
+    // The Black Mage's Casting Wand is a club; its table has a staff.
     tables()
         .iter()
         .find(|s| s.item == item)
-        .and_then(|s| s.family)
+        .and_then(|s| crate::artifact_gear::skill(item).or(s.family))
 }
 
 pub fn is_hand_to_hand(item: Item) -> bool {
@@ -951,14 +954,23 @@ mod tests {
 
         let body = step(chain, Piece::Body);
         assert!(bag.equip_slot(Slot::Body, Some(body.item), career));
-        assert_eq!(bag.loadout.defense(), body.defense);
+        // Worn, it is the original's piece (`crate::artifact_gear`).
+        let original = |item| crate::artifact_gear::piece(item).unwrap();
+        assert_eq!(bag.loadout.defense(), original(body.item).row.defense);
         let weapon = step(chain, Piece::Weapon);
         assert!(bag.equip(Some(weapon.item), career));
         assert_eq!(
             crate::equipment::definition(weapon.item).map(|w| (w.damage, w.client_delay, w.level)),
-            Some((weapon.damage, weapon.delay, weapon.level))
+            Some((
+                original(weapon.item).damage,
+                original(weapon.item).delay,
+                original(weapon.item).row.level
+            ))
         );
-        assert_eq!(crate::melee_skills::weapon(bag), weapon.family.unwrap());
+        assert_eq!(
+            Some(crate::melee_skills::weapon(bag)),
+            original(weapon.item).skill
+        );
         assert!(crate::weapon_timing::valid_cycle(
             crate::campaign_timing::cycle(career, bag).unwrap()
         ));
@@ -1245,11 +1257,17 @@ mod tests {
             assert_eq!(chain_steps(chain).count(), PIECES);
             for piece in Piece::EVERY {
                 let step = step(chain, piece);
-                assert_eq!(step.item as u32, item_id(chain, piece));
+                assert_eq!(
+                    crate::artifact_gear::former_id(step.item),
+                    item_id(chain, piece)
+                );
                 assert_eq!(step.route, route_for(piece));
                 assert_eq!(step.key.is_some(), step.route == Route::Coffer);
                 assert_eq!(step.family.is_some(), !piece.is_armor());
-                assert_eq!(normalized(&step.reward), normalized(step.item.label()));
+                assert_eq!(
+                    normalized(&step.reward),
+                    normalized(crate::artifact_gear::former_label(step.item))
+                );
                 assert_eq!(piece.slot(), step.piece.slot());
             }
         }
@@ -1293,8 +1311,8 @@ mod tests {
         );
         assert_eq!(armor_catalog().len(), STEPS - CHAINS);
         assert_eq!(weapon_catalog().len(), CHAINS);
-        assert!(is_hand_to_hand(Item::TempleCesti));
-        assert!(!is_hand_to_hand(Item::FightersAxe));
+        assert!(is_hand_to_hand(Item::BeatCesti));
+        assert!(!is_hand_to_hand(Item::RazorAxe));
 
         let bad = |body: &str| parse_body(&format!("FFXI_ARTIFACT_CHAINS 1\n{body}\n"));
         assert!(bad("").is_err());

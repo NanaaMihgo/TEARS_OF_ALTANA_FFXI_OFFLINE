@@ -105,7 +105,7 @@ fn parse_artifacts(text: &str) -> Result<Vec<Step>, String> {
             delay: number(f[12])?,
         };
         if row.level != [41, 60, 58, 54, 52, 56][piece as usize - 1]
-            || item as u32 != ITEM_BASE + u32::from(piece as u8 - 1)
+            || crate::artifact_gear::former_id(item) != ITEM_BASE + u32::from(piece as u8 - 1)
             || row.route != crate::artifact_chains::route_for(piece)
             || !(40..=60).contains(&row.level)
             || piece.is_armor() && row.level < 50
@@ -240,6 +240,7 @@ pub fn weapon_catalog() -> &'static [Weapon] {
                 damage: row.damage,
                 client_delay: row.delay,
             })
+            .map(crate::artifact_gear::weapon)
             .collect()
     })
 }
@@ -264,6 +265,7 @@ pub fn armor_catalog() -> &'static [Armor] {
                 buy: 0,
                 sell: 0,
             })
+            .map(crate::artifact_gear::armor)
             .collect()
     })
 }
@@ -504,12 +506,15 @@ pub fn validate_definition() -> Result<(), String> {
         let expected = if row.piece == Piece::Weapon {
             format!(
                 "weapon {} {} {JOB_MASK:08x} {} {}",
-                row.item as u32, row.level, row.damage, row.delay
+                crate::artifact_gear::former_id(row.item),
+                row.level,
+                row.damage,
+                row.delay
             )
         } else {
             format!(
                 "armor {} {} {:04x} {JOB_MASK:08x} {}",
-                row.item as u32,
+                crate::artifact_gear::former_id(row.item),
                 row.level,
                 1u16 << row.piece.slot() as u8,
                 row.defense
@@ -783,7 +788,7 @@ mod tests {
         let weapon = step(Piece::Weapon);
         assert_eq!(
             (
-                weapon.item as u32,
+                crate::artifact_gear::former_id(weapon.item),
                 weapon.level,
                 weapon.damage,
                 weapon.delay

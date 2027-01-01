@@ -65,6 +65,9 @@ pub struct Boundary {
 enum Axis {
     X,
     Z,
+    /// A teleporter's pad on the floor: a box of `plane`..`outward` along X,
+    /// `lateral` along Z and `height`, entered from any side.
+    Pad,
 }
 /// Immutable session configuration; clients cannot replace it with a packet.
 #[derive(Clone, Debug)]
@@ -147,7 +150,8 @@ impl Graph {
                 axis: match fields[2] {
                     "X" => Axis::X,
                     "Z" => Axis::Z,
-                    _ => return Err("Connection axis must be X or Z.".into()),
+                    "P" => Axis::Pad,
+                    _ => return Err("Connection axis must be X, Z or P.".into()),
                 },
                 plane: number(3)?,
                 outward: number(4)?,
@@ -160,7 +164,10 @@ impl Graph {
             if b.source == 0
                 || b.destination == 0
                 || (b.source == b.destination) != local
-                || ![-1., 1.].contains(&b.outward)
+                || match b.axis {
+                    Axis::X | Axis::Z => ![-1., 1.].contains(&b.outward),
+                    Axis::Pad => b.plane >= b.outward || b.outward - b.plane > 32.,
+                }
                 || b.lateral[0] >= b.lateral[1]
                 || b.lateral[1] - b.lateral[0] > 1024.
                 || b.height[0] >= b.height[1]
@@ -1420,12 +1427,30 @@ impl Graph {
     }
 }
 impl Boundary {
+    /// Its extent along X and along Z.
+    fn extent(self) -> [[f32; 2]; 2] {
+        match self.axis {
+            Axis::X => [[self.plane; 2], self.lateral],
+            Axis::Z => [self.lateral, [self.plane; 2]],
+            Axis::Pad => [[self.plane, self.outward], self.lateral],
+        }
+    }
+    /// Whether `p` stands on this pad.
+    fn on_pad(self, p: Vec3) -> bool {
+        let [x, z] = self.extent();
+        let within = |r: [f32; 2], v: f32| (r[0]..=r[1]).contains(&v);
+        within(x, p.x) && within(z, p.z) && within(self.height, p.y)
+    }
     fn intersects(self, other: Self) -> bool {
         if self.source != other.source
             || self.height[1] < other.height[0]
             || other.height[1] < self.height[0]
         {
             return false;
+        }
+        if self.axis == Axis::Pad || other.axis == Axis::Pad {
+            let ([ax, az], [bx, bz]) = (self.extent(), other.extent());
+            return ax[0] <= bx[1] && bx[0] <= ax[1] && az[0] <= bz[1] && bz[0] <= az[1];
         }
         if self.axis == other.axis {
             self.plane == other.plane
@@ -1438,6 +1463,22 @@ impl Boundary {
     }
 }
 impl Exit {
+    /// Whether the player walks this crossing. A link between an area of
+    /// today and a Shadowreign ([S]) one is none: only the Cavernous Maws
+    /// lead there and back, as in retail. The built graphs still hold four
+    /// such links of an early version; they carry a character saved in the
+    /// locked past home (`Host::shadowreign_return_exit`) and are neither
+    /// drawn nor crossed.
+    pub fn walked(self) -> bool {
+        use world_core::shadowreign as sr;
+        match (
+            sr::zone_of_scene(self.source()),
+            sr::zone_of_scene(self.destination()),
+        ) {
+            (Some(from), Some(to)) => sr::is_past(from) == sr::is_past(to),
+            _ => true,
+        }
+    }
     pub fn local_portal(self) -> bool {
         matches!(self, Self::LocalPortal(_))
     }
@@ -1504,6 +1545,7 @@ impl Exit {
         match b.axis {
             Axis::X => (Vec3::new(b.plane, y, lateral), Vec3::X * b.outward),
             Axis::Z => (Vec3::new(lateral, y, b.plane), Vec3::Z * b.outward),
+            Axis::Pad => (Vec3::new((b.plane + b.outward) * 0.5, y, lateral), Vec3::X),
         }
     }
     /// Display geometry only (re730 arrival audit): the plane's two lateral
@@ -1514,14 +1556,20 @@ impl Exit {
         let end = |l: f32| match b.axis {
             Axis::X => Vec3::new(b.plane, y, l),
             Axis::Z => Vec3::new(l, y, b.plane),
+            Axis::Pad => Vec3::new((b.plane + b.outward) * 0.5, y, l),
         };
         ([end(b.lateral[0]), end(b.lateral[1])], b.height)
     }
-    /// A supported-position candidate half a metre inside the source side.
+    /// A supported-position candidate half a metre inside the source side
+    /// (for a teleporter, its pad).
     /// The caller still checks terrain support and standing clearance.
     pub fn source_approach_hint(self) -> Vec3 {
         let (plane, outward) = self.map_hint();
-        plane - outward * 0.5
+        let b = self.boundary();
+        match b.axis {
+            Axis::X | Axis::Z => plane - outward * 0.5,
+            Axis::Pad => plane.with_y(b.height[0] + 1.),
+        }
     }
     /// Directed segment crossing; loading inside a volume or walking inward
     /// cannot trigger travel. Height/lateral bounds exclude other floors/roads.
@@ -1533,9 +1581,13 @@ impl Exit {
             return None;
         }
         let boundary = self.boundary();
+        if boundary.axis == Axis::Pad {
+            return (!boundary.on_pad(before) && boundary.on_pad(after)).then_some(1.);
+        }
         let coordinate = |p: Vec3| match boundary.axis {
             Axis::X => p.x,
             Axis::Z => p.z,
+            Axis::Pad => unreachable!("handled above"),
         };
         let a = (coordinate(before) - boundary.plane) * boundary.outward;
         let b = (coordinate(after) - boundary.plane) * boundary.outward;
@@ -1546,7 +1598,7 @@ impl Exit {
         let at = before.lerp(after, fraction);
         let lateral = match boundary.axis {
             Axis::X => at.z,
-            Axis::Z => at.x,
+            Axis::Z | Axis::Pad => at.x,
         };
         ((boundary.lateral[0]..=boundary.lateral[1]).contains(&lateral)
             && (boundary.height[0]..=boundary.height[1]).contains(&at.y))
@@ -1588,6 +1640,46 @@ pub fn exits(zone: u64) -> &'static [Exit] {
 
 #[cfg(test)]
 mod tests {
+    /// Delkfutt's Tower: a teleporter takes whoever steps on its pad, from
+    /// any side, and nobody who stands or arrives beside it; the pads lie
+    /// where the original's do.
+    #[test]
+    fn a_teleporter_pad_takes_whoever_steps_on_it() {
+        use glam::Vec3;
+        let text = include_str!("../../../scripts/game-recipe/world/rank-ten.connections");
+        let graph = super::Graph::parse(text.as_bytes()).unwrap();
+        let pads: Vec<_> = graph
+            .edges()
+            .iter()
+            .filter(|e| e.boundary().axis == super::Axis::Pad)
+            .copied()
+            .collect();
+        assert_eq!(pads.len(), 14);
+        let first = pads
+            .iter()
+            .find(|e| e.crossed(Vec3::new(402., 33.9, 86.), Vec3::new(405., 33.9, 86.)))
+            .expect("the third floor's pad of the tester's report");
+        for side in [Vec3::X, Vec3::NEG_X, Vec3::Z, Vec3::NEG_Z] {
+            let middle = first.map_hint().0;
+            assert!(first.crossed(middle + side * 5., middle + side * 2.));
+            assert!(!first.crossed(middle + side * 2., middle + side * 5.));
+            assert!(!first.crossed(middle + side, middle));
+        }
+        for pad in &pads {
+            // Where one is put down is on no pad.
+            let at = pad.arrival_hint().0;
+            let there = || pads.iter().filter(|p| p.source() == pad.destination());
+            assert!(there().all(|p| !p.boundary().on_pad(at)), "{pad:?}");
+            assert!(pad.boundary().on_pad(pad.source_approach_hint()), "{pad:?}");
+        }
+        let bad =
+            |row: &str| super::Graph::parse(format!("FFXI_CONNECTIONS_V2\n{row}\n").as_bytes());
+        let row =
+            "9eb3f377f2980432\tad294b53e22c3eeb\tP\t403\t409\t83\t89\t33\t36\t-28\t48\t80\t0\t0";
+        assert!(bad(row).is_ok());
+        assert!(bad(&row.replace("\t409\t", "\t403\t")).is_err());
+        assert!(bad(&format!("{row}\n{row}")).is_err());
+    }
     #[test]
     fn a_shared_graph_keeps_only_known_areas_the_catalog_lacks_out() {
         // re798: Jugner Forest [S]'s and Batallia Downs [S]'s verified scenes,

@@ -494,7 +494,7 @@ impl Loadout {
             *item = if id == 0 {
                 None
             } else {
-                Some(Item::decode(id)?)
+                Some(Item::recorded(id)?)
             };
         }
         Ok(out)

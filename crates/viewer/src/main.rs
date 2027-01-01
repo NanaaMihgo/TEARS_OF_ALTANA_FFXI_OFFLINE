@@ -2253,7 +2253,8 @@ impl App {
                 .collect();
             // A link carried by owned zone lines shows each of its trigger
             // boxes (re701); other links show their authored plane.
-            for edge in graph.edges().iter().filter(|e| !graph.owned(**e)) {
+            let authored = graph.edges().iter().filter(|e| !graph.owned(**e));
+            for edge in authored.filter(|e| e.walked()) {
                 if let Some(destination) = names.get(&edge.destination()) {
                     self.map_exits
                         .entry(edge.source())
@@ -3691,7 +3692,7 @@ impl App {
     /// old default key of an action that moved.
     fn field_key(&self, physical: KeyCode) -> Option<KeyCode> {
         let bindings = &self.settings.controls.bindings;
-        if bindings.is_default() || self.front.is_some() || self.world_menu_open() {
+        if self.front.is_some() || self.world_menu_open() {
             return Some(physical);
         }
         let field = matches!(
@@ -3699,6 +3700,7 @@ impl App {
             Some(Mode::Play { state, session, .. })
                 if session.playing
                     && state.takes_field_keys()
+                    && !(physical == KeyCode::Space && state.space_confirms())
         );
         // R returns a downed player to the home point even when a field
         // action is bound to it.
@@ -4345,15 +4347,18 @@ impl App {
                             npc_animation::Playback::AuthoredFire
                         }
                         asset_cache::area_presentation::Kind::LandscapeAnchor => continue,
-                        asset_cache::area_presentation::Kind::AuthoredBook => {
+                        asset_cache::area_presentation::Kind::AuthoredBook
+                            if area_scene::is_book(&npc.name) =>
+                        {
                             npc_animation::Playback::AuthoredBook
                         }
+                        // A "???", a door, a lever: its green name alone.
+                        asset_cache::area_presentation::Kind::AuthoredBook => continue,
                     }
                 } else if visual == area_scene::NpcVisual::SessionObject {
                     // An object session actor (a Memory Flux, a door, a
-                    // device) is drawn with the marker the Safehold residents
-                    // use, not a figure; a Home Point (re751) with the
-                    // engine's crystal marker.
+                    // device) shows its green name alone; a Home Point
+                    // (re751) the engine's crystal marker.
                     if crate::area_scene::home_point_site(state.area.as_deref(), npc.id) {
                         npc_animation::Playback::AuthoredCrystal
                     } else if world_core::arenas::is_burning_circle(
@@ -4376,8 +4381,10 @@ impl App {
                         // look (Wyatt: race 0, the client's Hume male) wears
                         // it.
                         npc_animation::Playback::Hume(body)
-                    } else {
+                    } else if area_scene::is_book(&npc.name) {
                         npc_animation::Playback::AuthoredBook
+                    } else {
+                        continue;
                     }
                 } else if npc.id == world_core::rival::ID {
                     if let Some(rig) = &creature {
@@ -4576,6 +4583,12 @@ impl App {
                     .and_then(|a| a.actor(b.id))
                     .ok_or("Landscape anchor has no actor")?;
                 nameplates.set_actor_height(b.id, a.height);
+            }
+        }
+        // A "???" is a spot on the ground: so is its name.
+        for npc in state.npcs.iter().filter(|n| n.name == "???") {
+            if !npcs.iter().any(|n| n.id == npc.id) {
+                nameplates.set_actor_height(npc.id, area_scene::SPOT_HEIGHT);
             }
         }
         let mut effects = effects::Effects::new(&ctx.device, &ctx.queue, ctx.config.format);

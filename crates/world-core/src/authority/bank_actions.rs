@@ -36,7 +36,7 @@ impl State {
         self.bank.closed
     }
     /// Whether the character has `item` anywhere, for what it may own one of.
-    fn owns(&self, item: crate::inventory::Item) -> bool {
+    pub(super) fn owns(&self, item: crate::inventory::Item) -> bool {
         self.inventory.count(item) > 0
             || self.storage.count(item) > 0
             || self.mog_house.safe.count(item) > 0

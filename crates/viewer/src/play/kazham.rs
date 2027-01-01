@@ -302,6 +302,8 @@ mod tests {
         assert!(p.modal_input_with_storage(&paid, Hit::PassageAction(3), None));
         assert!(p.kazham.busy());
         assert_eq!(p.wallet.gil(), 200);
+        // Space is the voyage's own here, not the chat line's.
+        assert!(p.space_confirms());
         p.key(KeyCode::Space, false);
         assert!(p.paused);
         p.key(KeyCode::Space, false);

@@ -177,7 +177,7 @@ fn s4c_outfits() -> Vec<(&'static str, Equipped)> {
                 Some(GallantGauntlets),
                 Some(GallantBreeches),
                 Some(GallantLeggings),
-                Some(GallantSword),
+                Some(HonorSword),
                 Some(TerminalShield),
                 None,
             ],

@@ -109,6 +109,54 @@ pub fn resolve(
     }
     schedule.launches.sort_by_key(|l| l.at);
     schedule.stops.sort_by_key(|s| s.0);
+    finish(bake, schedule, length, skipped)
+}
+
+/// How long a generator runs that starts by itself: for good.
+pub const ENDLESS: u16 = u16::MAX;
+
+/// Resolve a creature whose look is made of effects: the generators of its
+/// file that start by themselves (payload +0x68 bit 12, as a zone's torches
+/// and weather do) run for as long as the creature is there, each on the
+/// points of its own skeleton. Its routines only add what passes: an arrival,
+/// a hit, a cast.
+pub fn resolve_standing(bytes: &[u8], system: Option<Vec<u8>>) -> Result<Resolved, String> {
+    let scoped = Scoped::new(bytes)?;
+    let points = super::semantic_points(bytes)?;
+    let mut bake = ParticleBake {
+        system: system.map(std::rc::Rc::new),
+        ..ParticleBake::default()
+    };
+    let mut schedule = Schedule::default();
+    let mut skipped = Vec::new();
+    for (i, record) in scoped.records.iter().enumerate() {
+        if record.declared & 0x7f != 5 {
+            continue;
+        }
+        let program =
+            formats::effect::parse_type5_program(scoped.payload(i)?).map_err(|e| e.to_string())?;
+        let flags = u32::from_le_bytes(program.header[0x68..0x6c].try_into().unwrap());
+        if flags & (1 << 12) == 0 {
+            continue;
+        }
+        match bake.generator(&scoped, 0, i, &points, 0) {
+            Ok(generator) => schedule.launches.push(Launch {
+                at: 0,
+                duration: ENDLESS,
+                generator,
+            }),
+            Err(e) => skipped.push(format!("{}: {e}", String::from_utf8_lossy(&record.tag))),
+        }
+    }
+    finish(bake, schedule, 0, skipped)
+}
+
+fn finish(
+    bake: ParticleBake,
+    schedule: Schedule,
+    length: u16,
+    skipped: Vec<String>,
+) -> Result<Resolved, String> {
     if schedule.launches.is_empty() {
         return Err(format!(
             "effect model routine presents nothing ({skipped:?})"

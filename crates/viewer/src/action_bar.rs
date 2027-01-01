@@ -96,7 +96,7 @@ pub fn lines(state: &PlayState, action: Action, game: bool) -> Vec<String> {
     let title = match action {
         Action::Engage => "C Attack".into(),
         Action::Disengage => "C Disengage".into(),
-        Action::Strike => "Space Strike".into(),
+        Action::Strike => "` Strike".into(),
         Action::Salve => {
             format!("1 Salve x{}", state.inventory.count(Item::TrainingSalve))
         }

@@ -334,10 +334,18 @@ impl State {
                 if v == 0 {
                     Ok(None)
                 } else {
-                    Item::decode(v).map(Some)
+                    Item::recorded(v).map(Some)
                 }
             };
-            let shot = crate::ranged_gear::shot_definition(item(20)?, item(24)?)?;
+            let (worn, former) =
+                crate::inventory::noting_former(|| Ok::<_, String>((item(20)?, item(24)?)));
+            let (launcher, ammo) = worn?;
+            // The weapon had another number, and other times, when this shot
+            // was drawn (`crate::artifact_gear`): the shot is given up.
+            if former {
+                return Ok(Self::default());
+            }
+            let shot = crate::ranged_gear::shot_definition(launcher, ammo)?;
             let number = |at| f32::from_le_bytes(b[at..at + 4].try_into().unwrap());
             let p = Pending {
                 target: word(28),

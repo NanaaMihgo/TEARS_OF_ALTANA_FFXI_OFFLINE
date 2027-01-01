@@ -502,6 +502,7 @@ fn unslowed_cycle(cycle: u16) -> bool {
         || crate::equipment::legacy_timing_weapons()
             .filter(|w| w.item != crate::inventory::Item::Cesti)
             .any(|w| w.client_delay == cycle)
+        || crate::artifact_gear::FORMER_CYCLES.contains(&cycle)
 }
 /// The registered set plus the slower hand-to-hand cycle Footwork authors.
 fn legacy_cycle(cycle: u16) -> bool {

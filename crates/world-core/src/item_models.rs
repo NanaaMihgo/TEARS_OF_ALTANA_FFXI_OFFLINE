@@ -151,7 +151,7 @@ fn parse(text: &str) -> Result<Vec<Row>, String> {
             .parse::<u32>()
             .map_err(|_| bad("item id"))
             .and_then(|id| Item::decode(id).map_err(|_| bad("unknown item")))?;
-        if item.label() != label {
+        if item.label() != label && crate::artifact_gear::former_label(item) != label {
             return Err(bad("label differs from the item catalog"));
         }
         let slot = slot(slot_name).ok_or_else(|| bad("slot"))?;
@@ -277,6 +277,11 @@ pub fn visual(item: Item, slot: Slot, body: BodyKey) -> Visual {
             Visual::Invisible
         };
     }
+    // The artifact weapons show the original's model; this table, whose
+    // identity stays, has the looks made up for the authored ones.
+    if let Some(model) = crate::artifact_gear::model(item, slot) {
+        return Visual::Model(model);
+    }
     let Ok(rows) = rows() else {
         return Visual::Fallback;
     };
@@ -298,6 +303,9 @@ pub fn paired(item: Item, body: BodyKey) -> Option<u16> {
     // table: its hand-to-hand weapons show their one model on both hands.
     if let Some(row) = crate::kept_gear::row(item) {
         return (row.model != 0 && crate::midgame::is_hand_to_hand(item)).then_some(row.model);
+    }
+    if let Some(model) = crate::artifact_gear::model(item, Slot::Main) {
+        return crate::midgame::is_hand_to_hand(item).then_some(model);
     }
     rows()
         .ok()?
@@ -351,9 +359,11 @@ mod tests {
         for row in rows {
             if row.basis == Basis::Paired || (row.slot == Slot::Sub && paired(row.item)) {
                 assert!(required.contains(&(row.item, Slot::Main)), "{row:?}");
+                // (An artifact weapon shows the original's model instead.)
+                let model = crate::artifact_gear::model(row.item, Slot::Main);
                 assert!(matches!(
                     visual(row.item, Slot::Main, BodyKey::Galka),
-                    Visual::Model(m) if Visual::Model(m) == row.visual
+                    Visual::Model(m) if Visual::Model(m) == row.visual || Some(m) == model
                 ));
             } else {
                 assert!(required.contains(&(row.item, row.slot)), "{row:?}");

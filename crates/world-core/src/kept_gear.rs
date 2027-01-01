@@ -395,6 +395,11 @@ pub fn row(item: Item) -> Option<&'static Row> {
         .get(&(item as u32))
         .map(|at| &rows()[*at])
 }
+/// A worn piece's HP, MP and modifiers: the kept gear's and the artifact
+/// gear's (`crate::artifact_gear`), which a save keeps in the bag's own rows.
+pub fn stat_row(item: Item) -> Option<&'static Row> {
+    row(item).or_else(|| crate::artifact_gear::row(item))
+}
 pub fn is_gear(item: Item) -> bool {
     row(item).is_some()
 }
@@ -433,7 +438,7 @@ pub fn worn(career: Career, bag: Bag) -> impl Iterator<Item = &'static Row> {
     let main = career.main();
     Slot::ALL.into_iter().filter_map(move |slot| {
         let item = bag.equipped(slot).filter(|i| bag.count(*i) > 0)?;
-        let r = row(item)?;
+        let r = stat_row(item)?;
         (r.level <= level && main.is_some_and(|j| r.jobs & (1 << j as u8) != 0)).then_some(r)
     })
 }
@@ -444,7 +449,7 @@ pub fn enmity_percent(bag: Bag) -> i16 {
     Slot::ALL
         .into_iter()
         .filter_map(|slot| bag.equipped(slot).filter(|i| bag.count(*i) > 0))
-        .filter_map(row)
+        .filter_map(stat_row)
         .fold(0i16, |n, r| n + r.modifier(Mod::Enmity) as i16)
 }
 /// Gear HP and MP for the resource caps, before the conversions and the

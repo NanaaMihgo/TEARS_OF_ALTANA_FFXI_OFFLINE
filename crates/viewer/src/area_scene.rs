@@ -1004,6 +1004,14 @@ pub fn home_point_site(area: Option<&world_core::area::Definition>, id: u32) -> 
     area.and_then(|a| world_core::warp_network::site_for(a.binding().area_ordinal, id))
         .is_some_and(|s| matches!(s.role, world_core::warp_network::Role::HomePoint(_)))
 }
+/// Whether an object drawn by no model of its own is a book in the original
+/// too. Every other one the plans mark with a book ("???" spots, doors,
+/// levers, a quest's places) shows its name alone.
+pub fn is_book(name: &str) -> bool {
+    matches!(name, "Field Manual" | "Grounds Tome")
+}
+/// How high the name of a "???" stands over the ground.
+pub const SPOT_HEIGHT: f32 = 0.2;
 pub fn book() -> MeshData {
     let mut mesh = MeshData::new();
     crate::scene_primitives::add_box(

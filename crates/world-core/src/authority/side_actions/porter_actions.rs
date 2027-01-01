@@ -1,6 +1,5 @@
 //! Porter Moogles in play (`crate::side_systems::porter`).
 use super::*;
-use crate::side_systems::armor_trades::carried_as;
 use crate::side_systems::porter as pt;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,16 +21,14 @@ pub(super) fn is_porter(id: u32) -> bool {
     crate::lsb_npcs::row(id).is_some_and(|r| r.name == pt::NAME)
 }
 
-/// The pieces the character carries that go on a slip held, by the slip's
-/// numbers (`carried_as`: the engine's artifact pieces have others).
+/// The pieces the character carries that go on a slip held.
 fn storable(state: &State) -> Vec<u16> {
     let mut out: Vec<u16> = (0..pt::slips().len() as u8)
         .filter(|s| state.side.slips.has(*s))
         .flat_map(|s| &pt::slips()[usize::from(s)])
         .copied()
         .filter(|i| {
-            let held = carried_as(*i);
-            crate::helm::known_item(held) && state.side.slips.takes(*i) && state.fish_held(held) > 0
+            crate::helm::known_item(*i) && state.side.slips.takes(*i) && state.fish_held(*i) > 0
         })
         .collect();
     out.sort_unstable();
@@ -46,8 +43,7 @@ pub(super) fn page(state: &State) -> Page {
     if let Some(slip) = state.side_run.slip {
         out.rows.push(Row::new("Back", act(Act::Open(BACK))));
         for i in slips.on(slip) {
-            out.rows
-                .push(Row::new(amount(carried_as(i), 1), act(Act::Retrieve(i))));
+            out.rows.push(Row::new(amount(i, 1), act(Act::Retrieve(i))));
         }
         return out;
     }
@@ -72,12 +68,12 @@ pub(super) fn page(state: &State) -> Page {
         let list = &pt::slips()[usize::from(s)];
         let now = list
             .iter()
-            .map(|i| carried_as(*i))
+            .copied()
             .filter(|i| crate::helm::known_item(*i) && state.fish_held(*i) > 0)
             .count();
         let first = list
             .iter()
-            .map(|i| carried_as(*i))
+            .copied()
             .find(|i| crate::helm::known_item(*i))
             .map_or_else(String::new, |i| format!(", as {}", amount(i, 1)));
         out.rows.push(
@@ -114,7 +110,7 @@ pub(super) fn take(state: &mut State, act: Act) -> bool {
         Act::Store => {
             let mut n = 0;
             for item in storable(state) {
-                if state.fish_take(carried_as(item), 1) {
+                if state.fish_take(item, 1) {
                     state.side.slips.store(item);
                     n += 1;
                 }
@@ -128,7 +124,7 @@ pub(super) fn take(state: &mut State, act: Act) -> bool {
             );
         }
         Act::Retrieve(item) => {
-            if !give(state, carried_as(item), 1) {
+            if !give(state, item, 1) {
                 return false;
             }
             state.side.slips.retrieve(item);

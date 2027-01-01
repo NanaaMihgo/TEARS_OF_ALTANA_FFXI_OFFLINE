@@ -585,7 +585,7 @@ impl Pool {
                 item: if id == 0 {
                     None
                 } else {
-                    Some(Item::decode(id)?)
+                    Some(Item::recorded(id)?)
                 },
                 count: u16::from_le_bytes(row[4..6].try_into().unwrap()),
             };

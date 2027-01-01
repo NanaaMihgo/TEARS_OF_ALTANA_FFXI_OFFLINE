@@ -48,7 +48,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Tab / Shift+Tab | Next / previous target, in the order the Target system setting picks (Modern: the closest actor in front of you, then the rest), and lock the camera on it. Only what the screen shows is taken (Settings > Controls > Tab locks camera on target turns the lock off, so Tab only selects); presses within three seconds keep the order the first one found, and in a fight Tab steps through enemies only; Backspace clears it and you keep moving |
 | Numpad * | Lock the camera on your target, or let it go, without engaging |
 | C | Engage / disengage (draws your weapon on the target up to 30 m away; a monster that does not aggro waits until you reach it or act on it; bigger monsters are in melee reach from farther away). Spells, abilities, weapon skills and items keep you engaged; the swing waits while they run. Menus, Settings, a shop, a pause, the game menu and another window in front keep you engaged too (the game menu and a pause hold the fight until they close). Melee reaches half a unit farther than LandSandBoat's rule (the engine's choice) |
-| Space | Strike (hold to repeat) |
+| ` (left of 1) | Strike (hold to repeat) |
 | E or Enter | Talk / examine; Enter also advances dialogue. With an enemy targeted, or in a fight, Enter opens the battle menu (Attack, Abilities, Magic...) instead |
 | Numpad - | Main menu (magic, abilities, items, equipment, Party, Trade, Synthesis, Config...) |
 | Esc | Close the open window; with none open, clear a target you are neither fighting nor have locked on to yourself (Numpad *, `/lockon`; the lock that comes with Tab does not count); else the game menu (save, exit, Settings, Return to Title) |
@@ -56,7 +56,7 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | N | Party window |
 | H | Rest: HP and MP every 2 seconds, 5 on the first pulse and one more on each after; TP is kept |
 | R or Enter | After defeat, return to the home point (the window shown while knocked out has a button too); while Reraise is on you, rise where you fell instead (the window says so) |
-| T | Type a chat line (Modern has its own chat box in the log window, also on its T button) or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below such as `/follow`, `/assist` and `/lockon`, ...) |
+| Space or T | Type a chat line (Modern has its own chat box in the log window, also on its T button) or command (`/wave`, `/fish`, `/dismount`, `/dig`, `/temp` to list the temporary items and `/temp NAME` to use one, the macro commands below such as `/follow`, `/assist` and `/lockon`, ...) |
 | F1 | Controls panel (the Tutorial is on the game menu, Esc) |
 | F2 | Show or hide the round field map; mouse wheel over it or Ctrl+Page Up/Down zooms |
 | M, Shift+F2 or `/map` | The large map of the whole area (also a click on the round map, the main menu's Map row, or Modern's map button); Esc or its cross closes it |
@@ -84,7 +84,11 @@ character or the gamepad's right stick turn it round. Config on the title opens 
 | Ctrl+1..0 (Classic), Ctrl+Shift+1..0 (either) | Run the Ctrl row of the shown macro set (holding the keys shows the macro palette; Modern keeps Ctrl+1..4 for its hotbar sets; Classic switches sets with Shift+Up/Down) |
 | Shift+M, F6 / F7 | Mute, volume down / up |
 
-The movement, camera, target and large map keys can be rebound in Settings > Controls.
+The movement, camera, target, combat, large map and chat keys can be rebound in
+Settings > Controls; T always opens the chat line. In a window that confirms
+with Space (warps, synthesis, fishing, trades and the like) Space still
+confirms. Settings from before Space opened the chat line change over by
+themselves; a key you had put on something else stays there.
 The gamepad layout is fixed, except for the lock-on button.
 
 A camera lock looks at the point between you and the target. It turns

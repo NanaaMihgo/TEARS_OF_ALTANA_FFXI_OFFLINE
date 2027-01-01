@@ -147,6 +147,25 @@ pub fn distance_fade(distance: f32) -> f32 {
     }
     ((FADE_TO - distance) / (FADE_TO - FADE_FROM)).clamp(0., 1.)
 }
+/// ENGINE: the same for a monster that is neither the target nor in a fight
+/// with the player (testers' reports: a room of giants and bats was hidden
+/// behind its names). Whole to 10 units, half at about 23, gone at 45.
+const IDLE_FADE: (f32, f32) = (10., 45.);
+/// ENGINE: and its line goes on shrinking to this share of the smallest line
+/// of the others ([`min_glyph_px`]): 10 pixels at 1080 rows.
+const IDLE_LEAST: f32 = 0.7;
+/// The opacity factor of an idle monster's plate by its distance.
+pub fn idle_fade(distance: f32) -> f32 {
+    if !distance.is_finite() {
+        return 1.;
+    }
+    let (from, to) = IDLE_FADE;
+    ((to - distance) / (to - from)).clamp(0., 1.).powf(1.5)
+}
+/// The line of an idle monster's plate at `factor` on `screen`.
+pub fn idle_px(screen: (u32, u32), factor: f32) -> f32 {
+    glyph_px(screen.0, factor).max((min_glyph_px(screen.1) * IDLE_LEAST).round())
+}
 /// The current-target pulse: alpha x (96 + 32 sin θ) / 128, θ = 16° per tick.
 pub fn pulse(ticks: u64) -> f32 {
     let theta = ((ticks % 45) * 16) as f32;
@@ -405,6 +424,12 @@ impl Nameplates {
             if distance > 80. {
                 continue;
             }
+            // A monster the player has nothing to do with yet.
+            let idle =
+                game && state.selected_target != Some(npc.id) && kind(state, npc.id) == Kind::Mob;
+            if idle && distance >= IDLE_FADE.1 {
+                continue;
+            }
             // The original skips anchors closer than about one unit (clip w < 1),
             // which also hides the own name in a first-person view.
             if project(view.camera.0, head, (1, 1), view.screen).is_none()
@@ -468,7 +493,11 @@ impl Nameplates {
             if game {
                 let rgba = kind(state, npc.id).rgba(colours());
                 let factor = size_factor(view.camera.1.distance(head));
-                let px = plate_px(view.screen, factor);
+                let (px, fade) = if idle {
+                    (idle_px(view.screen, factor), idle_fade(distance))
+                } else {
+                    (plate_px(view.screen, factor), distance_fade(distance))
+                };
                 lift = 6. + 15. * px / 14.;
                 // The label panel's margin (8 of its 14 px glyph units).
                 plate.inset = 8. * px / 14.;
@@ -481,7 +510,7 @@ impl Nameplates {
                 plate
                     .hud
                     .set_nameplate_look(Some([rgba[0], rgba[1], rgba[2]]), Some(px));
-                alpha = f32::from(rgba[3]) / 255. * distance_fade(distance);
+                alpha = f32::from(rgba[3]) / 255. * fade;
                 if selected {
                     alpha *= pulse(state.clock.ticks());
                 }
@@ -1051,6 +1080,19 @@ mod tests {
         assert_eq!(distance_fade(50.), 1.);
         assert!((distance_fade(65.) - 0.5).abs() < 1e-6);
         assert_eq!(distance_fade(80.), 0.);
+        // A monster one has nothing to do with fades and shrinks sooner.
+        let full = (1920, 1080);
+        for d in [3., 10.] {
+            assert_eq!(idle_fade(d), 1.);
+            assert_eq!(
+                idle_px(full, size_factor(d)),
+                plate_px(full, size_factor(d))
+            );
+        }
+        assert!((0.45..0.55).contains(&idle_fade(23.)));
+        assert!(idle_fade(35.) < 0.2);
+        assert_eq!(idle_fade(45.), 0.);
+        assert_eq!(idle_px(full, size_factor(40.)), 10.);
         assert_eq!(pulse(0), 0.75);
         // θ = 90° at tick 5.625: the peak sits between ticks 5 and 6.
         assert!(pulse(6) > 0.99 && pulse(17) < 0.51);

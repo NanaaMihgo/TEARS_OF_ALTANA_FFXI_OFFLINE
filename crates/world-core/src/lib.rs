@@ -441,6 +441,7 @@ pub mod retail_merit_books;
 pub mod retail_merits;
 
 pub mod artifact_chains;
+pub mod artifact_gear;
 
 pub mod attributes;
 pub mod race_attributes;

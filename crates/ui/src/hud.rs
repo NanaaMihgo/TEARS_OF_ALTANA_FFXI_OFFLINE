@@ -265,7 +265,8 @@ impl ExplorationHud {
                 .iter()
                 .map(|s| s.chars().map(|c| font.advance(c)).sum::<f32>())
                 .fold(0., f32::max);
-            width = width.min((extent + lead + 16. * label).ceil() as u32);
+            // The whole of a name, however large it is drawn.
+            width = screen.0.min((extent + lead + 16. * label).ceil() as u32);
         }
         let height_limit = screen.1.min((300.0 * dpi).ceil() as u32);
         let key = (text, width, height_limit, dpi.to_bits());
@@ -305,7 +306,12 @@ impl ExplorationHud {
         let available = (width as f32 - 2.0 * margin - lead).max(1.0);
         let mut lines = Vec::new();
         for text in &key.0 {
-            lines.extend(wrap_text(text, available, advance));
+            if self.nameplate.is_some() {
+                // A name stays on its row: "Thunder Elemental Lv. 35".
+                lines.push(text.clone());
+            } else {
+                lines.extend(wrap_text(text, available, advance));
+            }
         }
         let line_height = if self.nameplate.is_some() {
             20. * label
@@ -568,6 +574,26 @@ pub(crate) fn blend(destination: &mut [u8], color: [u8; 3], coverage: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Testers saw "Thunder Elemental Lv." without its number: a large label
+    /// met the panels' width limit, wrapped and lost its second row.
+    #[test]
+    fn a_name_stays_on_one_row_at_any_size() {
+        let font = include_bytes!("../fonts/FiraSansCondensed-Regular.otf").to_vec();
+        let height = |size: f32, name: &str| {
+            let mut hud = ExplorationHud::new(font.clone()).unwrap();
+            hud.set_nameplate_style(true, false);
+            hud.set_nameplate_look(None, Some(size));
+            let canvas = hud.update_lines(vec![name.into()], (2560, 1440), 1.);
+            let canvas = canvas.unwrap();
+            (canvas.width, canvas.height)
+        };
+        for size in [14., 33., 47.3, 96.] {
+            let (short, row) = height(size, "Thunder Elemental Lv.");
+            let (long, same) = height(size, "Thunder Elemental Lv. 35");
+            assert_eq!(row, same, "{size}");
+            assert!(long > short, "{size}: {short} {long}");
+        }
+    }
     #[test]
     fn label_outlines_surround_the_glyphs() {
         let mut canvas = Canvas {

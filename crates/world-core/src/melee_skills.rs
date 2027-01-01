@@ -287,6 +287,9 @@ pub fn weapon(b: Bag) -> Skill {
     if b.weapon.is_some_and(|item| item as u32 == 16766) {
         return Skill::Dagger;
     }
+    if let Some(family) = b.weapon.and_then(crate::artifact_gear::skill) {
+        return family;
+    }
     // The kept Assault and Vigil weapons (LandSandBoat's skill).
     if let Some(family) = b.weapon.and_then(crate::kept_gear::family) {
         return family;

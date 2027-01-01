@@ -190,7 +190,13 @@ again), or when the pet would take its area past the actor bound.
 | `--check-looks CATALOG` | With `--avatars` and the build's environment (as `play.sh` sets it): build every NPC look of the look table in every world of the catalog, then list as `STAND-IN area id name kind` each actor a presentation binds to a Hume body that has no look of its own (no event creature, NPC model, engine look with a body or player-race retail look) and so is drawn with the generic stand-in Hume; the last line counts them |
 | `--capture-lighting NEW_OUT BUNDLE [PHASE]...` | Development: draw one area bundle's landscape and water offscreen from a few standing points at each day phase (0 to 1, default 0.5), once with every graphics option off and once per lighting option (`all`, `ao`, `shadows`, `natural`, `atmospherics`, `materials`, `water`), as PNG files in the new folder `NEW_OUT`. The images are your own game data: the folder must be outside the source tree. It uses the engine's plain day light, not the zone's weather light |
 | `--check-saves CATALOG` | With `FFXI_SAVE_DIR` naming a COPY of a saves folder (it may change it): select and Continue every character on the roster headless, connected as the play front end connects (`--connections`, `--avatars`, `FFXI_CAMPAIGN`); first the start-up save upgrades the title runs (monsters a build moved or added), then one `PASS save NAME` or `FAIL save NAME: why` line each, exit 1 if any failed. With `--previous PREVIOUS_CATALOG` it first moves the copy's saves from that build's areas to this one's (as `--rebase-saves`). The launcher runs it before switching builds after a client update, and before "Make current" switches to a build made from another install |
-| `--rebase-saves PREVIOUS_CATALOG CATALOG` | Move the saves in `FFXI_SAVE_DIR` (or the default saves folder) from the areas of the build that made `PREVIOUS_CATALOG` to the matching areas of `CATALOG` (`world_host::source_rebase`): an area rebuilt from a patched install with actors left out or renumbered, or other name-table revisions, keeps its character, and a left-out actor's state is dropped; an actor whose home the new build moved stands at its new home. Each changed journal is backed up beside it (`*.before-migration-*.bak`). All or nothing: when any character's area cannot move (zone file, binding or entry changed, an actor added or given another role or body, a save taken in a fight, rest or cast there, a changed quest, loot or shop), no save is changed. `REBASED`, `PASS` or `FAIL` lines; exit 1 on a refusal. The launcher runs it when it switches to a build made after a client update, or by "Make current" to a build made from another install |
+| `--rebase-saves PREVIOUS_CATALOG CATALOG` | Move the saves in `FFXI_SAVE_DIR` (or the default saves folder) from the areas of the build that made `PREVIOUS_CATALOG` to the matching areas of `CATALOG` (`world_host::source_rebase`): an area rebuilt from a patched install with actors left out or renumbered, or other name-table revisions, keeps its character, and a left-out actor's state is dropped; an actor whose home the new build moved stands at its new home. Each changed journal is backed up beside it (`*.before-migration-*.bak`). All or nothing: when any character's area cannot move (zone file, binding or entry changed, an actor added or given another role or body, a save taken in a fight or cast there; a rest just ends, a changed quest, loot or shop), no save is changed. `REBASED`, `PASS` or `FAIL` lines; exit 1 on a refusal. The launcher runs it when it switches to a build made after a client update, or by "Make current" to a build made from another install |
+
+The `viewer` example `capture_site_models` draws the looks made of effects
+alone (the eight elementals) on their own skeletons, one picture per look and
+moment, for review: `capture_site_models EFFECT.models "FINAL FANTASY XI"
+NEW_OUTPUT [LOOK ...]`, where `EFFECT.models` is a build's `ui/effect.models`.
+The pictures are your own game data: keep them outside the source tree.
 
 The `viewer` example `capture_hud` draws the Classic field HUD and its
 windows (menus, items, equipment, shops, the Auction House, storage, the
@@ -222,6 +228,10 @@ look for, and `walk_cost BUNDLE [--points N] [--headings N] [--frames N]
 [--speed X] [--unlimited]` the player's step and the search for a way along a
 wall. Both print a fingerprint of their answers, which a change that only
 makes them faster keeps (`walk_cost` with `--unlimited`). They write nothing.
+`fight_check CATALOG ZONE [--name TEXT] [--job N] [--level N] [--trusts
+ID,ID] [--seconds N] [--bastok RANK,STEP] [--all] [--log]` has a new
+character fight a built area's monsters through the host, one of each name,
+and names those that would stop the game with an error.
 
 `--verify-event` takes two test variables: `FFXI_EVENT_CHECK_EVERY=N` also
 captures every N-th frame (a film strip of the scene, for looking at staging

@@ -514,6 +514,11 @@ pub const LOCK_ON_DIRECTIVE: &str = "#! lock_on";
 /// The `[bindings]` line that carries the key of [`Action::Map`], written
 /// and read the same way. M, its default, could not be bound before it.
 pub const MAP_DIRECTIVE: &str = "#! map";
+/// The `[bindings]` line that carries the key of [`Action::Chat`]
+/// (`#! chat = "Space"`). Written always, as a comment for older builds: a
+/// file without it is from before Space opened the chat line, and its Strike
+/// moves off Space ([`Bindings::give_chat_a_key`]).
+pub const CHAT_DIRECTIVE: &str = "#! chat";
 /// The `[controls]` line that carries [`ControlSettings::pad_lock`]
 /// (`#! pad_lock = "l3"`), written and read the same way.
 pub const PAD_LOCK_DIRECTIVE: &str = "#! pad_lock";
@@ -935,9 +940,11 @@ pub enum Action {
     Strike,
     /// The large map of the area (`area_map`).
     Map,
+    /// The chat line. T opens it too, whatever key this is.
+    Chat,
 }
 impl Action {
-    pub const ALL: [Action; 18] = [
+    pub const ALL: [Action; 19] = [
         Action::MoveForward,
         Action::MoveBack,
         Action::MoveLeft,
@@ -956,9 +963,18 @@ impl Action {
         Action::Engage,
         Action::Strike,
         Action::Map,
+        Action::Chat,
     ];
-    /// The action's built-in key, which is also the engine key it stands for.
+    /// The key the action has until the player chooses another.
     pub fn default_key(self) -> KeyCode {
+        match self {
+            Action::Strike => KeyCode::Backquote,
+            Action::Chat => KeyCode::Space,
+            _ => self.engine_key(),
+        }
+    }
+    /// The engine key the action stands for, whatever key it is bound to.
+    pub fn engine_key(self) -> KeyCode {
         match self {
             Action::MoveForward => KeyCode::KeyW,
             Action::MoveBack => KeyCode::KeyS,
@@ -978,6 +994,7 @@ impl Action {
             Action::Engage => KeyCode::KeyC,
             Action::Strike => KeyCode::Space,
             Action::Map => KeyCode::KeyM,
+            Action::Chat => KeyCode::KeyT,
         }
     }
     pub fn label(self) -> &'static str {
@@ -1000,6 +1017,7 @@ impl Action {
             Action::Engage => "Engage / disengage",
             Action::Strike => "Strike",
             Action::Map => "Large map",
+            Action::Chat => "Open chat",
         }
     }
     /// The file key, e.g. `move_forward`.
@@ -1023,6 +1041,7 @@ impl Action {
             Action::Engage => "engage",
             Action::Strike => "strike",
             Action::Map => "map",
+            Action::Chat => "chat",
         }
     }
     fn from_id(id: &str) -> Option<Action> {
@@ -1215,14 +1234,37 @@ impl Bindings {
             Err(conflict) => Err(conflict),
         }
     }
+    /// Bindings from before [`Action::Chat`]: Space, which was Strike's
+    /// default, opens the chat line now, and Strike goes to its new default.
+    /// A key the player gave to something else stays there.
+    fn give_chat_a_key(&mut self) {
+        let strike = Self::index(Action::Strike);
+        if self.keys[strike] == KeyCode::Space {
+            self.keys[strike] = Action::Strike.default_key();
+        }
+        for action in [Action::Strike, Action::Chat] {
+            if self.check(action, self.key(action)).is_err() {
+                let free = KEYS.iter().rev().map(|k| k.0);
+                if let Some(key) = free.into_iter().find(|k| self.check(action, *k).is_ok()) {
+                    self.keys[Self::index(action)] = key;
+                }
+            }
+        }
+    }
     /// The engine key a physical key stands for in the field. `None` means
-    /// the key is swallowed: it is the old default of an action that moved
-    /// to another key. With default bindings this is the identity.
+    /// the key is swallowed: it is the default or the engine key of an action
+    /// that is on another key. Keys with a fixed function pass, so T opens
+    /// the chat line beside the key bound to it.
     pub fn translate(&self, physical: KeyCode) -> Option<KeyCode> {
         if let Some(action) = Action::ALL.into_iter().find(|a| self.key(*a) == physical) {
-            return Some(action.default_key());
+            return Some(action.engine_key());
         }
-        if Action::ALL.into_iter().any(|a| a.default_key() == physical) {
+        let fixed = RESERVED.iter().any(|r| r.0 == physical);
+        if !fixed
+            && Action::ALL
+                .into_iter()
+                .any(|a| a.default_key() == physical || a.engine_key() == physical)
+        {
             return None;
         }
         Some(physical)
@@ -2544,11 +2586,12 @@ pub fn serialize(s: &Settings) -> String {
         let directive = match action {
             Action::LockOn => Some(LOCK_ON_DIRECTIVE),
             Action::Map => Some(MAP_DIRECTIVE),
+            Action::Chat => Some(CHAT_DIRECTIVE),
             _ => None,
         };
         if let Some(directive) = directive {
             let key = c.bindings.key(action);
-            if key != action.default_key() {
+            if action == Action::Chat || key != action.default_key() {
                 out.push_str(&format!(
                     "{directive} = \"{}\"\n",
                     key_name(key).unwrap_or("?")
@@ -2710,6 +2753,7 @@ pub fn parse(text: &str) -> Result<Settings, String> {
     let (mut enemy_hp_seen, mut nm_hp_seen) = (false, false);
     let mut target_system_seen = false;
     let mut lock_on_seen = false;
+    let mut chat_seen = false;
     for (n, raw) in text.lines().enumerate() {
         let line_no = n + 1;
         // re887: a dynamic lighting line (a comment to builds before re887).
@@ -2924,6 +2968,28 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                     format!("line {line_no}: map = {} is not a valid value", rest.trim())
                 })?;
             s.controls.bindings.keys[Bindings::index(Action::Map)] = code;
+            continue;
+        }
+        // The chat line's key, the same way.
+        if let Some(rest) = raw.trim().strip_prefix(CHAT_DIRECTIVE) {
+            if section != "bindings" {
+                return Err(format!("line {line_no}: chat outside [bindings]"));
+            }
+            let code = rest
+                .trim()
+                .strip_prefix('=')
+                .and_then(|v| match value(v.trim()) {
+                    Some(Value::Text(t)) => key_from_name(&t),
+                    _ => None,
+                })
+                .ok_or_else(|| {
+                    format!(
+                        "line {line_no}: chat = {} is not a valid value",
+                        rest.trim()
+                    )
+                })?;
+            s.controls.bindings.keys[Bindings::index(Action::Chat)] = code;
+            chat_seen = true;
             continue;
         }
         // Whether monsters' names show their level, the same way.
@@ -3270,6 +3336,7 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 // Duplicates are checked once every binding is read.
                 s.controls.bindings.keys[Bindings::index(action)] = code;
                 lock_on_seen |= action == Action::LockOn;
+                chat_seen |= action == Action::Chat;
             }
             ("gameplay", "damage_numbers") => {
                 s.gameplay.damage_numbers = match text(&v).as_deref() {
@@ -3394,6 +3461,9 @@ pub fn parse(text: &str) -> Result<Settings, String> {
             }
         }
     }
+    if !chat_seen {
+        s.controls.bindings.give_chat_a_key();
+    }
     for (i, a) in Action::ALL.iter().enumerate() {
         for b in &Action::ALL[i + 1..] {
             if s.controls.bindings.key(*a) == s.controls.bindings.key(*b) {
@@ -3457,7 +3527,8 @@ mod tests {
             ],
             [100; 4]
         );
-        // Every built-in key is bound and default bindings never remap.
+        // Every built-in key is bound, and default bindings remap the chat
+        // line's key and Strike's alone.
         for action in Action::ALL {
             assert_eq!(s.controls.bindings.key(action), action.default_key());
         }
@@ -3468,7 +3539,12 @@ mod tests {
                 .collect::<Vec<_>>()
                 .iter(),
         ) {
-            assert_eq!(s.controls.bindings.translate(*code), Some(*code));
+            let engine = match *code {
+                KeyCode::Space => KeyCode::KeyT,
+                KeyCode::Backquote => KeyCode::Space,
+                code => code,
+            };
+            assert_eq!(s.controls.bindings.translate(*code), Some(engine));
         }
         assert_eq!(s.controls.camera_axes(), (1., 1.));
         assert_eq!(s.controls.mouse_axes(), (1., 1.));
@@ -4148,19 +4224,67 @@ mod tests {
         assert!(!serialize(&s).contains("map ="));
         s.controls
             .bindings
-            .bind(Action::Map, KeyCode::Backquote)
+            .bind(Action::Map, KeyCode::Insert)
             .unwrap();
         let text = serialize(&s);
-        assert!(text.contains("#! map = \"Backquote\"\n"), "{text}");
+        assert!(text.contains("#! map = \"Insert\"\n"), "{text}");
         assert_eq!(parse(&text).unwrap(), s);
         let b = &s.controls.bindings;
-        assert_eq!(b.translate(KeyCode::Backquote), Some(KeyCode::KeyM));
+        assert_eq!(b.translate(KeyCode::Insert), Some(KeyCode::KeyM));
         assert_eq!(b.translate(KeyCode::KeyM), None);
         for bad in [
             "version = 1\n[bindings]\n#! map = \"K\"\n",
             "version = 1\n[controls]\n#! map = \"R\"\n",
         ] {
             assert!(parse(bad).unwrap_err().contains("map"), "{bad}");
+        }
+    }
+
+    #[test]
+    fn space_opens_the_chat_line_and_older_files_follow() {
+        let d = Settings::default();
+        let b = &d.controls.bindings;
+        assert_eq!(b.key(Action::Chat), KeyCode::Space);
+        assert_eq!(b.translate(KeyCode::Space), Some(KeyCode::KeyT));
+        // T goes on opening it, and Strike has a key of its own.
+        assert_eq!(b.translate(KeyCode::KeyT), Some(KeyCode::KeyT));
+        assert_eq!(b.translate(KeyCode::Backquote), Some(KeyCode::Space));
+        let text = serialize(&d);
+        assert!(text.contains("#! chat = \"Space\"\n"), "{text}");
+        assert_eq!(parse(&text).unwrap(), d);
+        // Every older file names Strike's key: on its old default it moves.
+        let old = text
+            .replace("#! chat = \"Space\"\n", "")
+            .replace("strike = \"Backquote\"", "strike = \"Space\"");
+        assert_ne!(old, text);
+        assert_eq!(parse(&old).unwrap(), d);
+        // What the player chose stays: Strike elsewhere, Space or ` in use.
+        let of = |text: &str| parse(text).unwrap().controls.bindings;
+        let b = of("version = 1\n[bindings]\nstrike = \"R\"\n");
+        assert_eq!(b.key(Action::Strike), KeyCode::KeyR);
+        assert_eq!(b.key(Action::Chat), KeyCode::Space);
+        let b = of("version = 1\n[bindings]\nautorun = \"Space\"\nstrike = \"R\"\n");
+        assert_eq!(b.key(Action::Autorun), KeyCode::Space);
+        assert_eq!(b.translate(KeyCode::Space), Some(KeyCode::KeyQ));
+        assert_ne!(b.key(Action::Chat), KeyCode::Space);
+        let b = of("version = 1\n[bindings]\nautorun = \"Backquote\"\nstrike = \"Space\"\n");
+        assert_eq!(b.key(Action::Autorun), KeyCode::Backquote);
+        assert_eq!(b.key(Action::Chat), KeyCode::Space);
+        // A file of this build keeps Strike on Space when it was put there.
+        let mut s = Settings::default();
+        let b = &mut s.controls.bindings;
+        assert_eq!(
+            b.swap(Action::Strike, KeyCode::Space),
+            Ok(Some(Action::Chat))
+        );
+        assert_eq!(b.translate(KeyCode::Space), Some(KeyCode::Space));
+        assert_eq!(b.translate(KeyCode::Backquote), Some(KeyCode::KeyT));
+        assert_eq!(parse(&serialize(&s)).unwrap(), s);
+        for bad in [
+            "version = 1\n[bindings]\n#! chat = \"K\"\n",
+            "version = 1\n[controls]\n#! chat = \"R\"\n",
+        ] {
+            assert!(parse(bad).unwrap_err().contains("chat"), "{bad}");
         }
     }
 

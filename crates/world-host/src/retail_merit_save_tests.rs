@@ -278,3 +278,66 @@ fn a_character_at_its_merited_maximum_reads_back() {
     s.validate().unwrap();
     assert_eq!(Snapshot::decode(&s.encode()).unwrap(), s);
 }
+
+/// A save and a journal of an older build name the artifact pieces by the
+/// engine's own numbers (`world_core::artifact_gear`): they are opened, and
+/// written back with the real ones.
+#[test]
+fn a_save_with_the_former_artifact_numbers_is_opened() {
+    use world_core::inventory::Item;
+    /// The piece under its former number, and the checksum made anew.
+    fn former(bytes: &mut [u8]) -> usize {
+        let (own, old) = (
+            (Item::FencingDegen as u32).to_le_bytes(),
+            40_024u32.to_le_bytes(),
+        );
+        let mut found = 0;
+        for at in 0..bytes.len() - 3 {
+            if bytes[at..at + 4] == own {
+                bytes[at..at + 4].copy_from_slice(&old);
+                found += 1;
+            }
+        }
+        found
+    }
+    fn reseal(bytes: &mut [u8]) {
+        let end = bytes.len() - 8;
+        let sum = crate::save::fingerprint(&bytes[..end]);
+        bytes[end..].copy_from_slice(&sum.to_le_bytes());
+    }
+    let area = area();
+    let mut s = saved(&area);
+    s.merits.retail = Ledger::default();
+    assert!(s.inventory.add(Item::FencingDegen, 1));
+    s.validate().unwrap();
+    let now = s.encode();
+    let mut old = now.clone();
+    assert!(former(&mut old) > 0);
+    reseal(&mut old);
+    let read = Snapshot::decode(&old).unwrap();
+    assert_eq!(read.inventory.count(Item::FencingDegen), 1);
+    assert_eq!(read.encode(), now);
+    // A journal of this format (retail merits used) frames its records:
+    // header, then length and record.
+    let mut s = retail(saved(&area));
+    assert!(s.inventory.add(Item::FencingDegen, 1));
+    s.validate().unwrap();
+    let profile = Profile::new("JourneyBegins".into()).unwrap();
+    let journal = Journal::new(&profile, s).unwrap().first_commit();
+    let now = journal.encode().unwrap();
+    let mut old = now.clone();
+    let count = u32::from_le_bytes(old[12..16].try_into().unwrap());
+    let mut at = 48;
+    let mut found = 0;
+    for _ in 0..count {
+        let len = u32::from_le_bytes(old[at..at + 4].try_into().unwrap()) as usize;
+        let record = &mut old[at + 4..at + 4 + len];
+        found += former(record);
+        reseal(record);
+        at += 4 + len;
+    }
+    assert!(found > 0);
+    reseal(&mut old);
+    let read = Journal::decode(&old).unwrap();
+    assert_eq!(read.encode().unwrap(), now);
+}

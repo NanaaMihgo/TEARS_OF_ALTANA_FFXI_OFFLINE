@@ -14,10 +14,6 @@
 //!   Vana'diel midnight.
 //!
 //! **ENGINE-AUTHORED**: both are menus of what is held rather than trades.
-//! The artifact armour the engine's own routes give to fourteen of the jobs
-//! carries the engine's item numbers ([`STAND_INS`]); such a piece stands
-//! for the original's wherever a trade or a storage slip names it
-//! ([`carried_as`]). Saves are untouched: the piece keeps its number.
 use super::{num, rows};
 use std::sync::OnceLock;
 
@@ -63,7 +59,7 @@ pub fn parse(source: &'static str) -> Result<Table, String> {
                 gives: *reward,
             }),
             ("artifact", [piece, a, b, c, coins, reward]) => out.upgrades.push(Trade {
-                takes: vec![(carried_as(*piece), 1), (*a, 1), (*b, 1), (*c, 1)],
+                takes: vec![(*piece, 1), (*a, 1), (*b, 1), (*c, 1)],
                 coins: u32::from(*coins),
                 gives: *reward,
             }),
@@ -83,37 +79,6 @@ pub fn parse(source: &'static str) -> Result<Table, String> {
 pub fn table() -> &'static Table {
     static TABLE: OnceLock<Table> = OnceLock::new();
     TABLE.get_or_init(|| parse(SOURCE).expect("content/lsb/armor-trades.tsv"))
-}
-
-/// The original's head, body, hands, legs and feet of a job's artifact
-/// armour, and the engine's head piece; its others follow by number.
-const STAND_INS: [([u16; 5], u16); 14] = [
-    ([12511, 12638, 13961, 14214, 14089], 40001), // Warrior
-    ([12512, 12639, 13962, 14215, 14090], 40007), // Monk
-    ([13855, 12640, 13963, 14216, 14091], 40013), // White Mage
-    ([13856, 12641, 13964, 14217, 14092], 40019), // Black Mage
-    ([12513, 12642, 13965, 14218, 14093], 40025), // Red Mage
-    ([12514, 12643, 13966, 14219, 14094], 40031), // Thief
-    ([12515, 12644, 13967, 14220, 14095], 40043), // Paladin
-    ([12516, 12645, 13968, 14221, 14096], 40111), // Dark Knight
-    ([12517, 12646, 13969, 14222, 14097], 40142), // Beastmaster
-    ([12518, 12648, 13971, 14224, 14099], 40117), // Ranger
-    ([13868, 13781, 13972, 14225, 14100], 40123), // Samurai
-    ([12519, 12649, 13974, 14227, 14102], 40148), // Dragoon
-    ([12520, 12650, 13975, 14228, 14103], 40154), // Summoner
-    ([15267, 14523, 14930, 15602, 15686], 40159), // Puppetmaster
-];
-
-/// The item the engine carries for the original's `id`: itself, or the
-/// engine's own artifact piece.
-pub fn carried_as(id: u16) -> u16 {
-    STAND_INS
-        .iter()
-        .find_map(|(set, head)| {
-            let at = set.iter().position(|i| *i == id)?;
-            Some(head + at as u16)
-        })
-        .unwrap_or(id)
 }
 
 impl Trade {
@@ -160,23 +125,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn an_engine_artifact_piece_stands_for_the_originals() {
+    fn every_artifact_piece_becomes_its_better_one() {
         use crate::{inventory::Item, loadout};
-        const SLOTS: [u16; 5] = [16, 32, 64, 128, 256];
-        for (set, _) in STAND_INS {
-            let mut jobs = None;
-            for (id, slot) in set.into_iter().zip(SLOTS) {
-                let stand = carried_as(id);
-                let piece = loadout::definition(Item::decode(u32::from(stand)).unwrap())
-                    .unwrap_or_else(|| panic!("{stand}"));
-                assert_eq!(piece.slots, slot, "{stand}");
-                // One job's, and the job of the +1 it becomes.
-                assert_eq!(*jobs.get_or_insert(piece.jobs), piece.jobs, "{stand}");
-                let t = table().upgrades.iter().find(|t| t.takes[0].0 == stand);
-                let better = Item::decode(u32::from(t.unwrap().gives)).unwrap();
-                let better = loadout::definition(better).unwrap();
-                assert_eq!((better.slots, better.jobs), (slot, piece.jobs), "{stand}");
-            }
+        for piece in crate::artifact_gear::pieces() {
+            let r = &piece.row;
+            let Some(armor) = loadout::definition(r.item) else {
+                continue;
+            };
+            let t = table()
+                .upgrades
+                .iter()
+                .find(|t| t.takes[0].0 == r.item as u16)
+                .unwrap_or_else(|| panic!("{}", r.name));
+            let better = loadout::definition(Item::decode(t.gives.into()).unwrap()).unwrap();
+            assert_eq!(
+                (better.slots, better.jobs),
+                (armor.slots, armor.jobs),
+                "{}",
+                r.name
+            );
         }
     }
 

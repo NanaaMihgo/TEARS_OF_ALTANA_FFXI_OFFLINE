@@ -371,7 +371,7 @@ impl Record {
             at += n;
             Ok::<_, String>(part)
         };
-        let item = |b: &[u8]| Item::decode(u32::from_le_bytes(b.try_into().unwrap()));
+        let item = |b: &[u8]| Item::recorded(u32::from_le_bytes(b.try_into().unwrap()));
         for bag in &mut out.bags {
             for _ in 0..take(1)?[0] {
                 bag.push(Stack {

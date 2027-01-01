@@ -22,7 +22,6 @@ const HOME_POINT_ROUTINES: [[u8; 4]; 2] = [*b"aper", *b"bind"];
 const GUIDE_ROUTINES: [[u8; 4]; 1] = [*b"main"];
 const GEYSER_ROUTINES: [[[u8; 4]; 1]; 3] = [[*b"kkj2"], [*b"kkj1"], [*b"kkj3"]];
 const POINT_ROUTINES: [[u8; 4]; 1] = [*b"str0"];
-const ELEMENTAL_ROUTINES: [[u8; 4]; 1] = [*b"aper"];
 
 /// What a model stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -42,8 +41,8 @@ pub enum Site {
     Geyser3,
     /// The eight elementals, by element. Their skinned mesh is a handful of
     /// blank triangles (the earth elemental's alone is a body): the orbs and
-    /// lights are the generators its own `aper` (appear) routine starts and
-    /// leaves running, on the bones of its skeleton.
+    /// lights are the generators of its file that start by themselves, on the
+    /// bones of its skeleton.
     FireElemental,
     IceElemental,
     AirElemental,
@@ -182,7 +181,8 @@ impl Site {
         matches!(self, Self::SurvivalGuide)
     }
     /// The routines presented together (engine-authored choice: the
-    /// crystal's `aper` and `bind` programs, the guide's `main`).
+    /// crystal's `aper` and `bind` programs, the guide's `main`); none for a
+    /// creature, whose look runs by itself.
     pub fn routines(self) -> &'static [[u8; 4]] {
         match self {
             Self::HomePoint => &HOME_POINT_ROUTINES,
@@ -191,7 +191,7 @@ impl Site {
             Self::Geyser1 => &GEYSER_ROUTINES[0],
             Self::Geyser2 => &GEYSER_ROUTINES[1],
             Self::Geyser3 => &GEYSER_ROUTINES[2],
-            _ => &ELEMENTAL_ROUTINES,
+            _ => &[],
         }
     }
 }
@@ -223,8 +223,26 @@ impl Cache {
 fn rules_before_elementals() -> u64 {
     fingerprint(b"effect-models-v1:look51-rom3-25-aper-bind:look2433-rom318-32-main:looks2422-2424-rom317-117-119-str0:zone191-rom0-52-kkj2-kkj1-kkj3:own-type7-routines:root-points:system-bank-0-0:action-particle-codec")
 }
-fn rules() -> u64 {
+/// The rules of a cache whose elementals only ran their appear routine, still
+/// read: most of their lights go out after it.
+fn rules_of_arrivals() -> u64 {
     fingerprint(b"effect-models-v2:v1-sites:looks436-443-aper-own-skeleton-points")
+}
+fn rules() -> u64 {
+    fingerprint(b"effect-models-v3:v1-sites:looks436-443-self-running-own-skeleton-points")
+}
+
+fn resolve(
+    site: Site,
+    bytes: &[u8],
+    system: Option<Vec<u8>>,
+) -> Result<crate::original_emote::effect_model::Resolved, String> {
+    use crate::original_emote::effect_model;
+    if site.creature() {
+        effect_model::resolve_standing(bytes, system)
+    } else {
+        effect_model::resolve(bytes, system, site.routines(), false)
+    }
 }
 
 /// Bake both models from an owned install. Returns the cache and, per
@@ -238,12 +256,7 @@ pub fn bake(root: &Path) -> Result<(Cache, LeftOut), String> {
     let mut skipped = Vec::new();
     for site in Site::ALL {
         let bytes = site.read(root)?;
-        let r = crate::original_emote::effect_model::resolve(
-            &bytes,
-            Some(system.clone()),
-            site.routines(),
-            site.creature(),
-        )?;
+        let r = resolve(site, &bytes, Some(system.clone()))?;
         skipped.push((site, r.skipped));
         cache.models.push(Model {
             site,
@@ -339,7 +352,7 @@ pub fn decode(b: &[u8]) -> Result<Cache, String> {
             body.get(at..at + 4).ok_or_else(bad)?.try_into().unwrap(),
         ))
     };
-    let known = [rules(), rules_before_elementals()].map(u64::to_le_bytes);
+    let known = [rules(), rules_of_arrivals(), rules_before_elementals()].map(u64::to_le_bytes);
     if u32_at(8)? != VERSION || !known.iter().any(|r| body.get(12..20) == Some(&r[..])) {
         return Err("Effect model cache version or rules differ.".into());
     }
@@ -442,8 +455,8 @@ impl Presenter {
             ..Self::new(model, seed)
         }
     }
-    /// A creature's look: its appear routine runs a single time, and the
-    /// generators it leaves running go on.
+    /// A creature's look: its generators are started a single time and go on
+    /// (an older cache's appear routine: those it leaves running).
     pub fn standing(model: Model, seed: u64) -> Self {
         Self {
             stands: true,
@@ -500,7 +513,8 @@ impl Presenter {
                     .stops
                     .iter()
                     .any(|(_, g)| *g == l.generator);
-                (self.periods == 0 || !keeps) && (!arrived || (keeps && !stopped))
+                let endless = l.duration == crate::original_emote::effect_model::ENDLESS;
+                (self.periods == 0 || !keeps) && (!arrived || endless || (keeps && !stopped))
             }) {
                 self.looped.launches.push(px::Launch {
                     at: if arrived {
@@ -579,13 +593,8 @@ mod tests {
         let rows = crate::monster_models::table().unwrap();
         for site in Site::ELEMENTALS {
             let bytes = site.read(root).unwrap();
-            let r = crate::original_emote::effect_model::resolve(
-                &bytes,
-                Some(system.clone()),
-                site.routines(),
-                true,
-            )
-            .unwrap();
+            let r = resolve(site, &bytes, Some(system.clone())).unwrap();
+            let started = r.particles.generators().len();
             let model = Model {
                 site,
                 particles: Arc::new(r.particles),
@@ -609,6 +618,21 @@ mod tests {
                     .fold(f32::MIN, f32::max);
                 assert!((0.3..4.).contains(&highest), "{site:?} {tick} {highest}");
             }
+            // All of it goes on, not the glow alone: testers met a Thunder
+            // Elemental without its lightning.
+            assert!(started > 1, "{site:?}");
+            let mut seen = std::collections::BTreeSet::new();
+            for tick in (3 * WINDOW + 600..3 * WINDOW + 1200).step_by(5) {
+                p.advance_posed(tick, glam::Mat4::IDENTITY, &bones);
+                seen.extend(p.draws().iter().map(|d| d.visual));
+            }
+            if site == Site::ThunderElemental {
+                let names = p.model().particles.visuals();
+                let seen: Vec<_> = seen.iter().map(|v| names[*v].name()).collect();
+                for name in [*b"ina ", *b"biri", *b"pou "] {
+                    assert!(seen.contains(&name), "{site:?} {seen:?}");
+                }
+            }
         }
     }
 
@@ -621,12 +645,14 @@ mod tests {
             assert_eq!(Site::elemental(site.look()), Some(site));
         }
         // A cache of an earlier build is still read.
-        let mut old = encode(&Cache::default()).unwrap();
-        old[12..20].copy_from_slice(&rules_before_elementals().to_le_bytes());
-        let at = old.len() - 8;
-        let sum = fingerprint(&old[..at]);
-        old[at..].copy_from_slice(&sum.to_le_bytes());
-        assert!(decode(&old).is_ok());
+        for rules in [rules_before_elementals(), rules_of_arrivals()] {
+            let mut old = encode(&Cache::default()).unwrap();
+            old[12..20].copy_from_slice(&rules.to_le_bytes());
+            let at = old.len() - 8;
+            let sum = fingerprint(&old[..at]);
+            old[at..].copy_from_slice(&sum.to_le_bytes());
+            assert!(decode(&old).is_ok());
+        }
     }
 
     /// Owned data: both models bake, round-trip through the cache and

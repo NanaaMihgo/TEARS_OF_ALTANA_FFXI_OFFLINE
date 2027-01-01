@@ -227,7 +227,9 @@ pub fn item_art(items: &asset_cache::ui_items::Items) -> Result<ui::items::ItemA
             .iter()
             .map(|e| {
                 (
-                    e.item,
+                    // A build made before the artifact gear had its real
+                    // numbers: its pictures are the same pieces'.
+                    world_core::inventory::Item::decode(e.item).map_or(e.item, |i| i as u32),
                     ItemEntry {
                         owned: e.owned,
                         kind: match e.kind {

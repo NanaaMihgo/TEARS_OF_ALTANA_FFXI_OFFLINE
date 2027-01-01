@@ -313,7 +313,7 @@ impl Exit {
     fn in_band(self, at: Vec3, margin: f32) -> bool {
         let b = self.boundary();
         let lateral = match b.axis {
-            super::Axis::X => at.z,
+            super::Axis::X | super::Axis::Pad => at.z,
             super::Axis::Z => at.x,
         };
         (b.lateral[0] - margin..=b.lateral[1] + margin).contains(&lateral)
@@ -410,7 +410,8 @@ impl Graph {
             .iter()
             .copied()
             .filter(|e| e.source() == source && !self.owned(*e))
-            .filter_map(|e| e.cross_fraction(before, after).map(|t| (t, e, None)));
+            .filter_map(|e| e.cross_fraction(before, after).map(|t| (t, e, None)))
+            .filter(|(_, e, _)| e.walked());
         let boxes = self
             .lines
             .iter()

@@ -302,12 +302,27 @@ fn only_install_derived_differences_are_accepted() {
 }
 
 #[test]
-fn a_save_in_a_rest_or_using_a_left_out_drop_is_refused_untouched() {
+fn a_rest_ends_and_a_save_in_a_cast_or_using_a_left_out_drop_is_refused_untouched() {
     let (before, after, floor) = (before(), after(), floor());
     let profile = Profile::new("RebaseBusy".into()).unwrap();
     let mut resting = saved(&before);
     resting.health.resting = Some(0);
+    let mut jumping = resting.clone();
     let old = Journal::new(&profile, resting).unwrap().first_commit();
+    let disk = Disk::new(&profile, &old);
+    // Autosave saves a rest; the character stands up in the new build.
+    assert!(disk
+        .store
+        .rebase_sources(&[change(&before, &after, &floor)])
+        .unwrap());
+    let moved = disk.store.load().unwrap().unwrap();
+    let moved = moved.record(after.binding().scene).unwrap();
+    assert_eq!(moved.area_identity, after.identity());
+    assert_eq!(moved.health.resting, None);
+    drop(disk);
+    jumping.health.hp = 0;
+    jumping.health.resting = None;
+    let old = Journal::new(&profile, jumping).unwrap().first_commit();
     let disk = Disk::new(&profile, &old);
     let original = disk.files();
     let error = disk

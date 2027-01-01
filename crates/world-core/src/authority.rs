@@ -71,6 +71,8 @@ mod expansion_spells;
 mod field_door_tests;
 #[cfg(test)]
 mod field_engage_tests;
+#[cfg(test)]
+mod field_fight_tests;
 mod holla_retreat_actions;
 mod job_point_actions;
 mod job_point_effects;
@@ -14122,18 +14124,30 @@ impl Authority {
                 played,
                 option,
                 frames,
-            } => event_answer_actions::answer(
-                self.state.as_mut(),
-                zone,
-                event,
-                played,
-                option,
-                frames,
-            ),
+            } => {
+                let done = event_answer_actions::answer(
+                    self.state.as_mut(),
+                    zone,
+                    event,
+                    played,
+                    option,
+                    frames,
+                );
+                if done {
+                    self.refresh_task_pages();
+                }
+                done
+            }
             Command::MissionEventResult { played, work } => {
-                sandoria_event_actions::result(self.state.as_mut(), played, work).unwrap_or_else(
-                    || nation_event_actions::result(self.state.as_mut(), played, work),
-                )
+                let done = sandoria_event_actions::result(self.state.as_mut(), played, work)
+                    .unwrap_or_else(|| {
+                        nation_event_actions::result(self.state.as_mut(), played, work)
+                    });
+                // The next step may name somebody of this very area.
+                if done {
+                    self.refresh_task_pages();
+                }
+                done
             }
             Command::EndEvent { zone, event } => self.end_event(zone, event),
             Command::UseNinjaStance(stance) => self.use_ninja_stance(stance),

@@ -1173,7 +1173,9 @@ mod tests {
     fn a_result_is_listed_logged_once_and_repeated() {
         use world_core::battle::Kind;
         let mut play = crafting_play(10_000);
+        assert!(!play.space_confirms());
         play.open_synthesis();
+        assert!(play.space_confirms());
         let recipe = craft::recipes()
             .iter()
             .find(|r| r.name == "Arrowwood Lumber" && r.crystal == Item::WindCrystal as u16)

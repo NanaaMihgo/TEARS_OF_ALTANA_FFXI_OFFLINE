@@ -181,7 +181,8 @@ impl SavedBundle {
             if inner.len() >= 12 && inner[8..12] == SAVE_VERSION.to_le_bytes() {
                 return Err("Nested presentation save wrapper".into());
             }
-            let gameplay = Snapshot::decode(inner)?;
+            let (gameplay, lowered) = crate::save::noting_lowered(|| Snapshot::decode(inner));
+            let gameplay = gameplay?;
             let capsule = Capsule::decode(encoded)?;
             capsule.validate(&gameplay, 0)?;
             let bundle = Self {
@@ -197,7 +198,7 @@ impl SavedBundle {
                     bundle.encode()
                 }
             })?;
-            if encoded != bytes {
+            if !lowered && encoded != bytes {
                 return Err("Noncanonical presentation save wrapper".into());
             }
             Ok(bundle)

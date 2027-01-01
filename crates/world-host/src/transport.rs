@@ -223,7 +223,49 @@ struct Envelope {
     operation: Operation,
     reply: Sender<Reply>,
 }
+/// Why a host's thread stopped: its panic's words and place.
+type Stopped = Arc<Mutex<Option<String>>>;
+thread_local! {
+    /// On a host's thread: where its connection looks for the reason.
+    static STOPPED: std::cell::RefCell<Option<Stopped>> = const { std::cell::RefCell::new(None) };
+}
+/// Has the panics of this thread, a host's, noted in `stopped` (and logged),
+/// beside what the process does with a panic anyway: a player's report then
+/// says what stopped the world, not only that it stopped.
+fn note_stops(stopped: Stopped) {
+    static HOOK: std::sync::Once = std::sync::Once::new();
+    HOOK.call_once(|| {
+        let ordinary = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |panic| {
+            let _ = STOPPED.try_with(|s| {
+                let Ok(Some(stopped)) = s.try_borrow().map(|s| s.clone()) else {
+                    return;
+                };
+                let words = panic.payload();
+                let words = words
+                    .downcast_ref::<&str>()
+                    .map(|w| w.to_string())
+                    .or_else(|| words.downcast_ref::<String>().cloned())
+                    .unwrap_or_else(|| "unknown".into());
+                let place = panic
+                    .location()
+                    .map(|l| format!(" ({}:{})", l.file().replace('\\', "/"), l.line()))
+                    .unwrap_or_default();
+                let reason = format!("{words}{place}");
+                log::error!("the world stopped: {reason}");
+                let note = stopped.lock();
+                if let Ok(mut note) = note {
+                    note.get_or_insert(reason);
+                }
+            });
+            ordinary(panic);
+        }));
+    });
+    STOPPED.with(|s| *s.borrow_mut() = Some(stopped));
+}
 struct Connection {
+    /// What stopped the host's thread, when something did.
+    stopped: Stopped,
     sender: SyncSender<Envelope>,
     worker: Mutex<Option<JoinHandle<()>>>,
     serial: Mutex<()>,
@@ -237,6 +279,13 @@ struct Connection {
     pending_storage: AtomicBool,
 }
 impl Connection {
+    /// `error`, with what stopped the host when that is known.
+    fn lost(&self, error: String) -> String {
+        match self.stopped.lock().ok().and_then(|s| s.clone()) {
+            Some(reason) => format!("{error}. The world stopped: {reason}"),
+            None => error,
+        }
+    }
     fn reply_timeout(&self) -> Duration {
         Duration::from_micros(self.reply_timeout_us.load(Ordering::Acquire))
     }
@@ -645,6 +694,8 @@ impl Client {
         let worker_alive = alive.clone();
         let failed = Arc::new(AtomicBool::new(false));
         let worker_failed = failed.clone();
+        let stopped = Stopped::default();
+        let worker_stopped = stopped.clone();
         let worker = thread::Builder::new()
             .name("world-host".into())
             .spawn(move || {
@@ -655,6 +706,7 @@ impl Client {
                     }
                 }
                 let _live = Live(worker_alive);
+                note_stops(worker_stopped);
                 let mut entry = root.map(|root| CharacterEntry::load(&root));
                 if let Some(entry)=&mut entry {entry.set_presentation_capabilities(caps);entry.set_race_readiness(race);}
 
@@ -1164,6 +1216,7 @@ impl Client {
         match startup.recv_timeout(INITIAL_STARTUP_TIMEOUT) {
             Ok(snapshot) => Ok(Self {
                 connection: Arc::new(Connection {
+                    stopped,
                     sender,
                     worker: Mutex::new(Some(worker)),
                     serial: Mutex::new(()),
@@ -1241,7 +1294,7 @@ impl Client {
             .lock()
             .map_err(|_| "host connection lock poisoned")?;
         if !self.online() {
-            return Err("host connection unavailable".into());
+            return Err(self.connection.lost("host connection unavailable".into()));
         }
         if self.connection.pending_storage.load(Ordering::Acquire) {
             return Err("Storage request still pending; wait for its confirmed outcome.".into());
@@ -1265,9 +1318,9 @@ impl Client {
                 // A timed-out mutation may already have executed. Disable this
                 // connection; never automatically retry an ambiguous operation.
                 self.connection.failed.store(true, Ordering::Release);
-                Err(format!(
+                Err(self.connection.lost(format!(
                     "host reply unavailable ({error}); connection disabled, outcome unknown"
-                ))
+                )))
             }
         }
     }
@@ -1574,7 +1627,7 @@ impl Client {
                 format!("{label} was not submitted: host request busy ({error})")
             })?;
         if !self.online() {
-            return Err("host connection unavailable".into());
+            return Err(self.connection.lost("host connection unavailable".into()));
         }
         if self.connection.pending_storage.load(Ordering::Acquire) {
             return Err("Storage request still pending; wait for its confirmed outcome.".into());
@@ -4685,6 +4738,27 @@ mod tests {
         scheduler.advance(start + Duration::from_secs(200) + TICK * 3, true, &mut host);
         assert!(!host.state().moving);
         assert_eq!(host.state().clock.ticks(), ticks + 20);
+    }
+    /// A host that stops says why: the player's report carries it.
+    #[test]
+    fn a_host_that_stops_says_why() {
+        let root = root();
+        let store = SaveStore::new(&root, 42);
+        let mut client = Client::spawn(authority(), root.clone(), store).unwrap();
+        let (release, gate) = mpsc::channel::<()>();
+        drop(release);
+        let error = client
+            .call(Operation::Gated(Box::new(Operation::Inspect), gate))
+            .err()
+            .unwrap();
+        assert!(error.contains("The world stopped: "), "{error}");
+        assert!(error.contains("RecvError"), "{error}");
+        assert!(error.contains("transport.rs:"), "{error}");
+        let after = client.refresh().unwrap_err();
+        assert!(after.contains("host connection unavailable"), "{after}");
+        assert!(after.contains("RecvError"), "{after}");
+        drop(client);
+        std::fs::remove_dir_all(root).unwrap();
     }
     #[test]
     fn movement_lease_expiry_and_an_inactive_window_preserve_explicit_auto_attack() {

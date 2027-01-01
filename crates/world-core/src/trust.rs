@@ -179,8 +179,17 @@ pub struct Trust {
     /// The level a TP move needs (`trust-behaviour.tsv`; a move not named
     /// here has none).
     pub skill_levels: Vec<(u16, u8)>,
+    /// It uses a TP move as soon as it has 1,000 TP, before any gambit
+    /// (`trust-behaviour.tsv`).
+    pub eager: bool,
 }
 impl Trust {
+    /// Which of `count` TP moves it picks at tick `now`: no pattern follows
+    /// from how long its TP takes to fill.
+    pub fn pick(now: u64, count: usize) -> usize {
+        let mixed = (now ^ now >> 7).wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 33;
+        mixed as usize % count.max(1)
+    }
     /// The TP moves of its list it may use at `level`.
     pub fn moves(&self, level: u8) -> impl Iterator<Item = u16> + '_ {
         self.skills.iter().copied().filter(move |s| {
@@ -269,9 +278,10 @@ fn parse() -> Result<Catalog, String> {
                     spells: Vec::new(),
                     skills: Vec::new(),
                     skill_levels: Vec::new(),
+                    eager: false,
                 });
             }
-            "gambits" | "gambit" | "spells" | "skills" | "moves" => {
+            "gambits" | "gambit" | "spells" | "skills" | "moves" | "eager" => {
                 let id = spell()?;
                 let t = trusts
                     .iter_mut()
@@ -280,6 +290,10 @@ fn parse() -> Result<Catalog, String> {
                     .ok_or_else(|| format!("{} row before its trust {id}", cols[0]))?;
                 match cols[0] {
                     "gambits" => t.gambits.clear(),
+                    "eager" => {
+                        (t.tp_trigger, t.tp_threshold) = (TpTrigger::Asap, 1000);
+                        t.eager = true;
+                    }
                     "gambit" => t.gambits.push(Gambit::parse(&cols[2..])?),
                     "spells" => {
                         for item in cols[2].split(',') {

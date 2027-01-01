@@ -844,7 +844,7 @@ pub fn wears_haste(bag: Bag) -> bool {
     Slot::ALL
         .into_iter()
         .filter_map(|slot| bag.equipped(slot).filter(|i| bag.count(*i) > 0))
-        .filter_map(crate::kept_gear::row)
+        .filter_map(crate::kept_gear::stat_row)
         .any(|r| {
             r.mods.iter().any(|(m, _)| swings(*m))
                 || latents(r).iter().any(|l| l.modifier.is_some_and(swings))

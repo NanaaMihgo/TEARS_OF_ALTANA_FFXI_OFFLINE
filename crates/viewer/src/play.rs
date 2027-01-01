@@ -1080,6 +1080,22 @@ impl PlayState {
     pub fn takes_field_keys(&self) -> bool {
         !self.editing() && !self.pause_menu_open() && !self.typing_window_open()
     }
+    /// Whether a window or game over the field has its own use for Space
+    /// (most confirm with it, as with Enter), so that it opens no chat line.
+    pub fn space_confirms(&self) -> bool {
+        self.fishing_view.is_some()
+            || self.fishing_menu.is_some()
+            || self.kazham.busy()
+            || self.kazham_dialogue().is_some()
+            || self.quest_guide_open()
+            || self.room_menu.is_some()
+            || self.merit_menu.is_some()
+            || self.job_point_menu.is_some()
+            || self.synthesis_menu.is_some()
+            || self.treasure_menu.is_some()
+            || self.trade_menu.is_some()
+            || self.site_rows().is_some()
+    }
     /// Whether a window, list or entry line of the world screen is open. A
     /// save under way is not one: the interface stays as it is meanwhile.
     pub fn window_open(&self) -> bool {
@@ -5992,7 +6008,7 @@ impl PlayState {
                     "Controls | F1/Esc Close | PgUp/PgDn More",
                     "WASD Move | / Walk/Run | Q/Num7 Auto-run | Arrows/right-drag Camera | Wheel Zoom",
                     "Tab/Shift+Tab Select target | Backspace Clear | Click nameplate to select",
-                    "C Attack/Disengage | Space Strike | E/Enter Talk/Continue",
+                    "C Attack/Disengage | ` Strike | E/Enter Talk/Continue",
                     "I Inventory | O Items | Z Home storage | Enter Equip | X Quick equip",
                     "K Character & Magic | A Abilities | ; Party abilities | F8 Skills | F12 Weapon skills",
                     "F4 Missions & Quests | Left/Right Pages | Esc Close",
@@ -6003,7 +6019,7 @@ impl PlayState {
                     "Hotbar: open a spell, ability or item list, highlight an entry, press 1-0 (or click a slot) | Sets Shift+Up/Down, Modern Ctrl+1-4",
                     "H Rest | Movement cancels | R or the Return button after defeat",
                     "F2 Map | [ ] Exits | Wheel over map Zoom",
-                    "F3 Battle/Chat | T Type | V Wave | B Bow",
+                    "F3 Battle/Chat | Space/T Type | V Wave | B Bow",
                     "Map: Blue You | Gold Task | Green NPC | Red Foe | Purple Exit",
                     "P Pause | F5 Save | F9 Load | Esc Game menu",
                     "M Large map | Shift+M Mute | F6/F7 Volume | Time stops during dialogue/pause",
@@ -6021,7 +6037,7 @@ impl PlayState {
                 "Click a visible nameplate or Tab to select target/camera lock; C Attack within 30m",
                 "E/Enter Talk/Continue | Esc Close dialogue",
                 "Training only: 4 Spark: Medic ranged spell (15 MP, 1s cast, 10m); shares Restore cooldown",
-                "C Attack/Disengage | Space Strike (hold to repeat) | F Spar/Stop near Scout",
+                "C Attack/Disengage | ` Strike (hold to repeat) | F Spar/Stop near Scout",
                 "Click action bar to use abilities or cast spells | Readiness shown",
                 "F11: one ranged shot | I: Range/Ammo equipment | F8: ranged skills",
                 "Ammo spent at shot start; move/Escape cancels aim without refund",
@@ -6038,7 +6054,7 @@ impl PlayState {
                 "L Take another forest hunt near Guide after completing one",
                 if self.career.campaign().is_some() { "R Return to San d'Oria | Progress/items retained" } else { "R Return to spawn and recover | Progress/items retained" },
                 "F5 Save journey | F9 Load journey",
-                "F3 Battle/Local chat | T Type | Enter Send | Esc Cancel",
+                "F3 Battle/Local chat | Space/T Type | Enter Send | Esc Cancel",
                 "PgUp/PgDn History | Shift+PgUp/PgDn World HUD pages",
                 "V Wave | B Bow | Movement cancels",
                 "M Large map | Shift+M Mute | F6/F7 Volume",
@@ -6259,7 +6275,7 @@ impl PlayState {
                 round.notice.into(),
                 if round.active() {
                     format!(
-                        "C Attack/Disengage | Space Strike | 1 Salve | {} | CD {:.1}s",
+                        "C Attack/Disengage | ` Strike | 1 Salve | {} | CD {:.1}s",
                         if round.opponent == world_core::practice::Opponent::Scout {
                             "F Stop"
                         } else {
@@ -17874,7 +17890,7 @@ mod tests {
             .any(|row| row.starts_with("Defense Bonus III\t")));
         assert!(play
             .artifact_line()
-            .is_some_and(|line| line.contains("Gallant Sword") && line.contains("Endracion")));
+            .is_some_and(|line| line.contains("Honor Sword") && line.contains("Endracion")));
     }
 
     #[test]
@@ -18481,7 +18497,7 @@ mod tests {
         play.battle_view = true;
         let battle = play.chat_lines().join(" ");
         assert!(
-            battle.contains("Earned"),
+            battle.contains(&format!("Obtained: {}", step.item.label())),
             "the earned piece is reported: {battle}"
         );
         assert!(

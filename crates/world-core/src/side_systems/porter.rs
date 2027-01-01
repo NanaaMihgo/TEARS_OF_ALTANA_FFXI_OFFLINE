@@ -79,6 +79,10 @@ impl Slips {
             .map(|at| self.stored.remove(at))
             .is_ok()
     }
+    /// Whether `item` is on one of them.
+    pub fn holds(&self, item: u16) -> bool {
+        self.stored.binary_search(&item).is_ok()
+    }
     /// The pieces on `slip`, in its order.
     pub fn on(&self, slip: u8) -> impl Iterator<Item = u16> + '_ {
         slips()

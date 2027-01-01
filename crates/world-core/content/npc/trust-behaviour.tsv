@@ -11,6 +11,9 @@
 #            argument argument-id retry-seconds   (as in trusts.tsv)
 #   spells   spell id:min-max,...  spells it knows beyond LandSandBoat's list
 #   moves    spell skill:level,... the level each of its TP moves needs
+#   skills   spell skill,...       its TP moves, in place of LandSandBoat's
+#   eager    spell                 it uses a TP move as soon as it has 1,000 TP,
+#                                  before anything else it would do
 #
 # Joachim heals first, then keeps two songs on himself and lets them run out
 # before he sings again: Paeon while he is below 90 % HP, Ballad below 75 % MP,
@@ -35,6 +38,11 @@ spells	911	389:1-255,390:21-255,391:41-255,392:61-255,393:80-255,394:3-255,395:2
 # Shantotto II learns her moves as she grows: Lesson in Pain, Empirical
 # Research, Final Exam and Doctor's Orders.
 moves	1019	3743:5,3742:25,3740:50,3741:60
+# ENGINE: Valaineral uses Red Lotus Blade or Uriel Blade and nothing else, and
+# never holds his TP (LandSandBoat's would wait for 2,000 and also use Circle
+# Blade, Savage Blade and Sanguine Blade).
+skills	910	34,238
+eager	910
 # ENGINE: alter egos LandSandBoat gives a spell list and no gambits, so that
 # they never cast: Kukki-Chebukki, Ingrid, Nashmeira, Ovjang, Halver and King of
 # Hearts cast what their lists hold, as others of their jobs do.

@@ -172,6 +172,55 @@ fn guard_talk_waits_for_the_event_outcome_and_the_last_talk_pays() {
     );
 }
 
+/// Testers, rc29: the guard of the Bastok Mines hands out 3-2, and Davyad, in
+/// the same area, had nothing to say until the guard was spoken to again.
+#[test]
+fn the_next_person_of_the_same_area_answers_as_the_guards_scene_ends() {
+    let mut h = host_named(234, "Goraow");
+    let (line, before) = (1..=10)
+        .find_map(|rank| {
+            let line = ne::line(Nation::Bastok, rank)?;
+            let at = line.steps.iter().position(|s| {
+                s.mission == "3-2"
+                    && matches!(s.trigger, ne::Trigger::Talk(t)
+                        if t.iter().any(|t| t.npc.id == ne::DAVYAD.id))
+            })?;
+            Some((line, at - 1))
+        })
+        .unwrap();
+    let mut s = crate::other_nations::State::default();
+    s.adopt(Nation::Bastok).unwrap();
+    loop {
+        let p = s.progress(Nation::Bastok);
+        if p.rank() + 1 == line.rank && ne::next_step(line, p.active(), p.stage()) == Some(before) {
+            break;
+        }
+        assert!(s.perform_step(Nation::Bastok).is_some());
+    }
+    h.state.other_nations = s;
+    h.refresh_task_pages();
+    let speaks = |h: &Authority| {
+        let davyad = h.state.npcs.iter().find(|n| n.id == ne::DAVYAD.id);
+        !davyad.unwrap().pages.is_empty()
+    };
+    assert!(!speaks(&h), "nothing to say yet");
+    let step = line.step(before).unwrap();
+    let guard = step.trigger.events().iter().find(|t| t.npc.zone == 234);
+    assert!(nation_event_actions::talk(
+        &mut h.state,
+        guard.unwrap().npc.id
+    ));
+    let work = match step.outcome {
+        ne::Outcome::Equals(work) => work,
+        _ => 0,
+    };
+    assert!(send(
+        &mut h,
+        Command::MissionEventResult { played: true, work }
+    ));
+    assert!(speaks(&h), "he answers at once");
+}
+
 #[test]
 fn mission_npcs_are_placed_and_talkable_only_with_a_cue() {
     let mut h = host(237);

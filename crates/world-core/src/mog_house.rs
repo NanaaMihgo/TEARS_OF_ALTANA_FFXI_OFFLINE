@@ -392,12 +392,11 @@ impl Record {
             }
             None
         };
-        let record = Self {
-            visit,
-            safe: Storage::decode(&bytes[HEADER..], career)?,
-        };
+        let (safe, former) =
+            crate::inventory::noting_former(|| Storage::decode(&bytes[HEADER..], career));
+        let record = Self { visit, safe: safe? };
         record.validate(career)?;
-        if record.encode() != bytes {
+        if !former && record.encode() != bytes {
             return Err("Noncanonical Mog House record (MOG1).".into());
         }
         Ok(record)

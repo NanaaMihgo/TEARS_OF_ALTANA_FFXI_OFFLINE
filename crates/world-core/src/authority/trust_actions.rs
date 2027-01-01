@@ -1655,21 +1655,26 @@ pub(super) fn plan(state: &mut State, reach: [bool; 6], heal: [[bool; 7]; 6]) {
             uriel: enemy_id.is_some_and(|id| uriel_due(state, i, id, top, now)),
         };
         let gambits = trust::gambits(&seat);
-        let mut choice = gambit::evaluate(&gambits, &ctx);
         // The TP settings (LandSandBoat's setTrustTPSkillSettings): a
-        // weapon skill once TP reaches the threshold, when no gambit fired.
-        if choice.is_none() {
-            if let Some(t) = t {
-                let moves: Vec<u16> = t.moves(level).collect();
-                if !moves.is_empty()
-                    && can_tp(0)
-                    && t.tp_trigger.acts(a.tp, t.tp_threshold, skillchain_open)
-                {
-                    let skill = moves[(now as usize / 60) % moves.len()];
-                    choice = Some((usize::MAX, gambit::Choice::TpMove { skill }));
-                }
-            }
-        }
+        // weapon skill once TP reaches the threshold, when no gambit fired;
+        // an eager alter ego's comes before its gambits.
+        let tp_move = || {
+            let t = t?;
+            let moves: Vec<u16> = t.moves(level).collect();
+            (!moves.is_empty()
+                && can_tp(0)
+                && t.tp_trigger.acts(a.tp, t.tp_threshold, skillchain_open))
+            .then(|| {
+                let skill = moves[trust::Trust::pick(now, moves.len())];
+                (usize::MAX, gambit::Choice::TpMove { skill })
+            })
+        };
+        let eager = t.is_some_and(|t| t.eager);
+        let choice = eager
+            .then(tp_move)
+            .flatten()
+            .or_else(|| gambit::evaluate(&gambits, &ctx))
+            .or_else(tp_move);
         if let Some((index, c)) = choice {
             plans[i] = Some(c);
             // A gambit's own Uriel Blade starts its check's clock.
@@ -2203,6 +2208,53 @@ mod tests {
         let said = lines(&h);
         assert!(said.iter().any(|l| l.contains("Uriel Blade")), "{said:#?}");
         assert!(said.iter().any(|l| l.contains("Flash")), "{said:#?}");
+    }
+
+    /// Valaineral never holds his TP: at 1,000 he uses Red Lotus Blade or
+    /// Uriel Blade, whatever else he could do, and no other weapon skill.
+    #[test]
+    fn valaineral_spends_his_tp_at_once_on_one_of_two_weapon_skills() {
+        let (mut h, _) = engaged(&[910]);
+        let i = seat_of(&h, 910);
+        let m = crate::party::Member::ALL[i];
+        let (mut used, mut held, mut full) = ([0; 2], 0, 0);
+        for _ in 0..180 * 60 {
+            if let Some(r) = h.state.as_mut().practice.as_mut() {
+                r.enemy_hp = r.max_hp();
+            }
+            h.state.as_mut().health.hp = h.state().resource_caps().hp;
+            let party = h.state().career.party();
+            h.state.as_mut().party_battle.restore_member(party, m, 9999);
+            // He has 1,000 TP again two seconds after each weapon skill.
+            full += 1;
+            if full == 120 {
+                h.state.as_mut().party_battle.grant_tp(m, 1000);
+            }
+            let before = h.state.party_battle.actor(m).tp;
+            let seen = h.state.battle.entries().back().map_or(0, |e| e.sequence);
+            h.advance(1. / 60.).unwrap();
+            for e in h
+                .state
+                .battle
+                .entries()
+                .iter()
+                .filter(|e| e.sequence > seen)
+            {
+                if let crate::battle::Kind::CompanionAction(
+                    crate::party_battle::Event::WeaponSkill(who, skill, _),
+                ) = e.kind
+                {
+                    assert_eq!(who, m);
+                    let n = [34, 238].iter().position(|s| *s == skill);
+                    used[n.unwrap_or_else(|| panic!("{skill}"))] += 1;
+                    full = 0;
+                }
+            }
+            held = if before >= 1000 { held + 1 } else { 0 };
+            // A swing or a spell under way ends first.
+            assert!(held < 5 * 60, "{:#?}", lines(&h));
+        }
+        assert!(used[0] > 3 && used[1] > 3, "{used:?}");
     }
 
     /// Shantotto II: never beside Shantotto; she casts and uses her own TP

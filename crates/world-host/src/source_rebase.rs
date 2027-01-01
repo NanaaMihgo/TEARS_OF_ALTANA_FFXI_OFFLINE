@@ -25,7 +25,8 @@
 //!   `before` does not hold or holds with another role or body (radius,
 //!   height); an objective, loot or shop service the save uses that changed
 //!   (a left-out actor was its target, giver or drop); a record saved during
-//!   a fight, rest or cast (finish it in the previous build first).
+//!   a fight or cast (finish it in the previous build first). A character who
+//!   was resting stands up.
 //!
 //! `world_host::journal::Store::rebase_sources` applies every change to a
 //! character's journal as one revision, after an exact backup of the
@@ -154,7 +155,8 @@ impl Change<'_> {
     }
 
     /// The record moved to `after`. The caller has checked that the record
-    /// was saved outside a fight, rest or cast (`journal::safe_departure`).
+    /// was saved outside a fight or cast (`journal::safe_departure`) and has
+    /// ended a rest.
     pub(crate) fn apply(&self, mut record: Snapshot) -> Result<Snapshot, String> {
         self.validate()?;
         record.validate()?;

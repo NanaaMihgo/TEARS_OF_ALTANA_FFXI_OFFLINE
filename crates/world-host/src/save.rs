@@ -482,10 +482,12 @@ fn recorded_companions(bytes: &[u8]) -> world_core::trust::Resources {
 }
 /// `read`, and whether it lowered a record's HP or MP. Such a file is not
 /// the bytes its records write now, so the canonical check does not hold.
+/// Nor is one that names a piece of gear by a number of the engine's own
+/// (`world_core::inventory::noting_former`).
 pub(crate) fn noting_lowered<T>(read: impl FnOnce() -> T) -> (T, bool) {
     let before = LOWERED.with(std::cell::Cell::get);
-    let out = read();
-    (out, LOWERED.with(std::cell::Cell::get) != before)
+    let (out, former) = world_core::inventory::noting_former(read);
+    (out, former || LOWERED.with(std::cell::Cell::get) != before)
 }
 /// re831: `encode` in re830's TRU1 layout (recast entries after the record),
 /// only to compare a decoded re830 save or journal with its bytes.
@@ -4241,6 +4243,7 @@ impl Snapshot {
         Ok(out)
     }
     fn decode_mixed_save(bytes: &[u8]) -> Result<Self, String> {
+        let former = world_core::inventory::former_reads();
         let body = AMBIENT_SIZE - 8;
         if bytes.len() < body + 4 + 8 || bytes.len() > MIXED_SAVE_MAX || &bytes[..8] != MAGIC {
             return Err("invalid or incomplete tail save".into());
@@ -4694,6 +4697,7 @@ impl Snapshot {
                 snapshot.encode_mixed_save()
             }
         })?;
+        lowered |= former != world_core::inventory::former_reads();
         if !lowered && encoded != bytes {
             return Err("noncanonical tail save".into());
         }

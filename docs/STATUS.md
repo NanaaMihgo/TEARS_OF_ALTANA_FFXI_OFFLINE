@@ -60,7 +60,8 @@ cache lacks them or the line of that number has another shape (one
 counted from a line LandSandBoat quotes, so a client that numbers those
 messages differently still finds them; the others are fixed numbers. The
 Shadowreign [S] areas stay locked until Wings of the Goddess mission 1
-at a Cavernous Maw, as in the original.
+at a Cavernous Maw, as in the original, and nobody walks into them from
+today's areas or back.
 
 ### Population
 
@@ -393,11 +394,13 @@ the area's own binding, the engine's NPC look tables,
 `content/lsb/cast-looks.tsv`, and its model among the built rigs
 (`asset_cache::cast_models`). A member with none of these is not drawn; no
 one is drawn as a stand-in Hume. `event_cast_audit` lists the members left
-without a body (some 25 models have no body the readers can build). The seven elementals whose model file holds no mesh
-(all but Earth's) are drawn by the file's own particle routine, from the
-builder's `effects:ui/effect.models` step; Fire's and Dark's misses one
-kind of launch, and an elemental in a cutscene or a summoned spirit is not
-drawn this way. Not looked at in a window.
+without a body (some 25 models have no body the readers can build). The
+eight elementals are drawn by the effects of their model files that start by
+themselves and never stop, from the builder's `effects:ui/effect.models`
+step (an older build's cache shows little more than their glow); Fire's and
+Dark's miss one effect each (`dis0`), and an elemental in a cutscene or a
+summoned spirit is not drawn this way. Checked in pictures
+(`capture_site_models`), not in a window.
 A staged cutscene hides whom the original client hides: while its
 presentation mode asks for it, every actor that does not join the event
 is not drawn, NPCs, monsters, pets, Trusts and the party seats among
@@ -895,7 +898,7 @@ were;
 a record saved before that has them moved to their new places at
 start-up, each keeping its respawn timer. Tested with synthetic areas and
 saves and on a copy of one real saves folder (three characters, two with
-records in moved areas, all continue); a character whose record was saved in a fight, rest or cast there,
+records in moved areas, all continue); a character whose record was saved in a fight or cast there,
 or who stands where a monster now stands, is refused with a logged reason
 and its save is left as it was.
 
@@ -1022,8 +1025,8 @@ give an area another identity than the saves record. The save move
 (`viewer --rebase-saves`) handles an area whose actors were left out or
 renumbered or whose name tables changed; it refuses (and the launcher
 keeps the current build) an area whose zone file, binding or entry
-changed, one that gained or moved an actor, a save taken in a fight, rest
-or cast there, and one whose quest, loot or shop changed. Those cases need
+changed, one that gained or moved an actor, a save taken in a fight or cast
+there (a character who was resting just stands up), and one whose quest, loot or shop changed. Those cases need
 the previous build until a later upgrade. "Make current" on the Builds
 page runs the same check and move when the chosen build was made from
 another install than the build in use, and refuses the switch if any save
@@ -1378,17 +1381,23 @@ battlefield's dragon stands in Ghelsba Outpost while wanted) and
 Summoner (I Can Hear a Rainbow: the seven colours come from the engine's
 own weather, and each colour's scene plays without its count). They are simplified: there are no waits (the
 chocobo's feedings, the day at Ghatsad's), no Beast Whistle or Corsair
-Die (the engine has no such items), the key items passed along inside a
-quest are not kept, the automaton's chosen name is not applied, and one
-event is left unplayed because it does not end in the engine's event
+Die (the engine has no such items), the automaton's chosen name is not
+applied, and one event is left unplayed because it does not end in the engine's event
 player. Every quest event
 was run to its end without a window; none was watched. The first artifact
 quests of the six starting jobs (The Doorman, Ghosts of the Past,
 Messenger from Beyond, The Three Magi, The Crimson Trial, The Tenshodo
 Showdown) are carried too: each begins on its own job at level
-40 and its last step hands out the weapon of the engine's own artifact
-chain (a stand-in item, not the original's) once that chain's level and
-other rules allow; until then the last step waits. The Crimson Trial's
+40 and its last step hands out the original's weapon (Razor Axe, Beat Cesti,
+Blessed Hammer, Casting Wand, Fencing Degen, Marauder's Knife). The artifact
+weapons and armor have their original numbers, names, levels and stats
+(`world_core::artifact_gear`, LandSandBoat's item tables); a save from
+before 0.142.0-rc30, when they were the engine's own items, opens with the
+real ones. A quest hands its piece out to whoever could accept the quest,
+below the piece's own level too. ENGINE: who has lost a quest's piece gets
+it again from the one who gave it. The key items a quest lends on its way
+are held and taken back as in LandSandBoat's scripts
+(`content/lsb/quest-key-items.tsv`). The Crimson Trial's
 Purpleflash Brukdok comes up in Davoi while his defeat is the next step
 and is there again after a loss or a departure. Thief's stew is taken from a defeated Quadav of
 Beadeaux, not stolen. The second and third quests of Warrior, Monk, White Mage,
@@ -2773,8 +2782,7 @@ holds NW, SW, SE, NE, Central and CS Apollyon.
   real-time clock in the rules). Her other services (Ancient Beastcoin
   storage, the chip exchange, the accessories, the artifact and relic
   upgrades) are rows of the same menu
-  (`world_core::side_systems::armor_trades`). The engine's own
-  artifact pieces of the first jobs stand for the original's there.
+  (`world_core::side_systems::armor_trades`).
 - **NW Apollyon** (`world_core::limbus_sectors`; LandSandBoat's
   `nw_apollyon.lua` and its Limbus battlefield at the 2024-03-16 commit
   whose ids are this client's, read as a behaviour reference; its spawn
@@ -4416,7 +4424,9 @@ with Paeon below 90 % of his HP and Ballad below 75 % of his MP first, and
 Minuet or Minne where a Bard already gives the others or his level has
 none. Valaineral uses Uriel Blade without TP when his enemy turns on the
 player or another attacks the player nearby; it strikes every enemy
-around him and lays Flash. What the engine adds to LandSandBoat's data is in
+around him and lays Flash. At 1,000 TP he uses Red Lotus Blade or Uriel Blade
+at once, before anything else (the engine's choice; LandSandBoat's waits for
+2,000 and has three other weapon skills). What the engine adds to LandSandBoat's data is in
 `crates/world-core/content/npc/trust-behaviour.tsv`. Alter egos whose
 role is still wholly or mostly missing: Qultada (Corsair's rolls), Sakura
 (her party-wide bonuses), and the actions of Koru-Moru (Phalanx II,
@@ -4426,8 +4436,9 @@ Alter egos' spells get no magic burst bonus.
 
 ### Interface
 
-Name plates beyond 50 units fade out and overlapping ones
-are stacked or hidden, and a long name in the target window is drawn
+Name plates beyond 50 units fade out (those of monsters that are
+neither the target nor in a fight with the player from 10 to 45 units, and
+they shrink further) and overlapping ones are stacked or hidden, and a long name in the target window is drawn
 smaller before it is cut; neither has been checked in play since. The
 party list cuts a name over eight characters to seven and an ellipsis.
 The character select's model turns with Left/Right, a drag or the

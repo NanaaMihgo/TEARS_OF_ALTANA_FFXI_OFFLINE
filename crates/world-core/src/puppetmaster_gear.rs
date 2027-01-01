@@ -313,6 +313,7 @@ pub fn armor_catalog() -> &'static [Armor] {
                 buy: 0,
                 sell: 0,
             })
+            .map(crate::artifact_gear::armor)
             .collect()
     })
 }
@@ -387,7 +388,7 @@ pub fn validate_definition() -> Result<(), String> {
         if *line
             != format!(
                 "armor {} {} {} {:04x} {JOB_MASK:08x} {}",
-                r.item as u32,
+                crate::artifact_gear::former_id(r.item),
                 r.native_item,
                 r.level,
                 1u16 << r.slot as u8,
@@ -437,7 +438,7 @@ pub fn validate_definition() -> Result<(), String> {
                 "quest {} {} {} {} 0x{:08x} {} return-Endracion",
                 p.key(),
                 r.quest_level,
-                r.item as u32,
+                crate::artifact_gear::former_id(r.item),
                 r.area,
                 r.actor,
                 r.source.replace(' ', "_")
@@ -456,7 +457,7 @@ pub fn validate_definition() -> Result<(), String> {
                 "commission {} {} {} {} Valeriano requires-blues-accepted",
                 p.key(),
                 r.level,
-                r.item as u32,
+                crate::artifact_gear::former_id(r.item),
                 r.price
             )
         {

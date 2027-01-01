@@ -1250,9 +1250,9 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Artifact { chain, piece, earned } => {
                 let step = crate::artifact_chains::step(chain, piece);
                 if earned {
-                    format!("Earned {} from {}. The artifact chain records it; equip it from the bag.", step.reward, step.source)
+                    format!("Obtained: {}.", step.item.label())
                 } else {
-                    format!("{} is not earned here: the authored source is absent, out of reach or its gate is unmet.", step.reward)
+                    format!("{} is not earned here: the authored source is absent, out of reach or its gate is unmet.", step.item.label())
                 }
             }
             Self::QuestAccepted(id) if id==crate::limit_break::crests::QUEST_ID => "Quest accepted: Whence Blows the Wind.".into(),

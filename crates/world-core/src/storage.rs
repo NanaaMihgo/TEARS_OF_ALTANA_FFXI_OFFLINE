@@ -314,7 +314,7 @@ impl Storage {
             slot.item = if id == 0 {
                 None
             } else {
-                Some(Item::decode(id)?)
+                Some(Item::recorded(id)?)
             };
             slot.count = u32::from_le_bytes(row[4..].try_into().unwrap())
                 .try_into()

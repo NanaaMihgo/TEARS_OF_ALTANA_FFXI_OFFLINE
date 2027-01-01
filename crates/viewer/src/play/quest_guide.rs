@@ -29,7 +29,8 @@ impl Roads {
                 }
             }
         };
-        for e in graph.edges().iter().filter(|e| !graph.owned(**e)) {
+        let authored = graph.edges().iter().filter(|e| !graph.owned(**e));
+        for e in authored.filter(|e| e.walked()) {
             add(e.source(), e.destination(), e.map_hint().0);
         }
         for (e, line) in graph.zone_lines() {

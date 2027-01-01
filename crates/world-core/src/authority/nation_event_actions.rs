@@ -124,6 +124,8 @@ fn perform_step(state: &mut State, nation: crate::other_nations::Nation, step: u
             },
         );
     }
+    // Whoever the next step names answers at once, in this area too.
+    refresh_pages(state);
     true
 }
 

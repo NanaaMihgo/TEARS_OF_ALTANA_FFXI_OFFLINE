@@ -519,8 +519,26 @@ pub(crate) mod tests {
         extra: bool,
         loot: Option<crate::area_loot::Material>,
     ) -> crate::authority::Authority {
+        fixture_in(
+            area(extra),
+            victim(extra),
+            if extra {
+                glam::Vec3::new(5., 0., 0.)
+            } else {
+                glam::Vec3::ZERO
+            },
+            loot,
+        )
+    }
+    /// The same Thief at `position` in any `area`, `victim` among its actors.
+    pub(crate) fn fixture_in(
+        area: Definition,
+        victim: u32,
+        position: glam::Vec3,
+        loot: Option<crate::area_loot::Material>,
+    ) -> crate::authority::Authority {
         use crate::authority::Authority;
-        let area = std::sync::Arc::new(area(extra));
+        let area = std::sync::Arc::new(area);
         let scene = area.binding().scene;
         let mut h = Authority::new_area(
             crate::collision::CollisionWorld::new([
@@ -546,7 +564,7 @@ pub(crate) mod tests {
             let loot = crate::area_loot::Definition::new(
                 &area,
                 vec![crate::area_loot::Drop {
-                    actor: victim(extra),
+                    actor: victim,
                     material,
                     count: 1,
                 }],
@@ -608,16 +626,12 @@ pub(crate) mod tests {
         cp.health.hp = 17;
         // Stand inside Steal range of the victim: 3 m from the testimony actor,
         // 2 m from the extra actor the loot fixture offers its material to.
-        cp.position = if extra {
-            glam::Vec3::new(5., 0., 0.)
-        } else {
-            glam::Vec3::ZERO
-        };
+        cp.position = position;
         // Probe copies, not the saved book: direct advanced RNG fixture only.
         let tick = (0..1000)
             .find(|tick| {
                 let mut book = cp.steal;
-                book.begin(0, true, victim(extra), *tick) == Some(true)
+                book.begin(0, true, victim, *tick) == Some(true)
             })
             .unwrap();
         cp.clock = crate::clock::WorldClock::decode(tick).unwrap();

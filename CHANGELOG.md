@@ -32,11 +32,19 @@ reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26
 0.142.0-rc28 (saves rc27 could not open); 0.142.0-rc29 (testers' reports on
 rc28); 0.142.0-rc30 (testers' reports on rc29).
 
-**New in rc30** (the baked game data is the same as in rc29).
+**New in rc30.** Build the game again with the launcher: the icons and looks of
+the artifact weapons and the looks of the elementals are part of the built
+game data.
 
 - Bastok 3-1, The Four Musketeers: the scene plays as you enter Beadeaux, the
   twenty Copper Quadav are counted in Beadeaux, and the mission ends as you
   leave it for the Pashhow Marshlands. Nobody has to be looked for in either.
+- Whoever a mission sends you to next answers at once when they stand in the
+  same area as the one who sent you. Davyad (Bastok 3-2) had nothing to say
+  until somebody else had been spoken to.
+- The areas of the past are reached through the Cavernous Maws only, as in the
+  original. The ways in on foot, such as the name "Pashhow Marshlands [S]" in
+  the middle of Pashhow, are gone.
 - Scenes that fade the screen no longer leave it white or black.
 - Fast Cast and haste shorten a spell's recast as the spell completes, and the
   timer starts at the shortened time: Gravity at 55.5 seconds with Fast Cast
@@ -53,11 +61,40 @@ rc28); 0.142.0-rc30 (testers' reports on rc29).
 - Alter egos walk through an object, a fence or a wall in their way instead of
   getting stuck, and leave when you save and leave the game.
 - Rhapsody in Umber allows five alter egos.
+- Valaineral no longer holds his TP: at 1,000 he uses Red Lotus Blade or Uriel
+  Blade at once.
 - Chest and coffer keys are no longer Rare: they stack.
 - Quests hand over their key items on the way and take them back when they are
   used, as the Crawler Blood of Enveloped in Darkness. A quest already under
   way has them too. The chat log says it in blue: "Received Key Item: Old
   Pocket Watch".
+- The artifact weapons and armor of thirteen jobs are the original's items now,
+  with their real names, levels, stats and looks: The Crimson Trial gives the
+  Fencing Degen, where a made-up "Warlock's Sword" stood. The pieces you
+  have become the real ones when your save opens. If you dropped one, speak to
+  the one who gave it.
+- An artifact quest you could accept can be finished: Enveloped in Darkness no
+  longer waits for the level of its boots.
+- "???" spots, doors, levers and quest places no longer show a floating book:
+  only their green name, the "???" on the ground. Field Manuals and Grounds
+  Tomes are still books.
+- Space opens the chat line, as T does. Strike, which was on Space, is on the
+  ` key left of 1; both can be changed in Settings > Controls.
+- Elementals show their whole body of light for as long as they are there: the
+  Thunder Elemental its bolts and lightning, the others their flames, crystals,
+  wings and orbits. Only a glow was left of most a few seconds after they came.
+- A large name tag is no longer cut ("Thunder Elemental Lv." without its level).
+- Monsters' names fade and shrink with distance, so that a full room is not
+  hidden behind them: half as strong at about 23 yalms, gone at 45. Your target
+  and whatever you are fighting keep their full name.
+- The teleporters of Delkfutt's Tower are on the glowing circles in the basins,
+  not on the floor beside them, and every one of the original works: three more
+  between the third and fourth floors and five more between the sixth and
+  seventh.
+- When the game's world stops on an error, the chat, the log and the launcher
+  say what the error was. Please send that line with a report.
+- A save made while resting no longer stops the launcher from moving your saves
+  to a new build; the character stands up. Autosave makes such saves.
 - Item lists show the Rare and Ex marks. The Sparks shops show an item's icon
   and card as you go down their lists. When comparing equipment every
   improvement is green, a lower delay too.

@@ -4238,8 +4238,10 @@ impl Journal {
     }
     /// Every record saved in a `before` area of `changes` moved to its
     /// `after` area (`crate::source_rebase`), all in memory as one revision;
-    /// `None` when no record is of a changed area. A record saved during a
-    /// fight, rest or cast refuses the whole journal.
+    /// `None` when no record is of a changed area. A character who sat down to
+    /// rest stands up for it (autosave saves a rest, and with "Save only while
+    /// resting" every save is one); a record saved during a fight or cast
+    /// refuses the whole journal.
     fn rebase_sources(
         &self,
         changes: &[crate::source_rebase::Change<'_>],
@@ -4251,10 +4253,12 @@ impl Journal {
                 continue;
             };
             self.require_ordinary()?;
-            safe_departure(record).map_err(|e| {
-                format!("{e}. This save was taken during a fight, rest or cast: finish it in the previous build, save, then switch again.")
+            let mut record = record.clone();
+            record.health.resting = None;
+            safe_departure(&record).map_err(|e| {
+                format!("{e} This save was taken during a fight or cast: finish it in the previous build, save, then switch again.")
             })?;
-            next.records[index] = change.apply(record.clone())?;
+            next.records[index] = change.apply(record)?;
             changed = true;
         }
         if !changed {
