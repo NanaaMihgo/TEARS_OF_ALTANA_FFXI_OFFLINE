@@ -67,16 +67,59 @@ pub const MAX_FAME: u16 = 30_000;
 const STATUS_BYTES: usize = LOGS * QUESTS / 4;
 pub(crate) const KEY_BYTES: usize = (MAX_KEY_ITEM as usize + 1) / 8;
 /// The quests of several steps that can be under way at once.
-pub const CHAINS: usize = 16;
+pub const CHAINS: usize = 128;
+/// The same in the records of versions 2 to 4.
+const CHAINS_V4: usize = 16;
 /// The record older builds wrote (version 1: no step progress).
 pub const RECORD_SIZE_V1: usize = 2 + STATUS_BYTES + POOLS * 2 + KEY_BYTES + POUCH * 4;
 /// Version 2: with step progress, without the steps' counts.
-pub const RECORD_SIZE_V2: usize = RECORD_SIZE_V1 + CHAINS * 3;
+pub const RECORD_SIZE_V2: usize = RECORD_SIZE_V1 + CHAINS_V4 * 3;
 /// Version 3: with the counts, in 16 bits each.
-pub const RECORD_SIZE_V3: usize = RECORD_SIZE_V2 + CHAINS * 2;
+pub const RECORD_SIZE_V3: usize = RECORD_SIZE_V2 + CHAINS_V4 * 2;
 /// Version 4: 32 bits a count (a round of visits has a bit for each).
-pub const RECORD_SIZE: usize = RECORD_SIZE_V2 + CHAINS * 4;
-const VERSION: u8 = 4;
+pub const RECORD_SIZE_V4: usize = RECORD_SIZE_V2 + CHAINS_V4 * 4;
+/// Version 5: [`CHAINS`] quests under way, and the steps of [`REWRITTEN`].
+pub const RECORD_SIZE: usize = RECORD_SIZE_V1 + CHAINS * 7;
+const VERSION: u8 = 5;
+/// The quests whose steps changed with record version 5: for each number of
+/// steps done in an older record (from 1), the steps done now and the count
+/// of the step under way (a round's visits already made).
+type Rewritten = (u8, u16, &'static [(u8, u32)]);
+const REWRITTEN: [Rewritten; 9] = [
+    // Grimy Signposts, A Test of True Love, Save the Clock Tower, Scattered
+    // into Shadow, Even More Gullibles Travels, An Explorers Footsteps: what
+    // may be done in any order is one round.
+    (0, 66, &[(1, 0), (1, 0b1), (1, 0b11), (1, 0b111), (2, 0)]),
+    (1, 62, &[(1, 0), (1, 0b1), (1, 0b11), (2, 0), (3, 0)]),
+    (3, 3, &ROUND_OF_TEN),
+    (
+        3,
+        61,
+        &[(1, 0), (1, 0b1), (2, 0), (3, 0), (4, 0), (5, 0), (6, 0)],
+    ),
+    (5, 9, &[(1, 0), (2, 0), (2, 0b1), (2, 0b11), (3, 0)]),
+    (4, 19, &ROUND_OF_SEVENTEEN),
+    // Ayame and Kaede: the ??? is looked at again after the fight.
+    (1, 60, &[(1, 0), (2, 0), (3, 0), (5, 0), (6, 0), (7, 0)]),
+    // Faded Promises: the chest and Kagetora between the talks with Ayame.
+    (1, 73, &[(1, 0), (4, 0), (5, 0)]),
+    // A Question of Taste: Angelica and Etteh Sulaej before the frame, and
+    // the frame again after the fight.
+    (5, 3, &[(1, 0), (4, 0), (5, 0)]),
+];
+const ROUND_OF_TEN: [(u8, u32); 11] = round();
+const ROUND_OF_SEVENTEEN: [(u8, u32); 18] = round();
+/// Steps 1 to N - 1 of an older table, now the round of visits that is step
+/// 1 (its visits in the same order), then the step after it.
+const fn round<const N: usize>() -> [(u8, u32); N] {
+    let mut out = [(2, 0); N];
+    let mut i = 0;
+    while i + 1 < N {
+        out[i] = (1, (1 << i) - 1);
+        i += 1;
+    }
+    out
+}
 /// The most residents one round of visits (`visit` row) names.
 pub const VISITS: usize = 32;
 
@@ -116,6 +159,10 @@ pub struct Quest {
     pub key_item: Option<u16>,
     /// Quests that must be completed first.
     pub after: Vec<(u8, u16)>,
+    /// Quests that must be under way or completed first.
+    pub begun: Vec<(u8, u16)>,
+    /// The fame points of the first time, where a repeat gives fewer.
+    pub fame_first: Option<u16>,
 }
 
 impl Quest {
@@ -228,6 +275,19 @@ pub fn weapon_skill_quest(log: u8, id: u16) -> Option<&'static WeaponSkillQuest>
 pub const CHAIN_SOURCE: &str = include_str!("../content/lsb/quest-chains.tsv");
 pub const POINT_SOURCE: &str = include_str!("../content/lsb/quest-points.tsv");
 
+/// The parameter that stands for how many visits of a round are left after
+/// this one (`left` in the table).
+pub const LEFT: i32 = i32::MIN;
+
+/// One of a round's residents or points (`Step::visits`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Visit {
+    pub zone: u16,
+    pub name: String,
+    /// What it plays; `None`: nothing of its own (a monument, a chest).
+    pub event: Option<u16>,
+}
+
 /// One step of a quest: its target (zone, LandSandBoat name), the event it
 /// plays, the items handed over and whether it happens only at night.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -258,9 +318,10 @@ pub struct Step {
     /// A step that is seeing every colour of the weather: the areas whose
     /// arrival shows one (area, its event), with `trade`'s first item held.
     pub rainbow: Vec<(u16, u16)>,
-    /// A step that is speaking with each of these residents once, in any
-    /// order (area, name, event; `visit` row).
-    pub visits: Vec<(u16, String, u16)>,
+    /// A step that is a round: each of these residents or points once, in
+    /// any order (`visit` row). `trade` is what each visit asks to see
+    /// (`show` row), `gifts` what each hands over (`each` row).
+    pub visits: Vec<Visit>,
     /// A step that is the defeat of any monster of the step's zone whose
     /// name holds the step's target.
     pub fell: bool,
@@ -392,6 +453,15 @@ pub struct Chain {
     pub title: Option<u16>,
     pub item: Option<u16>,
     pub key_item: Option<u16>,
+    /// The fame it needs beside `fame` (area, level), when its row names
+    /// several.
+    pub more_fame: Vec<(u8, u8)>,
+    /// A key item its first step asks for (`holds` row), another quest's
+    /// reward.
+    pub holds: Option<u16>,
+    /// It begins only once this many steps of this quest are done, or it is
+    /// completed (`reached` row: log, quest, steps).
+    pub reached: Option<(u8, u16, u8)>,
     /// The main job it asks for (retail number).
     pub job: Option<u8>,
     /// The advanced job (retail number) this quest opens in the original
@@ -429,6 +499,16 @@ pub struct Chain {
     pub cruor: u32,
     pub bayld: u32,
     pub steps: Vec<Step>,
+}
+
+impl Visit {
+    /// The name the player sees: a point's shown one.
+    pub fn shown(&self) -> &str {
+        points()
+            .iter()
+            .find(|p| p.zone == self.zone && p.name == self.name)
+            .map_or(self.name.as_str(), |p| p.shown.as_str())
+    }
 }
 
 impl Chain {
@@ -554,6 +634,23 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 })
                 .collect()
         };
+        let params = |list: Option<&str>| -> Result<[i32; 8], String> {
+            let mut p = [0i32; 8];
+            let Some(list) = list.filter(|s| *s != "-") else {
+                return Ok(p);
+            };
+            let values: Vec<&str> = list.split(',').collect();
+            if values.len() > 8 {
+                return Err(at("at most eight parameters"));
+            }
+            for (slot, v) in p.iter_mut().zip(values) {
+                *slot = match v {
+                    "left" => LEFT,
+                    v => v.parse().map_err(|_| at("parameter"))?,
+                };
+            }
+            Ok(p)
+        };
         match (f[0], f.len()) {
             ("quest", 13) => {
                 let fame = pairs(f[5], ':')?;
@@ -576,6 +673,13 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     title: opt(f[10], 65535)?.map(|v| v as u16),
                     item: opt(f[11], 65535)?.map(|v| v as u16),
                     key_item: opt(f[12], u32::from(MAX_KEY_ITEM))?.map(|v| v as u16),
+                    more_fame: fame
+                        .iter()
+                        .skip(1)
+                        .map(|(a, l)| (*a as u8, *l as u8))
+                        .collect(),
+                    holds: None,
+                    reached: None,
                     job: None,
                     unlocks: None,
                     artifact: None,
@@ -591,10 +695,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     steps: Vec::new(),
                 };
                 if chain.name.is_empty()
-                    || fame.len() > 1
-                    || chain
-                        .fame
-                        .is_some_and(|(a, l)| usize::from(a) >= AREAS || l > 9)
+                    || fame.iter().any(|(a, l)| *a as usize >= AREAS || *l > 9)
                     || out.iter().any(|c| (c.log, c.id) == (chain.log, chain.id))
                     || out.last().is_some_and(|c| c.steps.is_empty())
                 {
@@ -617,19 +718,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                         _ => return Err(at("when")),
                     },
                     monster: None,
-                    params: {
-                        let mut p = [0i32; 8];
-                        if let Some(list) = f.get(6).filter(|s| **s != "-") {
-                            let values: Vec<&str> = list.split(',').collect();
-                            if values.len() > 8 {
-                                return Err(at("at most eight parameters"));
-                            }
-                            for (slot, v) in p.iter_mut().zip(values) {
-                                *slot = v.parse().map_err(|_| at("parameter"))?;
-                            }
-                        }
-                        p
-                    },
+                    params: params(f.get(6).copied())?,
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
                     visits: Vec::new(),
@@ -734,17 +823,18 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 }
                 chain.steps.push(step);
             }
-            ("visit", 2) => {
+            ("visit", 2) | ("visit", 3) => {
+                let params = params(f.get(2).copied())?;
                 let visits = f[1]
                     .split(' ')
                     .map(|v| {
                         let p: Vec<&str> = v.split(':').collect();
                         match p.as_slice() {
-                            [zone, npc, event] if !npc.is_empty() => Ok((
-                                num(zone, 65535)? as u16,
-                                npc.replace('_', " "),
-                                num(event, 65535)? as u16,
-                            )),
+                            [zone, npc, event] if !npc.is_empty() => Ok(Visit {
+                                zone: num(zone, 65535)? as u16,
+                                name: npc.replace('_', " "),
+                                event: opt(event, 65535)?.map(|e| e as u16),
+                            }),
                             _ => Err(at("visit row")),
                         }
                     })
@@ -753,13 +843,13 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                 let twice = |i: usize| {
                     visits[..i]
                         .iter()
-                        .any(|v| (v.0, &v.1) == (visits[i].0, &visits[i].1))
+                        .any(|v| (v.zone, &v.name) == (visits[i].zone, &visits[i].name))
                 };
                 if chain.steps.is_empty() || visits.len() > VISITS || (0..visits.len()).any(twice) {
                     return Err(at("visit row"));
                 }
                 chain.steps.push(Step {
-                    zone: visits[0].0,
+                    zone: visits[0].zone,
                     target: String::new(),
                     event: None,
                     trade: Vec::new(),
@@ -768,7 +858,7 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     pay: 0,
                     night: false,
                     monster: None,
-                    params: [0; 8],
+                    params,
                     gifts: Vec::new(),
                     rainbow: Vec::new(),
                     visits,
@@ -901,12 +991,33 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     return Err(at("worn row"));
                 }
             }
+            ("show", 2) | ("each", 2) => {
+                let items: Vec<(u16, u16)> = pairs(f[1], 'x')?
+                    .into_iter()
+                    .map(|(i, c)| (i as u16, c.max(1) as u16))
+                    .collect();
+                let step = out
+                    .last_mut()
+                    .and_then(|c| c.steps.last_mut())
+                    .filter(|s| !s.visits.is_empty() && !items.is_empty())
+                    .ok_or_else(|| at("a show or each row after a visit row"))?;
+                let slot = if f[0] == "show" {
+                    &mut step.trade
+                } else {
+                    &mut step.gifts
+                };
+                if !slot.is_empty() {
+                    return Err(at("a second show or each row"));
+                }
+                *slot = items;
+            }
             ("gift", 2) => {
                 let gifts = pairs(f[1], 'x')?;
                 let step = out
                     .last_mut()
                     .and_then(|c| c.steps.last_mut())
-                    .ok_or_else(|| at("a gift before a step"))?;
+                    .filter(|s| s.visits.is_empty())
+                    .ok_or_else(|| at("a gift after a step"))?;
                 if gifts.is_empty() {
                     return Err(at("gift row"));
                 }
@@ -1012,6 +1123,25 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
                     return Err(at("begun row"));
                 }
                 chain.begun = quests;
+            }
+            ("holds", 2) => {
+                let key = num(f[1], u32::from(MAX_KEY_ITEM))? as u16;
+                let chain = out
+                    .last_mut()
+                    .filter(|c| c.steps.is_empty() && c.holds.is_none())
+                    .ok_or_else(|| at("a holds row after its quest row"))?;
+                chain.holds = Some(key);
+            }
+            ("reached", 3) => {
+                let (steps, quest) = (num(f[2], 200)? as u8, pairs(f[1], ':')?);
+                let chain = out
+                    .last_mut()
+                    .filter(|c| c.steps.is_empty() && c.reached.is_none())
+                    .ok_or_else(|| at("a reached row after its quest row"))?;
+                let [(log, id)] = quest[..] else {
+                    return Err(at("reached row"));
+                };
+                chain.reached = Some((log as u8, id as u16, steps));
             }
             ("wings", 3) => {
                 let mission = num(f[1], 54)? as u8;
@@ -1247,12 +1377,12 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
     if out.last().is_some_and(|c| c.steps.is_empty()) {
         return Err("quest-chains.tsv: a quest without steps".into());
     }
-    // A rewarded item is handed over at a resident or point.
+    // A rewarded item is handed over at a resident or point, or on arriving.
     if out.iter().any(|c| {
         (c.item.is_some()
-            && c.steps.last().is_some_and(|s| {
-                s.monster.is_some() || s.arrive || s.kills > 0 || !s.visits.is_empty()
-            }))
+            && c.steps
+                .last()
+                .is_some_and(|s| s.monster.is_some() || s.kills > 0 || !s.visits.is_empty()))
             || (c.artifact.is_some()
                 && c.steps
                     .last()
@@ -1268,6 +1398,10 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
         };
         if !c.after.iter().all(carried)
             || !c.begun.iter().all(carried)
+            || !c.reached.iter().all(|(l, q, steps)| {
+                out.iter()
+                    .any(|p| (p.log, p.id) == (*l, *q) && usize::from(*steps) < p.steps.len())
+            })
             || !c
                 .steps
                 .iter()
@@ -1297,10 +1431,15 @@ pub fn parse_chains(source: &str) -> Result<Vec<Chain>, String> {
             }
         }
         // A key item a step asks for is the reward of a carried quest.
-        if c.steps.iter().filter_map(|s| s.needs_key).any(|k| {
-            !out.iter().any(|o| o.key_item == Some(k))
-                && !table().iter().any(|q| q.key_item == Some(k))
-        }) {
+        if c.steps
+            .iter()
+            .filter_map(|s| s.needs_key)
+            .chain(c.holds)
+            .any(|k| {
+                !out.iter().any(|o| o.key_item == Some(k))
+                    && !table().iter().any(|q| q.key_item == Some(k))
+            })
+        {
             return Err(format!(
                 "quest-chains.tsv: {} needs a key item no carried quest rewards",
                 c.name
@@ -1396,25 +1535,37 @@ pub const QUEST_KEY_SOURCE: &str = include_str!("../content/lsb/quest-key-items.
 pub struct Lent {
     pub log: u8,
     pub id: u16,
-    /// (the step that does it, whether it gives, the key item), in order.
-    pub rows: Vec<(u8, bool, u16)>,
+    /// What each step does, in order.
+    pub rows: Vec<LentRow>,
+}
+/// One key item a quest gives or takes back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LentRow {
+    /// The step that does it, and which visit of it when the step is a round.
+    pub step: u8,
+    pub visit: Option<u8>,
+    pub gives: bool,
+    pub key: u16,
 }
 impl Lent {
-    /// What a character holds of it after `done` steps: each key item its
-    /// rows named, and whether they left it with the character.
-    fn after(&self, done: usize) -> impl Iterator<Item = (u16, bool)> + '_ {
-        let rows = &self.rows[..self
-            .rows
-            .iter()
-            .take_while(|(step, ..)| usize::from(*step) < done)
-            .count()];
-        rows.iter()
-            .enumerate()
-            .filter(|(i, (.., key))| !rows[i + 1..].iter().any(|(.., k)| k == key))
-            .map(|(_, (_, gives, key))| (*key, *gives))
+    /// What a character holds of it after `done` steps, with the visits
+    /// `seen` of the round under way: each key item its rows named, and
+    /// whether they left it with the character.
+    fn after(&self, done: usize, seen: u32) -> Vec<(u16, bool)> {
+        let mut out: Vec<(u16, bool)> = Vec::new();
+        for r in &self.rows {
+            let step = usize::from(r.step);
+            if step < done || (step == done && r.visit.is_some_and(|v| seen >> v & 1 == 1)) {
+                match out.iter_mut().find(|(k, _)| *k == r.key) {
+                    Some(last) => last.1 = r.gives,
+                    None => out.push((r.key, r.gives)),
+                }
+            }
+        }
+        out
     }
     fn gives(&self, key: u16) -> bool {
-        self.rows.iter().any(|(_, gives, k)| *gives && *k == key)
+        self.rows.iter().any(|r| r.gives && r.key == key)
     }
 }
 
@@ -1434,6 +1585,11 @@ fn parse_lent(source: &str) -> Result<Vec<Lent>, String> {
         };
         let chain = chain(log, id).ok_or_else(|| bad("no such quest of several steps"))?;
         let last = chain.steps.len() as u8 - 1;
+        // "3" is a step, "3.1" a visit of a step that is a round.
+        let (step, visit) = match step.split_once('.') {
+            Some((s, v)) => (s, Some(v)),
+            None => (step, None),
+        };
         let step = match step {
             "end" => last,
             s => s
@@ -1442,6 +1598,14 @@ fn parse_lent(source: &str) -> Result<Vec<Lent>, String> {
                 .filter(|s| *s <= last)
                 .ok_or_else(|| bad("step"))?,
         };
+        let visit = visit
+            .map(|v| {
+                v.parse()
+                    .ok()
+                    .filter(|v: &u8| usize::from(*v) < chain.steps[usize::from(step)].visits.len())
+                    .ok_or_else(|| bad("visit"))
+            })
+            .transpose()?;
         let gives = match verb {
             "gain" => true,
             "lose" => false,
@@ -1463,10 +1627,15 @@ fn parse_lent(source: &str) -> Result<Vec<Lent>, String> {
             });
         }
         let rows = &mut out.last_mut().expect("just pushed").rows;
-        if rows.last().is_some_and(|(s, ..)| *s > step) {
+        if rows.last().is_some_and(|r| r.step > step) {
             return Err(bad("steps out of order"));
         }
-        rows.push((step, gives, key));
+        rows.push(LentRow {
+            step,
+            visit,
+            gives,
+            key,
+        });
     }
     Ok(out)
 }
@@ -1706,12 +1875,34 @@ pub fn parse(source: &str) -> Result<Vec<Quest>, String> {
         if trade.is_empty() || f[2].is_empty() {
             return Err(at("a name and a trade"));
         }
+        let (fame_first, fame_points) = match f[15].split_once('/') {
+            Some((first, again)) => (Some(small(num(first)?, 1000)? as u16), again),
+            None => (None, f[15]),
+        };
         let fame_gain = match opt(f[14])? {
             Some(a) => Some((
                 small(a, AREAS as u32 - 1)? as u8,
-                small(num(f[15])?, 1000)? as u16,
+                small(num(fame_points)?, 1000)? as u16,
             )),
             None => None,
+        };
+        // "~3:6" asks for a quest accepted or completed, "3:6" for one
+        // completed.
+        let quests = |begun: bool| -> Result<Vec<(u8, u16)>, String> {
+            f[20]
+                .split(' ')
+                .filter(|q| *q != "-" && q.starts_with('~') == begun)
+                .map(|q| {
+                    let (l, q) = q
+                        .trim_start_matches('~')
+                        .split_once(':')
+                        .ok_or_else(|| at("pair"))?;
+                    Ok((
+                        small(num(l)?, LOGS as u32 - 1)? as u8,
+                        small(num(q)?, QUESTS as u32 - 1)? as u16,
+                    ))
+                })
+                .collect()
         };
         let key_item = match opt(f[19])? {
             Some(k) => Some(small(k, u32::from(MAX_KEY_ITEM))? as u16),
@@ -1749,15 +1940,9 @@ pub fn parse(source: &str) -> Result<Vec<Quest>, String> {
                 .map(|t| small(t, 65535).map(|t| t as u16))
                 .transpose()?,
             key_item,
-            after: pairs(f[20], ':')?
-                .into_iter()
-                .map(|(l, q)| {
-                    Ok((
-                        small(l, LOGS as u32 - 1)? as u8,
-                        small(q, QUESTS as u32 - 1)? as u16,
-                    ))
-                })
-                .collect::<Result<Vec<_>, String>>()?,
+            after: quests(false)?,
+            begun: quests(true)?,
+            fame_first,
         };
         if out
             .last()
@@ -1775,7 +1960,7 @@ pub fn parse(source: &str) -> Result<Vec<Quest>, String> {
             return Err(format!("quests.tsv: {} needs a quest not carried", q.name));
         }
         // A rewarded item must be one the engine can hand over.
-        if q.item.is_some_and(|i| crate::crafting::item(i).is_none()) {
+        if q.item.is_some_and(|i| !holdable(i)) {
             return Err(format!("quests.tsv: {} rewards an unknown item", q.name));
         }
     }
@@ -2103,14 +2288,14 @@ pub fn pages(ledger: &Ledger, held: impl Fn(u16) -> u16) -> Vec<Page> {
                             .iter()
                             .enumerate()
                             .filter(|(i, _)| seen >> i & 1 == 0)
-                            .map(|(_, (zone, name, _))| {
+                            .map(|(_, v)| {
                                 let area =
-                                    crate::warp_network::area_name(*zone).unwrap_or("its area");
-                                format!("{name} in {area}")
+                                    crate::warp_network::area_name(v.zone).unwrap_or("its area");
+                                format!("{} in {area}", v.shown())
                             })
                             .collect();
                         body = format!(
-                            "Active\n\nNext: speak with everyone, {} / {} done; still {}",
+                            "Active\n\nNext: in any order, {} / {} done; still {}",
                             step.visits.len() - left.len(),
                             step.visits.len(),
                             left.join(", ")
@@ -2362,7 +2547,17 @@ impl Ledger {
                 let open = level >= chain.level
                     && chain
                         .fame
-                        .is_none_or(|(area, needed)| self.fame_level(area) >= needed)
+                        .iter()
+                        .chain(&chain.more_fame)
+                        .all(|(area, needed)| self.fame_level(*area) >= *needed)
+                    && chain.holds.is_none_or(|k| self.has_key(k))
+                    && chain.reached.is_none_or(|(l, q, steps)| {
+                        match (self.status(l, q), crate::quest_log::chain(l, q)) {
+                            (Status::Completed, _) => true,
+                            (Status::Accepted, Some(c)) => self.steps_done(c) >= usize::from(steps),
+                            _ => false,
+                        }
+                    })
                     && chain
                         .after
                         .iter()
@@ -2489,7 +2684,7 @@ impl Ledger {
     }
     /// The quest under way whose round of visits still wants `name` of
     /// `zone`: the visit's number and event.
-    pub fn visit(&self, zone: u16, name: &str) -> Option<(&'static Chain, usize, u16)> {
+    pub fn visit(&self, zone: u16, name: &str) -> Option<(&'static Chain, usize, &'static Visit)> {
         chains()
             .iter()
             .filter(|c| self.status(c.log, c.id) == Status::Accepted)
@@ -2500,8 +2695,8 @@ impl Ledger {
                     .visits
                     .iter()
                     .enumerate()
-                    .find(|(i, (z, n, _))| *z == zone && n == name && seen >> i & 1 == 0)?;
-                Some((c, i, v.2))
+                    .find(|(i, v)| v.zone == zone && v.name == name && seen >> i & 1 == 0)?;
+                Some((c, i, v))
             })
     }
     /// Visit `n` of the round `chain` is on is made. Returns whether every
@@ -2723,21 +2918,21 @@ impl Ledger {
         let mut out = [0u8; KEY_BYTES];
         // Lent by a quest, unless another has taken it since.
         for quest in lent() {
-            let done = match self.status(quest.log, quest.id) {
+            let (done, seen) = match self.status(quest.log, quest.id) {
                 Status::Available => continue,
-                Status::Completed => usize::MAX,
+                Status::Completed => (usize::MAX, 0),
                 Status::Accepted => match chain(quest.log, quest.id) {
-                    Some(c) => self.steps_done(c),
+                    Some(c) => (self.steps_done(c), self.count(c)),
                     None => continue,
                 },
             };
-            for (key, held) in quest.after(done) {
+            for (key, held) in quest.after(done, seen) {
                 let taken = held
                     && lent().iter().any(|other| {
                         (other.log, other.id) != (quest.log, quest.id)
                             && !other.gives(key)
                             && self.status(other.log, other.id) == Status::Completed
-                            && other.rows.iter().any(|(_, _, k)| *k == key)
+                            && other.rows.iter().any(|r| r.key == key)
                     });
                 if held && !taken {
                     out[usize::from(key / 8)] |= 1 << (key % 8);
@@ -2842,6 +3037,10 @@ impl Ledger {
             .after
             .iter()
             .any(|(l, q)| self.status(*l, *q) != Status::Completed)
+            || quest
+                .begun
+                .iter()
+                .any(|(l, q)| self.status(*l, *q) == Status::Available)
         {
             return Some("an earlier quest");
         }
@@ -2866,7 +3065,7 @@ impl Ledger {
         let first = self.status(quest.log, quest.id) != Status::Completed;
         self.set_status(quest.log, quest.id, Status::Completed);
         if let Some((area, points)) = quest.fame_gain {
-            self.add_fame(area, points);
+            self.add_fame(area, quest.fame_first.filter(|_| first).unwrap_or(points));
         }
         if let Some(key) = quest.key_item.filter(|_| first) {
             self.grant_key(key);
@@ -2926,10 +3125,64 @@ impl Ledger {
         }
         b
     }
+    /// The record as an older build wrote it (`version` 1 to 4): what the
+    /// tests of older saves read.
+    #[doc(hidden)]
+    pub fn encode_as(&self, version: u8) -> Vec<u8> {
+        let now = self.encode();
+        let mut b = now[..RECORD_SIZE_V1].to_vec();
+        b[0] = version;
+        if version >= 2 {
+            b.extend_from_slice(&now[RECORD_SIZE_V1..RECORD_SIZE_V2]);
+        }
+        for count in &self.counts[..CHAINS_V4] {
+            match version {
+                3 => b.extend_from_slice(&(*count as u16).to_le_bytes()),
+                4 => b.extend_from_slice(&count.to_le_bytes()),
+                _ => {}
+            }
+        }
+        b
+    }
+    /// A record older than version 5: its quests' steps under the table of
+    /// now ([`REWRITTEN`]).
+    fn renumber(&mut self) {
+        // Cooks Pride asks Maysoon no more: Hoist the Jelly Roger does.
+        const COOKS_PRIDE: u16 = 3 << 8 | 16;
+        for (slot, count) in self.chains.iter_mut().zip(&mut self.counts) {
+            let (log, id) = ((slot.0 >> 8) as u8, slot.0 & 0xff);
+            if slot.1 == 0 {
+                continue;
+            }
+            if let Some((.., steps)) = REWRITTEN.iter().find(|r| (r.0, r.1) == (log, id)) {
+                if let Some((step, seen)) = steps.get(usize::from(slot.1) - 1) {
+                    // A round begins with its visits; another step that
+                    // moved keeps what it had counted.
+                    if *seen > 0 || *step != slot.1 {
+                        *count = *seen;
+                    }
+                    slot.1 = *step;
+                }
+            }
+        }
+        if let Some(slot) = self
+            .chains
+            .iter_mut()
+            .find(|(k, s)| *s > 0 && *k == COOKS_PRIDE)
+        {
+            let soup = slot.1 > 2;
+            slot.1 = 1;
+            if soup {
+                self.set_status(2, 51, Status::Completed);
+            }
+        }
+    }
     pub fn decode(b: &[u8]) -> Result<Self, String> {
         // Older builds' records: version 1 has no step progress, version 2
-        // no counts, version 3 counts of 16 bits.
+        // no counts, version 3 counts of 16 bits, version 4 fewer quests
+        // under way.
         let known = (b.len() == RECORD_SIZE && b[0] == VERSION)
+            || (b.len() == RECORD_SIZE_V4 && b[0] == 4)
             || (b.len() == RECORD_SIZE_V3 && b[0] == 3)
             || (b.len() == RECORD_SIZE_V2 && b[0] == 2)
             || (b.len() == RECORD_SIZE_V1 && b[0] == 1);
@@ -2953,15 +3206,19 @@ impl Ledger {
             );
             at += 4;
         }
-        if b.len() >= RECORD_SIZE_V2 {
-            for slot in &mut out.chains {
+        let (version, slots) = match b[0] {
+            VERSION => (VERSION, CHAINS),
+            older => (older, CHAINS_V4),
+        };
+        if version >= 2 {
+            for slot in &mut out.chains[..slots] {
                 *slot = (u16::from_le_bytes([b[at], b[at + 1]]), b[at + 2]);
                 at += 3;
             }
         }
-        let wide = b.len() == RECORD_SIZE;
-        if wide || b.len() == RECORD_SIZE_V3 {
-            for count in &mut out.counts {
+        let wide = version >= 4;
+        if version >= 3 {
+            for count in &mut out.counts[..slots] {
                 let low = u32::from(u16::from_le_bytes([b[at], b[at + 1]]));
                 *count = low;
                 at += 2;
@@ -2970,6 +3227,9 @@ impl Ledger {
                     at += 2;
                 }
             }
+        }
+        if version < 5 {
+            out.renumber();
         }
         out.validate()?;
         Ok(out)
@@ -3045,7 +3305,7 @@ mod tests {
         // Making the Grade: three steps at two residents.
         assert!(!chain(2, 4).unwrap().minimal());
         let c = counts();
-        assert_eq!((c.full, c.minimal), (395, 131), "{c:?}");
+        assert_eq!((c.full, c.minimal), (396, 130), "{c:?}");
     }
 
     #[test]

@@ -1909,11 +1909,13 @@ impl Record {
         {
             return Err("Invalid fishing gear".into());
         }
+        // Any fishing item: an older build kept some here that are in the bag
+        // now (`crafting_actions::settle_dropped_gear` moves them).
         let held = self.creel.held();
         if held.windows(2).any(|w| w[0].0 == w[1].0)
             || held
                 .iter()
-                .any(|(id, n)| !creel_item(*id) || *n > CREEL_STACK)
+                .any(|(id, n)| item(*id).is_none() || *n > CREEL_STACK)
         {
             return Err("Invalid fishing creel".into());
         }

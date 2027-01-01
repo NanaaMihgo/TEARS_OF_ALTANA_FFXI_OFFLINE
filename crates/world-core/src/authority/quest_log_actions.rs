@@ -336,7 +336,7 @@ pub(super) fn person(zone: u16, name: &str) -> bool {
                 .map(|at| (at.0, at.1.as_str()));
             let steps = ql::chains().iter().flat_map(|c| &c.steps).flat_map(|s| {
                 std::iter::once((s.zone, s.target.as_str()))
-                    .chain(s.visits.iter().map(|v| (v.0, v.1.as_str())))
+                    .chain(s.visits.iter().map(|v| (v.zone, v.name.as_str())))
             });
             let skills = ql::weapon_skill_quests()
                 .iter()
@@ -558,19 +558,8 @@ fn chain_talk(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
             }
         };
         // The rewarded item must fit before anything is taken.
-        if let Some(item) = chain.item.filter(|_| last) {
-            let given = if ql::pouch_item(item) {
-                state.quest_log.collect(item)
-            } else {
-                state.fish_give(item, 1)
-            };
-            if !given {
-                state.battle.push(
-                    now,
-                    Kind::LimitBreakEvent("Make room for the quest's reward first."),
-                );
-                return true;
-            }
+        if last && !give_reward(state, chain) {
+            return true;
         }
         if let Some((c, piece)) = artifact {
             if !claim_artifact(state, c, piece) {
@@ -859,21 +848,34 @@ pub(super) fn carry(state: &mut State, actor: u32, to: Option<u8>) {
     }
 }
 
-/// One of the residents a round of visits (`ql::Step::visits`) still wants:
-/// their event plays, and the last one moves the quest on.
+/// One of the residents or points a round of visits (`ql::Step::visits`)
+/// still wants: it hands over what each does, its event plays, and the last
+/// one moves the quest on.
 fn visit(state: &mut State, zone: u16, name: &str, actor: u32) -> bool {
-    let Some((chain, n, event)) = state.quest_log.visit(zone, name) else {
+    let Some((chain, n, here)) = state.quest_log.visit(zone, name) else {
         return false;
     };
-    if state.quest_log.visited(chain, n) {
-        move_on(state, chain, "You have spoken with everyone (F4).");
+    let step = &chain.steps[state.quest_log.steps_done(chain)];
+    // What each of them asks to see (a petition to sign) is held.
+    if step.trade.iter().any(|(i, c)| held(state, *i) < *c) {
+        return false;
+    }
+    let all = state.quest_log.visited(chain, n);
+    let left = step.visits.len() as i32 - state.quest_log.count(chain).count_ones() as i32;
+    let params = step.params.map(|p| if p == ql::LEFT { left } else { p });
+    if all {
+        // `move_on` gives this last visit's gifts.
+        move_on(state, chain, "That was the last of them (F4).");
     } else {
+        give(state, &step.gifts);
         state.battle.push(
             state.clock.ticks(),
-            Kind::LimitBreakEvent("One more is spoken with (F4 lists who is left)."),
+            Kind::LimitBreakEvent("One more is done (F4 lists what is left)."),
         );
     }
-    play(state, zone, actor, event);
+    if let Some(event) = here.event {
+        play_with(state, zone, actor, event, params);
+    }
     true
 }
 
@@ -1185,6 +1187,23 @@ fn rainbow(state: &mut State, zone: u16) {
     }
 }
 
+/// Hand over the item `chain` is completed for, if it has one. `false`, with
+/// the log saying so, where there is no room for it.
+fn give_reward(state: &mut State, chain: &ql::Chain) -> bool {
+    let given = match chain.item {
+        None => true,
+        Some(item) if ql::pouch_item(item) => state.quest_log.collect(item),
+        Some(item) => state.fish_give(item, 1),
+    };
+    if !given {
+        state.battle.push(
+            state.clock.ticks(),
+            Kind::LimitBreakEvent("Make room for the quest's reward first."),
+        );
+    }
+    given
+}
+
 #[cfg(test)]
 pub(super) fn arrive(state: &mut State) {
     arrive_beside(state, false);
@@ -1227,6 +1246,10 @@ pub(super) fn arrive_beside(state: &mut State, playing: bool) {
         state
             .battle
             .push(state.clock.ticks(), Kind::QuestAccepted(chain.code()));
+    }
+    // So does a quest whose reward has no room: it ends on a later arrival.
+    if done + 1 >= chain.steps.len() && !give_reward(state, chain) {
+        return;
     }
     // An artifact quest that ends on this arrival waits for the gates.
     match artifact_gate(state, chain, done + 1 >= chain.steps.len()) {
@@ -1789,27 +1812,35 @@ mod tests {
             (wounds.steps.len(), son.steps.len(), path.steps.len()),
             (7, 3, 1)
         );
-        // Every step names a resident or a point of its zone.
+        // Every step names a resident or a point of its zone, and so does
+        // every visit of a round.
+        let stands = |zone: u16, name: &str| {
+            crate::lsb_npcs::rows()
+                .iter()
+                .any(|r| r.zone == zone && r.name == name)
+                || ql::points()
+                    .iter()
+                    .any(|p| p.zone == zone && p.name == name)
+        };
         for c in ql::chains() {
             for s in c.steps.iter().filter(|s| {
-                s.monster.is_none()
-                    && !s.fell
-                    && !s.arrive
-                    && s.kills == 0
-                    && s.rainbow.is_empty()
-                    && s.visits.is_empty()
+                s.monster.is_none() && !s.fell && !s.arrive && s.kills == 0 && s.rainbow.is_empty()
             }) {
                 assert!(
-                    crate::lsb_npcs::rows()
-                        .iter()
-                        .any(|r| r.zone == s.zone && r.name == s.target)
-                        || ql::points()
-                            .iter()
-                            .any(|p| p.zone == s.zone && p.name == s.target),
+                    !s.visits.is_empty() || stands(s.zone, &s.target),
                     "{} {}",
                     c.name,
                     s.target
                 );
+                for v in &s.visits {
+                    assert!(stands(v.zone, &v.name), "{} {}", c.name, v.name);
+                }
+            }
+        }
+        // Every quest a small one waits for is carried.
+        for q in ql::table() {
+            for (log, id) in &q.begun {
+                assert!(ql::chain(*log, *id).is_some(), "{}", q.name);
             }
         }
         let mut h = host(244);
@@ -1870,10 +1901,8 @@ mod tests {
         );
         assert_eq!(ql::point(126, 0x0107_e185).unwrap().name, "Nightflowers");
         // An older build's record (no step progress) still reads.
-        let mut v1 = l.encode()[..ql::RECORD_SIZE_V1].to_vec();
-        v1[0] = 1;
         assert_eq!(
-            ql::Ledger::decode(&v1).unwrap().status(3, 19),
+            ql::Ledger::decode(&l.encode_as(1)).unwrap().status(3, 19),
             ql::Status::Completed
         );
     }
@@ -2172,10 +2201,12 @@ mod tests {
             let chain = ql::chain(log, id).unwrap_or_else(|| panic!("{log}:{id}"));
             let mut h = moved(230, None);
             let tallied = chain.steps.iter().filter_map(|s| s.tally.as_ref());
+            let reached = chain.reached.map(|(l, q, _)| (l, q));
             for (l, q) in chain
                 .after
                 .iter()
                 .chain(&chain.begun)
+                .chain(&reached)
                 .chain(tallied.flat_map(|t| &t.1))
             {
                 h.state.quest_log.mark(*l, *q, ql::Status::Completed);
@@ -2292,13 +2323,14 @@ mod tests {
                     }
                 } else if !step.visits.is_empty() {
                     // In the reverse of the written order: any will do.
-                    for (zone, name, event) in step.visits.iter().rev() {
-                        h = moved(*zone, Some(&h.state));
-                        assert!(talk(&mut h.state, target(*zone, name)), "{here} {name}");
-                        assert!(matches!(
+                    for v in step.visits.iter().rev() {
+                        h = moved(v.zone, Some(&h.state));
+                        let name = &v.name;
+                        assert!(talk(&mut h.state, target(v.zone, name)), "{here} {name}");
+                        assert!(v.event.is_none_or(|event| matches!(
                             h.state.resident_talk.unwrap().show,
-                            Show::Event { event: e, .. } if e == *event
-                        ));
+                            Show::Event { event: e, .. } if e == event
+                        )));
                     }
                 } else if step.monster.is_some() {
                     beat(&mut h.state, chain);
@@ -2551,12 +2583,7 @@ mod tests {
         }
         l.advance(wounds);
         // The version 3 bytes: the same fields, with 16-bit counts.
-        let now = l.encode();
-        let mut old = now[..ql::RECORD_SIZE_V2].to_vec();
-        old[0] = 3;
-        for c in now[ql::RECORD_SIZE_V2..].chunks(4) {
-            old.extend_from_slice(&c[..2]);
-        }
+        let mut old = l.encode_as(3);
         assert_eq!(old.len(), ql::RECORD_SIZE_V3);
         let loaded = ql::Ledger::decode(&old).unwrap();
         assert_eq!(loaded, l);
@@ -2567,8 +2594,159 @@ mod tests {
         assert!(ql::Ledger::decode(&old).is_err());
     }
 
+    /// A save of 0.142.0-rc29 (record version 4) inside a quest whose steps
+    /// have changed since finds its place again: what was done stays done.
+    #[test]
+    fn an_rc29_record_finds_its_place_in_a_changed_quest() {
+        // Its record with quest `log`:`id` at `done` steps.
+        let at = |log: u8, id: u16, done: u8| {
+            let mut l = ql::Ledger::default();
+            let chain = ql::chain(log, id).unwrap();
+            l.advance(chain);
+            let mut old = l.encode_as(4);
+            old[ql::RECORD_SIZE_V1 + 2] = done;
+            (ql::Ledger::decode(&old).unwrap(), chain)
+        };
+        // Grimy Signposts: two of the four cleaned, and all four.
+        let (l, signs) = at(0, 66, 3);
+        assert_eq!((l.steps_done(signs), l.count(signs)), (1, 0b11));
+        assert!(l.visit(104, "Signpost 2").is_none());
+        assert!(l.visit(104, "Signpost 3").is_some());
+        let (l, signs) = at(0, 66, 5);
+        assert_eq!((l.steps_done(signs), l.count(signs)), (2, 0));
+        // Save the Clock Tower and An Explorer's Footsteps: the last one left.
+        let (l, tower) = at(3, 3, 10);
+        assert_eq!((l.steps_done(tower), l.count(tower)), (1, (1 << 9) - 1));
+        let (l, steps) = at(4, 19, 18);
+        assert_eq!((l.steps_done(steps), l.count(steps)), (2, 0));
+        // A fight already won is not fought again.
+        let (l, kaede) = at(1, 60, 4);
+        assert_eq!(l.steps_done(kaede), 5);
+        assert!(l.keys().any(|k| k == 257), "the coral found there");
+        let (l, taste) = at(5, 3, 2);
+        assert_eq!(l.steps_done(taste), 4);
+        // Cook's Pride with the soup already made.
+        let (l, pride) = at(3, 16, 3);
+        assert_eq!(l.steps_done(pride), 1);
+        assert_eq!(l.status(2, 51), ql::Status::Completed);
+        let (l, _) = at(3, 16, 2);
+        assert_eq!(l.status(2, 51), ql::Status::Available);
+        // Every older place of every changed quest reads.
+        for (log, id, steps) in [
+            (0, 66, 6),
+            (1, 62, 6),
+            (3, 3, 12),
+            (3, 61, 8),
+            (5, 9, 6),
+            (4, 19, 19),
+            (1, 60, 7),
+            (1, 73, 4),
+            (5, 3, 4),
+            (3, 16, 4),
+        ] {
+            for done in 1..steps {
+                let (l, chain) = at(log, id, done);
+                assert!(l.steps_done(chain) > 0, "{log}:{id} {done}");
+            }
+        }
+    }
+
+    /// Save the Clock Tower (Jeuno 3): the ten sign in any order, each only
+    /// with the petition in hand, and their lines count who is left.
+    #[test]
+    fn the_petition_is_signed_in_any_order() {
+        let tower = ql::chain(3, 3).unwrap();
+        let mut h = host(244);
+        h.state.quest_log.advance(tower);
+        let (souren, baudin) = (resident(244, "Souren"), resident(244, "Baudin"));
+        assert!(!visit(&mut h.state, 244, "Souren", souren), "no petition");
+        give(&mut h.state, &[(555, 1)]);
+        assert!(visit(&mut h.state, 244, "Souren", souren));
+        let said = |h: &Authority| match h.state.resident_talk.unwrap().show {
+            Show::Event { event, params } => (event, params[0]),
+            _ => panic!("an event"),
+        };
+        assert_eq!(said(&h), (182, 9));
+        assert!(!visit(&mut h.state, 244, "Souren", souren), "once");
+        assert!(visit(&mut h.state, 244, "Baudin", baudin));
+        assert_eq!(said(&h), (177, 8));
+        assert_eq!(held(&h.state, 555), 1, "he hands it back");
+        let pages = ql::pages(&h.state.quest_log, |_| 1);
+        let page = pages.iter().find(|p| p.key == Some((3, 3))).unwrap();
+        assert!(page.body.contains("2 / 10 done"), "{}", page.body);
+    }
+
+    /// An Explorer's Footsteps (other areas 19): each monument gives its
+    /// tablet, whichever is found first. The Opo-opo and I opens with the
+    /// three flowers of Even More Gullible's Travels, before its end.
+    #[test]
+    fn each_monument_gives_a_tablet_and_a_half_done_quest_opens_another() {
+        let steps = ql::chain(4, 19).unwrap();
+        let mut h = host(103);
+        h.state.quest_log.advance(steps);
+        let here = ql::points()
+            .iter()
+            .find(|p| p.zone == 103 && p.name == "Stone Monument")
+            .unwrap()
+            .id;
+        assert!(visit(&mut h.state, 103, "Stone Monument", here));
+        assert!(!visit(&mut h.state, 103, "Stone Monument", here));
+        assert_eq!(held(&h.state, 570), 1);
+        assert_eq!(h.state.quest_log.count(steps), 0b1000);
+        let (travels, opo) = (ql::chain(5, 9).unwrap(), ql::chain(5, 11).unwrap());
+        let l = &mut h.state.quest_log;
+        for done in 1..=3 {
+            assert!(l.next_step(opo, 75).is_none());
+            l.advance(travels);
+            assert_eq!(l.steps_done(travels), done);
+        }
+        assert!(l.next_step(opo, 75).is_some());
+        assert_eq!(l.status(5, 9), ql::Status::Accepted);
+    }
+
+    /// Far more quests than sixteen can be under way at once.
+    #[test]
+    fn forty_quests_are_under_way_at_once() {
+        let mut l = ql::Ledger::default();
+        let begun: Vec<&ql::Chain> = ql::chains()
+            .iter()
+            .filter(|c| c.steps.len() > 1)
+            .take(40)
+            .collect();
+        for c in &begun {
+            l.advance(c);
+        }
+        let kept = ql::Ledger::decode(&l.encode()).unwrap();
+        assert_eq!(kept, l);
+        assert!(begun.iter().all(|c| kept.steps_done(c) == 1));
+    }
+
     /// Blade of Darkness (Bastok 28): Gumbah, the Zeruhn Mines, a hundred
     /// defeats, Beadeaux.
+    /// A quest that ends as the character arrives hands over its reward there,
+    /// and waits for a later arrival while there is no room.
+    #[test]
+    fn a_quest_that_ends_on_an_arrival_pays_its_item() {
+        let future = ql::chain(7, 61).unwrap();
+        let last = future.steps.len() - 1;
+        assert!(future.steps[last].arrive);
+        let ring = future.item.unwrap();
+        for room in [false, true] {
+            let mut h = host(future.steps[last].zone);
+            for _ in 0..last {
+                h.state.quest_log.advance(future);
+            }
+            if !room {
+                // It is Rare: no room for a second.
+                assert!(h.state.fish_give(ring, 1));
+            }
+            arrive(&mut h.state);
+            assert_eq!(held(&h.state, ring), 1);
+            let done = h.state.quest_log.status(7, 61) == ql::Status::Completed;
+            assert_eq!(done, room);
+        }
+    }
+
     #[test]
     fn arrivals_and_counted_defeats_are_steps_of_a_quest() {
         let blade = ql::chain(1, 28).unwrap();
@@ -2593,9 +2771,7 @@ mod tests {
         // The count rides in the record.
         let bytes = h.state.quest_log.encode();
         assert_eq!(ql::Ledger::decode(&bytes).unwrap().count(blade), 99);
-        let mut v2 = bytes[..ql::RECORD_SIZE_V2].to_vec();
-        v2[0] = 2;
-        let old = ql::Ledger::decode(&v2).unwrap();
+        let old = ql::Ledger::decode(&h.state.quest_log.encode_as(2)).unwrap();
         assert_eq!((old.steps_done(blade), old.count(blade)), (2, 0));
         defeated(&mut h.state, 7);
         assert_eq!(
@@ -2895,6 +3071,26 @@ mod tests {
         }
         // Blade of Evil begins on arriving in Beadeaux.
         assert!(ql::chain(1, 59).unwrap().steps[0].arrive);
+    }
+
+    /// A save of 0.142.0-rc29 with a Fish Scale Shield in the creel and a Bowl
+    /// of Nashmau Stew in the quest pouch opens, and both go where they are
+    /// kept now.
+    #[test]
+    fn what_an_older_build_kept_elsewhere_moves_over() {
+        let mut creel = crate::fishing::Record::default().encode();
+        let count = creel.len() - 2;
+        creel[count..].copy_from_slice(&1u16.to_le_bytes());
+        creel.extend_from_slice(&12316u16.to_le_bytes());
+        creel.extend_from_slice(&2u16.to_le_bytes());
+        let mut h = host(172);
+        h.state.fishing = crate::fishing::Record::decode(&creel).unwrap().0;
+        assert!(h.state.quest_log.collect(5595));
+        crate::authority::crafting_actions::settle_dropped_gear(&mut h.state);
+        assert!(h.state.fishing.creel.is_empty());
+        assert_eq!(h.state.fish_held(12316), 2);
+        assert_eq!(h.state.quest_log.pouch(5595), 0);
+        assert_eq!(h.state.fish_held(5595), 1);
     }
 
     /// Fallen Comrades' silver name tag (13116) is a piece monsters drop: a bag
@@ -3367,8 +3563,11 @@ mod tests {
         let mut keep = trials.to_vec();
         keep.push((2, 9));
         others_done(s, &keep);
-        assert!(!chain_talk(s, 238, "Leepe-Hoppe", leepe), "fame");
-        s.quest_log.add_fame(2, u16::MAX);
+        // All three nations and Norg.
+        for area in [2, 0, 1, 5] {
+            assert!(!chain_talk(s, 238, "Leepe-Hoppe", leepe), "fame {area}");
+            s.quest_log.add_fame(area, u16::MAX);
+        }
         assert!(chain_talk(s, 238, "Leepe-Hoppe", leepe));
         assert_eq!(s.quest_log.status(2, 9), ql::Status::Accepted);
         for (log, id) in &trials[..5] {

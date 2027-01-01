@@ -503,7 +503,7 @@ fn quests(state: &State) -> Vec<Hint> {
                 let step = c.steps.get(ledger.steps_done(c))?;
                 let anywhere = step.kills > 0 || !step.rainbow.is_empty();
                 let seen = ledger.count(c);
-                let round: Vec<&(u16, String, u16)> = step
+                let round: Vec<&quest_log::Visit> = step
                     .visits
                     .iter()
                     .enumerate()
@@ -511,7 +511,7 @@ fn quests(state: &State) -> Vec<Hint> {
                     .map(|(_, v)| v)
                     .collect();
                 hint.zones = if !round.is_empty() {
-                    round.iter().map(|v| v.0).collect()
+                    round.iter().map(|v| v.zone).collect()
                 } else if anywhere {
                     Vec::new()
                 } else {
@@ -519,10 +519,13 @@ fn quests(state: &State) -> Vec<Hint> {
                 };
                 hint.who = if let Some(v) = round
                     .iter()
-                    .find(|v| Some(v.0) == here(state))
+                    .find(|v| Some(v.zone) == here(state))
                     .or(round.first())
                 {
-                    Who::Named(v.1.clone())
+                    quest_log::points()
+                        .iter()
+                        .find(|p| p.zone == v.zone && p.name == v.name)
+                        .map_or(Who::Named(v.name.clone()), |p| Who::Id(p.id))
                 } else if step.arrive || anywhere {
                     Who::Holding(String::new())
                 } else if step.fell {

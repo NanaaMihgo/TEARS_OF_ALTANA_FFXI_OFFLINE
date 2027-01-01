@@ -1170,7 +1170,7 @@ not served, and it follows Death and Rebirth), and Beneath a Blood Red
 Sky, The
 Wyrm God and Meanwhile, Back on Abyssea (Abyssea - Empyreal Paradox and
 Shinryu's battlefield are not served). Each of these quests under way
-takes one of the sixteen places the quest log keeps for quests of
+takes one of the 128 places the quest log keeps for quests of
 several steps. None of this has been played by a person.
 Abyssea's notorious monster pops (`world_core::abyssea_nms`,
 LandSandBoat's ??? scripts and `xi.abyssea.mob` as data): the 132 ??? of
@@ -1311,11 +1311,15 @@ them. 526 quests are carried (the count grows as the reference's scripts
 are turned into step lists, each with its monsters called at their ??? or
 standing while wanted, and unsupplied rewards left out; ten of Abyssea's twenty carried quests
 are counted, the other ten cannot be completed yet: see Story; the
-Assault promotion tests are not counted here). Of them, 395 are full
-quests and 131 are minimal ones: only an accepting scene and an item
+Assault promotion tests are not counted here). Of them, 396 are full
+quests and 130 are minimal ones: only an accepting scene and an item
 trade at the same resident (at most two steps, both at that resident,
 the last handing over items or gil, with no fight, place, worn item or
-time window). The project counts the minimal ones as carried by its own
+time window). Known differences from
+LandSandBoat: The Moonlit Path pays gil and offers no choice, A Job for the
+Consortium cannot end in being caught with the goods, the braziers of Save My
+Sister are lit in a fixed order, and The Truth Lies Hid and Chasing Shadows do
+not ask for the quests before them. The project counts the minimal ones as carried by its own
 policy; a test computes both numbers from the tables
 (`world_core::quest_log::counts`), so they stay true. The count was kept
 by hand before (352) and had fallen behind the tables. Eight of them are quests the reference
@@ -1371,8 +1375,7 @@ Puppetmaster (No Strings Attached), Ranger (The Fanged One), Ninja
 (Ayame and Kaede), Paladin (A Squire's Test, A Squire's Test II, A
 Knight's Test) and Dark Knight (Blade of Darkness: its hundred defeats
 count with any weapon, as the engine has no Chaosbringer) and Samurai
-(Forge Your Destiny: its halves in a fixed order, and without the
-Mumeito, which the engine has no item for) and Scholar (A Little
+(Forge Your Destiny: its halves in a fixed order) and Scholar (A Little
 Knowledge: its last step does not ask for a two-hour ability) and Blue
 Mage (An Empty Vessel: the divination's answers are not read, and the
 item asked for is always the Dangruf Stone, taken at its spot in the

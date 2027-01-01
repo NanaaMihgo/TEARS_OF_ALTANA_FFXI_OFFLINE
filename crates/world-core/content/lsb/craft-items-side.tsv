@@ -2,7 +2,7 @@
 #   table lists (world_core::side_systems), kept in the satchel
 #   (world_core::crafting): Garrison's pages, the Brigand's and Pirate's
 #   Charts, the unappraised items, the guilds' furniture and signboards, the
-#   abjurations and what they make.
+#   abjurations and what they make, and the quest rewards that are not worn.
 # SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server
 #   commit 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29)
 # LICENSE: GPL-3.0-or-later (the LandSandBoat project's licence; this file is a data
@@ -123,3 +123,13 @@
 9127	Cyllenian Abjuration Hands	1	0	0	61520	0	0	0
 9128	Cyllenian Abjuration Legs	1	0	0	61520	0	0	0
 9129	Cyllenian Abjuration Feet	1	0	0	61520	0	0	0
+5674	Aileen's Delight	1	3198	0	58968	0	0	0
+131	Stationery Set	1	51	0	24656	0	0	0
+2312	Chocobo Egg	1	0	0	28784	0	0	0
+132	Tableware Set	1	2345	34	4	0	0	0
+133	Tea Set	1	2478	34	4	0	0	0
+89	Wastebasket	1	519	0	24656	0	0	0
+256	Hume M Mannequin	1	0	0	61520	0	0	0
+5267	Chunk of Shu'Meyo Salt	1	0	44	5636	0	0	0
+5493	Corsair Die	1	79	60	34444	0	0	0
+5595	Bowl of Nashmau Stew	1	100	55	1580	0	0	0

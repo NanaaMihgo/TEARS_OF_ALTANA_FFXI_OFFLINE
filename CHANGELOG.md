@@ -75,6 +75,17 @@ game data.
   the one who gave it.
 - An artifact quest you could accept can be finished: Enveloped in Darkness no
   longer waits for the level of its boots.
+- Every quest was compared with LandSandBoat and the game's own scenes:
+  - Places and people a quest lets you visit in any order can be visited in any
+    order: signposts, signers, stone monuments, chest items.
+  - Steps that were left out are there, such as the Diary of Mukunda in Faded
+    Promises and Angelica in A Question of Taste.
+  - Fame, level and earlier quests are asked for as in the original. Borghertz's
+    gloves begin while the artifact quest is under way.
+  - 56 rewards the game had no item for are in it, so that their quests no
+    longer leave them out.
+  - More than sixteen quests of several steps can be under way at once (128).
+  A quest under way in your save goes on where it was.
 - "???" spots, doors, levers and quest places no longer show a floating book:
   only their green name, the "???" on the ground. Field Manuals and Grounds
   Tomes are still books.

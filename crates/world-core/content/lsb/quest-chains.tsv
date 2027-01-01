@@ -376,6 +376,10 @@
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
 # data only: numbers, names and each quest's steps written as data (no Lua
 # code); see NOTICE and docs/research/provenance.md.
+# The rewards some notes below still call "not an item the engine has" are items
+# of the engine now (content/lsb/drop-gear.tsv, craft-items-side.tsv) and stand in
+# their rows; so are the any-order rounds (`visit`) some notes describe as steps
+# in a fixed order.
 # Modified: only the steps that move a quest on are kept (not the lines an
 # NPC speaks in between). ENGINE-AUTHORED: Chocobo's Wounds' waits between
 # feedings are left out and every feeding takes one grass; Save My Son's
@@ -1877,7 +1881,7 @@ step	244	Chocobo	99	534x1	any
 step	244	Chocobo	59	534x1	any
 step	244	Chocobo	60	534x1	any
 step	244	Chocobo	-	534x1	any
-quest	3	5	Save My Son	30	-	3:4	2100	3	30	152	-	-
+quest	3	5	Save My Son	30	-	3:4	2100	3	30	152	13110	-
 step	245	_6t2	164	-	any
 step	126	Nightflowers	0	-	night
 step	245	_6t2	163	-	any
@@ -1892,7 +1896,7 @@ step	230	Valderotaux	888	-	any
 step	244	Rhea_Myuliah	10115	-	any
 step	82	Glowing_Pebbles	100	-	any
 step	244	Laila	10118	-	any
-quest	6	6	Luck of the Draw	30	-	-	0	-	0	442	-	1754
+quest	6	6	Luck of the Draw	30	-	-	0	-	0	442	5493	1754
 unlocks	17
 step	50	Ratihb	547	-	any
 step	50	Mafwahb	548	-	any
@@ -1916,7 +1920,7 @@ step	54	qm10	214	-	any
 step	50	Ghatsad	264	-	any
 step	50	Ghatsad	265	-	any
 step	50	Iruki-Waraki	266	-	any
-quest	2	31	The Fanged One	30	-	-	0	2	20	211	-	1748
+quest	2	31	The Fanged One	30	-	-	0	2	20	211	13117	1748
 unlocks	11
 step	241	Perih_Vashai	351	-	any
 hunt	120	Old_Sabertooth	17268808
@@ -1929,6 +1933,7 @@ step	236	Kagetora	241	-	any
 step	236	Ensetsu	242	-	any
 hunt	173	Korroloka_Leech	17486187
 call	qm2	1	-	again	6403+0	You are suddenly overcome with a sense of foreboding...	17486188 17486189
+step	173	qm2	-	-	any
 step	236	Ensetsu	245	-	any
 step	252	Ryoma	95	-	any
 step	236	Ensetsu	246	-	any
@@ -1940,7 +1945,7 @@ step	230	Balasiel	625	-	any
 step	193	qm2	-	-	any
 step	193	qm3	-	-	any
 step	230	Balasiel	626	-	any
-quest	0	29	A Knights Test	30	-	0:19	0	0	30	209	-	1744
+quest	0	29	A Knights Test	30	-	0:19	0	0	30	209	12306	1744
 unlocks	7
 step	230	Balasiel	627	-	any
 step	230	Cahaurme	633	-	any
@@ -1953,7 +1958,7 @@ step	234	Gumbah	99	-	any
 arrive	172	130
 kills	100
 arrive	147	121
-quest	5	129	Forge Your Destiny	30	-	-	0	5	30	193	-	1749
+quest	5	129	Forge Your Destiny	30	-	-	0	5	30	193	17809	1749
 unlocks	12
 step	252	Jaucribaix	25	-	any	1153,1152,1153
 step	252	Aeka	44	-	any	1152,1151,1152
@@ -2041,7 +2046,7 @@ hunt	103	Marchelute	17199566
 call	qm2	1	-	-	7704+0	You sense a foul presence.	-
 gift	1096x1
 step	231	Narcheral	690	1096x1	any
-quest	2	66	The Three Magi	40	-	-	0	2	20	-	-	-
+quest	2	66	The Three Magi	40	-	-	0	2	20	187	-	-
 job	4
 artifact	4
 step	242	Chumimi	260	-	any	0,613,0,0,0,1104
@@ -2228,8 +2233,7 @@ quest	3	61	Scattered into Shadow	50	-	3:60	0	3	30	-	-	-
 job	9
 artifact	9	6
 step	244	Brutus	141	-	any
-step	204	Underground_Pool_1	20	-	any
-step	204	Underground_Pool_3	21	-	any
+visit	204:Underground_Pool_1:20 204:Underground_Pool_3:21
 hunt	204	Dabotz's_Ghost	17613129
 step	204	Underground_Pool_2	18	-	any
 step	244	Brutus	144	-	any
@@ -2599,13 +2603,13 @@ step	256	Vaulois	2590	-	any
 step	256	Kongramm	2592	-	any
 step	258	qm_sluice_gate_6	2802	-	any
 step	256	Vaulois	2591	-	any
-quest	6	15	Cook a Roon	0	-	-	0	-	0	-	-	-
+quest	6	15	Cook a Roon	0	-	-	0	-	0	-	5595	-
 step	53	Ququroon	241	-	any
 step	53	Ququroon	243	5455x1 5453x1 5136x1 5456x1 5454x1	any
 quest	6	14	Fear of the Dark Ii	0	-	-	200	-	0	440	-	-
 step	48	Suldiran	14	-	any
 step	48	Suldiran	16	2163x2	any
-quest	6	16	The Die Is Cast	0	-	-	0	-	0	-	-	-
+quest	6	16	The Die Is Cast	0	-	-	0	-	0	-	15770	-
 step	50	Ratihb	591	-	any
 step	50	Ekhu_Pesshyadha	592	-	any
 step	53	Jijiroon	245	-	any
@@ -2617,11 +2621,11 @@ quest	1	17	Forever to Hold	0	1:2	-	300	1	80	89	-	-
 step	236	Qiji	123	-	any
 step	236	Romilda	125	12497x1	any
 step	236	Qiji	126	-	any
-quest	1	5	Out of Ones Shell	0	1:2	1:4	0	1	120	82	-	-
+quest	1	5	Out of Ones Shell	0	1:2	1:4	0	1	120	82	12501	-
 step	236	Ronan	82	-	any
 step	236	Ronan	84	17397x3	any
 step	236	Ronan	86	-	any
-quest	1	18	Till Death Do Us Part	0	-	1:17	2000	1	160	90	-	-
+quest	1	18	Till Death Do Us Part	0	1:3	1:17	2000	1	160	90	-	-
 step	236	Romilda	128	-	any
 step	236	Romilda	129	12721x1	any
 quest	7	10	Seeing Spots	0	-	-	3000	-	0	540	-	-
@@ -2637,10 +2641,10 @@ quest	0	4	Father and Son	0	-	-	0	0	30	64	17391	-
 step	231	Ailbeche	508	-	any
 step	230	Exoroche	542	-	any
 step	231	Ailbeche	509	-	any
-quest	2	3	Making Amends	0	2:2	-	0	2	75	122	-	-
+quest	2	3	Making Amends	0	2:2	-	1500	2	75	122	-	-
 step	240	Hakkuru-Rinkuru	274	-	any
 step	240	Hakkuru-Rinkuru	277	937x1	any
-quest	1	33	Beadeaux Smog	0	1:4	-	0	1	30	94	-	-
+quest	1	33	Beadeaux Smog	0	1:4	-	0	1	30	94	17284	-
 step	237	High_Bear	731	-	any
 step	147	qm1	-	-	any
 step	237	High_Bear	732	-	any
@@ -2656,12 +2660,12 @@ quest	1	23	Past Perfect	0	1:2	-	0	1	110	-	12560	-
 step	236	Evi	130	-	any
 step	108	qm1	-	-	any
 step	236	Evi	131	-	any
-quest	1	7	The Elevenths Hour	0	1:3	1:6	0	1	30	85	-	-
+quest	1	7	The Elevenths Hour	0	1:3	1:6	0	1	30	85	16629	-
 step	234	Elki	-	-	any
 step	143	Old_Toolbox	23	-	any
 step	234	Elki	44	-	any
 step	234	Babenn	45	-	any
-quest	7	5	The Dawn of Delectability	0	-	-	0	-	0	-	-	-
+quest	7	5	The Dawn of Delectability	0	-	-	0	-	0	-	19101	-
 step	94	Ranpi-Monpi	117	-	any
 step	238	Ranpi-Monpi	978	-	any
 step	238	Ranpi-Monpi	983	5660x1 5661x1 5662x1 5473x1	any
@@ -2677,22 +2681,22 @@ step	26	Quelveuiat	119	-	any
 hunt	24	Splinterspine_Grukjuk	16875774
 call	qm_hard_days_knight	1	-	-	7736+0	Wait, you sense a murderous presence...!	-
 step	26	Quelveuiat	121	-	any
-quest	5	132	Stop Your Whining	10	5:4	-	0	5	75	261	-	-
+quest	5	132	Stop Your Whining	10	5:4	-	0	5	75	261	4952	-
 step	252	Washu	21	-	any
 step	124	qm2	-	-	any
 step	252	Washu	23	-	any
-quest	5	136	The Sahagins Stash	5	5:4	-	0	5	75	269	-	-
+quest	5	136	The Sahagins Stash	5	5:4	-	0	5	75	269	4946	-
 step	252	Laisrean	33	-	any
 step	176	qm2	1	-	any
 step	252	Laisrean	35	-	any
-quest	0	60	The Generals Secret	0	0:2	-	0	0	30	-	-	-
+quest	0	60	The Generals Secret	0	0:2	-	0	0	30	-	16409	-
 step	233	Curilla	55	-	any
 step	139	Hot_Springs	-	-	any
 step	233	Curilla	54	-	any
 quest	2	32	Curses Foiled Again 1	0	-	-	0	2	80	-	17081	-
 step	239	Shantotto	171	-	any
 step	239	Shantotto	173	880x2 928x1	any
-quest	2	10	Star Struck	0	-	-	0	2	20	-	-	-
+quest	2	10	Star Struck	0	-	-	0	2	20	-	12502	-
 step	239	Koru-Moru	197	-	any
 step	239	Koru-Moru	211	582x1	any
 quest	4	0	Rycharde the Chef	0	-	-	1500	2	120	181	-	-
@@ -2711,7 +2715,7 @@ quest	0	27	A Purchase of Arms	0	0:2	0:4	0	-	0	73	17090	-
 step	230	Helbort	594	-	any
 step	104	Alexius	5	-	any
 step	230	Helbort	607	-	any
-quest	0	114	Atellounes Lament	0	0:2	7:10	0	0	30	-	-	-
+quest	0	114	Atellounes Lament	0	0:2	7:10	0	0	30	-	15008	-
 step	230	Atelloune	890	-	any
 step	230	Atelloune	891	2506x1	any
 quest	0	68	Trouble At the Sluice	0	0:3	0:61	0	-	0	-	16706	-
@@ -2719,7 +2723,7 @@ step	231	Belgidiveau	57	-	any
 step	167	Novalmauge	15	-	any
 step	167	Novalmauge	17	959x1	any
 step	231	Belgidiveau	56	-	any
-quest	1	21	Mom the Adventurer	0	-	-	200	1	20	92	-	-
+quest	1	21	Mom the Adventurer	0	-	-	200	1	20	92	4096	-
 step	235	Nbu_Latteh	230	-	any
 step	234	Roh_Latteh	95	13454x1	any
 step	235	Nbu_Latteh	233	-	any
@@ -2733,7 +2737,7 @@ quest	1	22	The Signpost Marks the Spot	0	1:2	1:21	0	1	50	96	12601	-
 step	235	Nbu_Latteh	235	-	any
 step	108	Signpost	-	-	any
 step	234	Roh_Latteh	96	-	any
-quest	0	31	Black Tiger Skins	0	0:3	0:15	0	0	30	75	-	-
+quest	0	31	Black Tiger Skins	0	0:3	0:15	0	0	30	75	13119	-
 step	230	Hanaa_Punaa	576	-	any
 step	230	Hanaa_Punaa	577	861x3	any
 quest	0	30	The Medicine Woman	0	0:3	0:7	2100	0	30	74	-	-
@@ -2761,23 +2765,24 @@ step	249	Vera	131	-	any
 step	249	Vera	135	542x1	any
 step	249	Vera	136	541x1	any
 step	249	Vera	137	540x1	any
-quest	5	137	Its Not Your Vault	0	5:3	-	0	5	50	-	-	-
+quest	5	137	Its Not Your Vault	5	5:3	-	0	5	50	-	4961	-
 step	252	Keal	36	-	any
 step	176	qm3	-	-	any
 step	252	Keal	38	-	any
 quest	0	117	Thick Shells	0	0:2	-	750	0	30	71	-	-
 step	232	Vounebariont	516	-	any
 step	232	Vounebariont	514	889x5	any
-quest	0	26	Undying Flames	0	-	-	0	0	30	62	-	-
+quest	0	26	Undying Flames	0	0:2	-	0	0	30	62	13211	-
 step	231	Pagisalis	562	-	any
 step	231	Pagisalis	563	913x2	any
 quest	2	51	Hoist the Jelly Roger	0	-	-	0	2	30	-	-	-
+begun	3:16
 step	238	Maysoon	10000	-	any
 step	238	Maysoon	10001	4508x1	any
-quest	2	60	Paying Lip Service	0	-	-	200	2	60	140	-	-
+quest	2	60	Paying Lip Service	0	-	-	150	2	60	140	-	-
 step	241	Tapoh_Lihzeh	477	-	any
 step	241	Tapoh_Lihzeh	479	912x3	any
-quest	5	7	Missionary Man	0	2:3	-	0	2	30	-	-	-
+quest	5	7	Missionary Man	0	2:3	-	0	2	30	-	4728	-
 step	250	Rauteinot	137	-	any
 step	250	Rauteinot	139	1146x1	any
 step	231	Mulaujeant	698	-	any
@@ -2787,31 +2792,31 @@ quest	2	2	A Crisis in the Making	0	2:2	-	400	2	75	-	-	-
 step	238	Ranpi-Monpi	258	-	any
 step	145	Altar_of_Offerings	53	-	any
 step	238	Ranpi-Monpi	267	-	any
-quest	2	52	Something Fishy	0	-	-	0	2	60	-	-	-
+quest	2	52	Something Fishy	0	-	-	70	2	60	-	-	-
 step	240	Tokaka	208	-	any
 step	240	Tokaka	210	4360x1	any
 quest	9	74	Exotic Delicacies	0	-	-	0	-	0	-	5975	-
 step	256	Flapano	2860	-	any
 step	256	Flapano	2861	5954x2	any
-quest	1	86	Too Many Chefs	0	-	-	0	1	30	-	-	-
+quest	1	86	Too Many Chefs	0	1:5	-	0	1	30	-	5674	-
 step	237	Ferghus	946	-	any
 step	237	Leonhardt	948	-	any
 step	87	Raginmund	112	-	any
 step	237	Leonhardt	950	2527x1	any
 step	237	Ferghus	947	-	any
 step	235	Umberto	473	-	any
-quest	0	18	Gates to Paradise	0	0:2	-	0	0	30	52	-	-
+quest	0	18	Gates to Paradise	0	0:2	-	0	0	30	52	13584	-
 step	231	Olbergieut	619	-	any
 step	102	Faurbellant	-	-	any
 step	231	Olbergieut	620	-	any
-quest	2	39	Creepy Crawlies	0	-	-	600	-	0	116	-	-
+quest	2	39	Creepy Crawlies	0	-	-	600	2	15	116	-	-
 step	241	Illu_Bohjaa	333	-	any
 step	241	Illu_Bohjaa	335	816x3	any
-quest	0	2	Rosel the Armorer	0	-	-	0	-	0	54	-	-
+quest	0	2	Rosel the Armorer	0	-	-	200	-	0	54	-	-
 step	230	Rosel	523	-	any
 step	231	Guilerme	507	-	any
 step	230	Rosel	527	-	any
-quest	2	64	Acting in Good Faith	10	2:4	-	0	2	30	50	-	-
+quest	2	64	Acting in Good Faith	10	2:4	-	0	2	30	50	4732	-
 step	238	Gantineux	10019	-	any
 step	195	qm1	50	-	any
 step	238	Gantineux	10021	-	any
@@ -2830,18 +2835,20 @@ step	239	Shantotto	180	-	any
 step	239	Hiwon-Biwon	182	-	any
 gift	552x1
 step	239	Shantotto	183	17316x2 940x1 552x1	any
-quest	1	27	The Usual	0	1:5	1:26	0	1	30	105	-	-
+quest	1	27	The Usual	0	1:5	1:26	0	1	30	105	17170	-
 step	236	Hilda	134	-	any
 step	236	Hilda	135	4386x1	any
 step	237	Raibaht	510	-	any
 step	236	Hilda	136	-	any
-quest	1	73	Faded Promises	20	1:4	-	0	1	10	288	-	-
+quest	1	73	Faded Promises	20	1:4	-	0	1	10	288	17775	-
 job	13
 step	237	Romualdo	802	-	any
 step	237	Ayame	803	-	any
+step	143	Treasure_Chest	-	-	any
+step	236	Kagetora	296	-	any
 step	237	Ayame	804	-	any
 step	237	Alois	805	-	any
-quest	1	36	The Wisdom of Elders	0	-	-	0	1	120	-	-	-
+quest	1	36	The Wisdom of Elders	0	-	-	0	1	120	-	12500	-
 step	236	Benita	174	-	any
 step	236	Benita	176	928x1	any
 quest	7	0	Lost in Translocation	0	-	-	2000	-	0	-	-	1881
@@ -2850,14 +2857,14 @@ step	175	Erik	3	-	any
 step	175	Gravestone	4	-	any
 step	175	Sarcophagus_map_quest	5	-	any
 step	84	Thorben	107	-	any
-quest	3	92	Chocobo On the Loose	20	-	-	0	-	0	-	-	-
+quest	3	92	Chocobo On the Loose	20	-	-	0	-	0	-	2312	-
 step	244	Brutus	10093	-	any
 step	102	Chocobo_Tracks	209	-	any
 step	230	Hantileon	-	-	any
 step	244	Brutus	10095	-	any
 step	244	Brutus	10100	-	any
 step	244	Brutus	10109	-	any
-quest	4	66	A Bitter Past	0	-	-	0	-	0	-	-	-
+quest	4	66	A Bitter Past	0	-	-	0	-	0	-	13139	-
 step	26	Frescheque	151	-	any
 step	26	Raminey	152	-	any
 step	26	Equette	153	-	any
@@ -2865,7 +2872,7 @@ hunt	24	Blackbone_Frazdiz	16875775
 call	qm_bitter_past	1	-	-	6403+0	You are suddenly overcome with a sense of foreboding...	-
 step	24	qm_bitter_past	-	-	any
 step	26	Frescheque	154	-	any
-quest	5	193	The Missing Piece	10	4:4	-	0	-	0	-	-	-
+quest	5	193	The Missing Piece	10	4:4	-	0	-	0	272	4729	-
 step	247	Alfesar	6	-	any
 step	208	qm5	-	-	any
 step	247	Alfesar	8	-	any
@@ -2877,12 +2884,12 @@ step	235	Michea	315	-	any
 step	235	Michea	317	653x1	any
 step	235	Michea	318	-	any
 step	230	Femitte	665	-	any
-quest	2	63	Curses Foiled a Golem	10	2:4	2:33	0	2	120	47	-	-
+quest	2	63	Curses Foiled a Golem	10	2:4	2:33	0	2	120	46	4870	-
 step	239	Shantotto	340	-	any
 step	111	Torino-Samarino	104	-	any
 step	204	_no4	14	-	any
 step	239	Shantotto	342	-	any
-quest	7	4	Redeeming Rocks	0	-	-	0	-	0	-	-	-
+quest	7	4	Redeeming Rocks	0	-	-	0	-	0	-	15998	-
 step	94	Kocco_Ehllek	108	-	any
 step	94	Rohn_Ehlbalna	114	-	any
 step	94	Kocco_Ehllek	109	-	any
@@ -2896,17 +2903,22 @@ quest	2	37	Making Headlines	0	-	-	560	-	0	126	-	-
 step	238	Naiko-Paneiko	665	-	any
 step	241	Umumu	381	-	any
 step	238	Naiko-Paneiko	674	-	any
-quest	2	29	Reap What You Sow	0	-	-	0	2	75	-	-	-
+quest	2	29	Reap What You Sow	0	-	-	500	2	75	-	131	-
 step	238	Mashuu-Ajuu	463	-	any
+gift	572x1
 step	238	Mashuu-Ajuu	475	4565x1	any
 quest	5	3	A Question of Taste	0	2:6	-	3000	-	0	-	-	-
 step	250	Etteh_Sulaej	44	-	any
+step	238	Angelica	771	-	any
+step	250	Etteh_Sulaej	47	-	any
 hunt	159	Trompe_L'Oeil	17428487
 call	Stone_Picture_Frame_QoT	1	-	-	-	-	-
-step	250	Etteh_Sulaej	47	-	any
+step	159	Stone_Picture_Frame_QoT	-	-	any
 step	250	Etteh_Sulaej	50	-	any
 quest	1	10	Breaking Stones	0	1:2	-	400	1	30	-	-	-
 step	235	Horatius	100	-	any
+step	191	qm2	110	-	any
+gift	553x1
 step	235	Horatius	101	553x1	any
 quest	4	23	The Rescue	0	4:1	-	5000	4	30	180	-	403
 step	248	Thunder_Hawk	80	-	any
@@ -2921,16 +2933,16 @@ step	234	Pavvke	92	13116x1	any
 quest	2	62	Twinstone Bonding	0	2:2	-	900	2	80	42	17154	-
 step	241	Gioh_Ajihri	487	-	any
 step	241	Gioh_Ajihri	490	13360x1	any
-quest	0	77	Starting a Flame	0	-	-	0	-	0	-	-	-
+quest	0	77	Starting a Flame	0	-	-	100	-	0	-	-	-
 step	230	Legata	37	-	any
 step	230	Legata	36	768x4	any
-quest	0	69	The Merchants Bidding	0	-	-	0	-	0	-	-	-
+quest	0	69	The Merchants Bidding	0	-	-	120	0	30	-	-	-
 step	230	Parvipon	90	-	any
 step	230	Parvipon	89	856x3	any
-quest	0	79	Warding Vampires	0	-	-	0	-	0	43	-	-
+quest	0	79	Warding Vampires	0	0:3	-	900	-	0	43	-	-
 step	231	Maloquedil	24	-	any
 step	231	Maloquedil	23	1018x2	any
-quest	2	28	Teachers Pet	0	-	-	0	2	8	-	-	-
+quest	2	28	Teachers Pet	0	-	-	250	2	75	-	-	-
 step	238	Moreno-Toeno	438	-	any
 step	238	Moreno-Toeno	440	847x1 4368x1	any
 quest	6	66	Rat Race	0	-	-	0	-	0	-	-	-
@@ -2966,7 +2978,7 @@ gift	600x1
 step	100	Aaveleon	100	600x1	any
 gift	601x1
 step	230	Glenne	513	601x1	any
-quest	0	1	Waters of the Cheval	0	-	-	0	0	30	63	-	-
+quest	0	1	Waters of the Cheval	0	-	-	0	0	30	63	13183	-
 step	231	Miageau	504	-	any
 step	231	Nouveil	571	-	any
 gift	602x1
@@ -2987,6 +2999,7 @@ step	232	Gulemont	605	-	any
 step	100	qm1	-	-	any
 step	232	Gulemont	607	-	any
 quest	0	101	Exit the Gambler	0	-	-	0	-	0	51	-	391
+reward	exp	2000
 step	231	Aurege	521	-	any
 step	230	Varchet	638	-	any
 step	231	Aurege	516	-	any
@@ -2994,12 +3007,13 @@ quest	1	37	Groceries	0	-	-	0	1	75	-	13594	-
 step	234	Tami	110	-	any
 step	172	Zelman	162	-	any
 step	234	Tami	113	4376x1	any
-quest	1	49	Altanas Sorrow	0	1:4	-	0	1	30	49	-	-
+quest	1	49	Altanas Sorrow	10	1:4	-	0	1	30	49	4731	-
 step	234	Virnage	141	-	any
 step	200	qm1	-	-	any
 step	234	Virnage	143	-	any
 step	231	Eperdur	679	-	any
 quest	2	30	Glyph Hanger	0	-	-	0	2	120	-	-	393
+reward	exp	2000
 step	238	Hariga-Origa	381	-	any
 step	115	Ipupu	47	-	any
 step	238	Hariga-Origa	385	-	any
@@ -3016,6 +3030,7 @@ step	238	Furakku-Norakku	404	-	any
 step	230	Hae_Jakhya	611	-	any
 step	238	Furakku-Norakku	410	-	any
 quest	2	12	A Smudge On Ones Record	0	2:4	2:13	5000	2	120	-	-	411
+reward	exp	2000
 step	238	Hariga-Origa	413	-	any
 step	238	Hariga-Origa	417	637x1 4382x1	any
 quest	2	16	Water Way to Go	0	2:3	2:15	900	2	40	-	-	-
@@ -3037,7 +3052,7 @@ hunt	198	Ichorous_Ire	17588225
 call	Fossil_Rock_9	1	-	-	7051+2	A large fossil has been excavated from here.	-
 gift	16511x1
 step	239	Koru-Moru	224	16511x1	any
-quest	2	15	Overnight Delivery	0	2:2	2:14	0	2	100	-	-	-
+quest	2	15	Overnight Delivery	0	2:2	2:14	0	2	100	-	12590	-
 step	238	Kenapa-Keppa	336	-	any
 step	238	Kenapa-Keppa	337	-	any
 step	238	Kenapa-Keppa	338	-	any
@@ -3060,11 +3075,11 @@ step	198	Rockwell	-	557x1	any
 step	198	Rockwell	52	-	any
 gift	556x1
 step	245	Kurou-Morou	196	556x1	any
-quest	3	6	A Candlelight Vigil	0	3:4	-	0	3	30	147	-	-
+quest	3	6	A Candlelight Vigil	0	3:4	-	0	3	30	147	13094	-
 step	244	Ilumida	192	-	any
 step	244	Ilumida	194	-	any
 needs	50
-quest	3	2	A Clock Most Delicate	0	3:2	-	1200	3	30	150	-	-
+quest	3	2	A Clock Most Delicate	0	3:2	-	1200	3	30	150	12727	-
 step	244	_6s2	118	-	any
 step	244	_6s2	202	-	any
 needs	19
@@ -3075,30 +3090,12 @@ needs	113
 quest	3	3	Save the Clock Tower	0	3:5	3:2	0	3	30	151	-	-
 step	245	Derrick	230	-	any	8,10
 gift	555x1
-step	246	Pitantimand	64	555x1	any	9
-gift	555x1
-step	245	Teigero-Bangero	74	555x1	any	8
-gift	555x1
-step	245	Zauko	50	555x1	any	7
-gift	555x1
-step	244	Baudin	177	555x1	any	6
-gift	555x1
-step	244	Collet	115	555x1	any	5
-gift	555x1
-step	244	Constance	180	555x1	any	4
-gift	555x1
-step	244	Monberaux	91	555x1	any	3
-gift	555x1
-step	244	Souren	182	555x1	any	2
-gift	555x1
-step	244	Zuber	126	555x1	any	1
-gift	555x1
-step	243	Radeivepart	160	555x1	any	0
-gift	555x1
+visit	246:Pitantimand:64 245:Teigero-Bangero:74 245:Zauko:50 244:Baudin:177 244:Collet:115 244:Constance:180 244:Monberaux:91 244:Souren:182 244:Zuber:126 243:Radeivepart:160	left
+show	555x1
 step	245	Derrick	231	555x1	any
-quest	3	21	The Clockmaster	0	3:5	3:3	0	3	30	141	-	-
+quest	3	21	The Clockmaster	0	3:5	3:3	0	3	30	141	17083	-
 step	244	_6s2	152	-	any
-quest	3	17	Tenshodo Membership	0	3:3	-	0	-	0	-	-	118
+quest	3	17	Tenshodo Membership	0	3:3	-	0	-	0	-	548	118
 step	245	Ghebi_Damomohe	106	-	any
 step	236	Jabbar	151	-	any
 step	245	Ghebi_Damomohe	107	-	any
@@ -3106,12 +3103,13 @@ quest	6	61	Delivering the Goods	0	-	-	0	-	0	-	-	-
 step	50	Fochacha	39	-	any
 step	50	Qutiba	40	-	any
 step	50	Fochacha	41	-	any
-quest	6	62	Vanishing Act	0	-	6:61	0	-	0	-	-	-
+gift	2184x3
+quest	6	62	Vanishing Act	0	-	6:61	0	-	0	-	2185	-
 step	50	Qutiba	42	-	any
 step	50	Fochacha	43	-	any
 step	51	Harvesting_Point	507	1020x1	any	-776
 step	50	Qutiba	45	-	any
-quest	6	12	A Taste of Honey	0	-	6:62	0	-	0	-	-	-
+quest	6	12	A Taste of Honey	0	-	6:62	0	-	0	-	5572	-
 step	50	Qutiba	579	-	any
 step	51	Pephredo_Hive_1	-	-	any
 gift	5562x1
@@ -3120,7 +3118,7 @@ gift	5562x1
 step	51	Pephredo_Hive_3	-	-	any
 gift	5562x1
 step	50	Qutiba	580	5562x3	any
-quest	6	13	Such Sweet Sorrow	0	-	-	0	-	0	-	-	-
+quest	6	13	Such Sweet Sorrow	0	-	-	0	-	0	-	15518	-
 step	50	Dabhuh	582	-	any
 arrive	79	29
 arrive	50	956
@@ -3130,7 +3128,7 @@ step	50	Ahaadah	1	-	any
 step	52	qm3	1	-	any
 hunt	52	Plague_Chigoe	16990417
 step	52	qm3	2	-	any
-quest	6	1	Arts and Crafts	0	-	-	0	-	0	-	-	-
+quest	6	1	Arts and Crafts	0	-	-	0	-	0	-	2185	-
 step	50	Hadahda	508	-	any
 step	50	Mhasbaf	510	-	any
 step	50	Mathlouq	511	-	any
@@ -3183,22 +3181,21 @@ step	235	Enu	332	-	any
 step	123	Logging_Point	205	1021x1	any	1192
 gift	1192x1
 step	235	Enu	334	1192x1	night
+gift	1236x4
 quest	1	62	A Test of True Love	0	1:6	1:43	10000	1	120	-	-	-
 step	236	Carmelo	270	-	any
-step	161	Treasure_Chest	-	-	any
-step	176	Treasure_Chest	-	-	any
-step	213	Treasure_Chest	-	-	any
+visit	161:Treasure_Chest:- 176:Treasure_Chest:- 213:Treasure_Chest:-
 step	236	Carmelo	272	-	any
 step	236	Carmelo	274	-	any
-quest	1	63	Lovers in the Dusk	0	1:6	1:62	0	1	120	-	-	-
+quest	1	63	Lovers in the Dusk	0	1:6	1:62	0	1	120	-	17346	-
 step	236	Carmelo	275	-	any
 step	121	qm4	204	-	any
-quest	1	47	Blade of Death	0	1:3	1:28	0	1	30	109	-	-
+quest	1	47	Blade of Death	0	1:3	1:28	0	1	30	109	16637	-
 step	234	Gumbah	130	-	any
 arrive	172	131
 kills	200
 step	196	qm2	10	-	any
-quest	1	65	Eco Warrior	0	1:1	-	5000	1	80	291	-	-
+quest	1	65	Eco Warrior	0	1:1	-	5000	1	80	291	4198	-
 step	236	Raifa	278	-	any
 step	196	Degga	13	-	any
 hunt	196	Pudding	17580338
@@ -3254,7 +3251,7 @@ step	252	Muzaffar	17	1199x4	any	1199,1199,1199
 quest	5	134	Everyones Grudge	0	5:2	-	0	5	80	268	-	291
 step	252	Magephaud	116	-	any	748,0,748
 step	252	Magephaud	118	748x3	any	748,0,748
-quest	5	192	Dont Forget the Antidote	0	4:4	-	0	4	60	262	-	-
+quest	5	192	Dont Forget the Antidote	0	4:4	-	0	4	60	262	16974	-
 step	247	Edigey	2	-	any	0,1209
 step	247	Edigey	4	1209x1	any	0,1209
 quest	5	2	Greetings to the Guardian	0	2:7	-	5000	2	100	259	-	-
@@ -3273,7 +3270,7 @@ step	250	_6y9	128	-	any
 step	250	Vah_Keshura	130	-	any
 step	159	Chef_Nonberry	27	1145x1	any
 step	250	Mhebi_Juhbily	133	-	any
-quest	5	139	Like Shining Leggings	0	5:3	-	0	5	100	267	-	-
+quest	5	139	Like Shining Leggings	0	5:3	-	0	5	100	267	4958	-
 step	252	Heizo	127	-	any
 step	252	Heizo	129	14117x10	any
 quest	0	11	Grave Concerns	0	0:1	-	560	0	30	57	-	-
@@ -3294,7 +3291,7 @@ step	232	Fontoumant	512	-	any
 gift	595x1
 step	232	Thierride	539	595x1	any
 step	232	Fontoumant	515	-	any
-quest	0	3	The Pickpocket	0	-	-	0	0	30	60	-	-
+quest	0	3	The Pickpocket	0	-	-	0	0	30	60	16667	-
 step	232	Miene	502	-	any
 step	232	Altiret	547	-	any
 step	232	Miene	549	-	any
@@ -3302,7 +3299,7 @@ gift	578x1
 step	100	Esca	121	578x1	any
 gift	579x1
 step	232	Altiret	550	579x1	any
-quest	0	82	Healing the Land	10	0:4	-	0	0	30	48	-	-
+quest	0	82	Healing the Land	10	0:4	-	0	0	30	48	4730	-
 step	231	Eperdur	681	-	any
 step	196	qm3	-	-	any
 step	231	Eperdur	683	-	any
@@ -3329,7 +3326,7 @@ step	239	Yoran-Oran	251	17344x1	any	200
 quest	2	19	The Postman Always KOs Twice	0	-	-	50	2	80	-	-	-
 step	239	Ambrosius	48	-	any
 step	239	Ambrosius	52	584x1	any	50
-quest	2	35	To Bee or Not to Bee	0	2:2	2:19	0	2	30	-	-	-
+quest	2	35	To Bee or Not to Bee	0	2:2	2:19	0	2	30	-	4370	-
 step	239	Zayhi-Bauhi	64	-	any
 step	239	Zayhi-Bauhi	69	4370x1	any
 step	239	Zayhi-Bauhi	70	4370x1	any
@@ -3340,7 +3337,7 @@ quest	2	8	Making Amens	0	2:4	2:3	6000	2	150	124	-	-
 step	240	Kuroido-Moido	280	-	any
 step	200	Mashira	11	-	any	0
 step	240	Kuroido-Moido	284	-	any	6000
-quest	2	48	Wonder Wands	0	2:5	2:8	4800	2	150	127	-	-
+quest	2	48	Wonder Wands	0	2:5	2:8	4800	2	150	127	12750	-
 step	240	Hakkuru-Rinkuru	259	-	any
 step	240	Hakkuru-Rinkuru	265	17091x1 17061x1 17053x1	any	0,17091,17061,17053
 quest	2	24	The All New C 2000	0	-	-	200	2	80	136	-	-
@@ -3352,7 +3349,7 @@ step	241	Spare_One	295	-	any
 step	241	Kororo	298	-	any
 step	118	Five_of_Spades	1	-	any
 step	241	Kororo	303	-	any
-quest	2	44	Legendary Plan B	0	2:3	2:43	700	-	0	-	-	-
+quest	2	44	Legendary Plan B	0	2:3	2:43	700	-	0	-	12749	-
 step	241	Kopuro-Popuro	308	-	any	0,529,940,858
 step	241	Kopuro-Popuro	314	529x1 858x1 940x1	any	0,529,940,858
 quest	2	18	The All New C 3000	0	2:4	2:44	600	-	0	-	-	-
@@ -3387,7 +3384,7 @@ step	240	Chipmy-Popmy	597	-	any
 quest	2	47	Can Cardians Cry	0	2:5	2:18	5000	-	0	-	-	-
 step	241	Apururu	319	-	any	0,20000
 step	241	Apururu	325	551x1	any	0,20000,5000
-quest	2	6	Wondering Minstrel	0	2:5	-	0	2	75	139	-	-
+quest	2	6	Wondering Minstrel	0	2:5	-	0	2	75	139	17349	-
 step	238	Jatan-Paratan	634	-	any
 step	245	Ruslan	10009	-	any	0,718
 step	238	Jatan-Paratan	638	718x1	any
@@ -3396,7 +3393,7 @@ step	26	Elysia	200	-	any
 step	26	qm_unforgiven	-	-	any
 step	26	Elysia	202	-	any
 step	26	Pradiulot	204	-	any
-quest	4	74	Petals for Parelbriaux	0	-	-	0	-	0	397	-	-
+quest	4	74	Petals for Parelbriaux	0	-	-	0	-	0	397	15443	-
 step	26	Chemioue	512	-	any
 step	26	Parelbriaux	513	-	any
 step	26	Ondieulix	514	-	any
@@ -3404,7 +3401,7 @@ hunt	24	Baumesel	16875777
 call	qm_baumesel	1	-	-	7739+0	You sense a spine-chilling presence!	-
 step	24	qm_baumesel	115	-	any
 step	26	Ondieulix	516	-	any
-quest	4	67	The Call of the Sea	0	-	-	0	-	0	-	-	-
+quest	4	67	The Call of the Sea	0	-	-	0	-	0	-	13173	-
 step	26	Equette	170	-	any
 step	26	Anteurephiaux	172	-	any
 hunt	25	Bloody_Coffin	16879896
@@ -3414,10 +3411,7 @@ step	26	Anteurephiaux	173	-	any
 step	26	Equette	174	-	any
 quest	0	66	Grimy Signposts	0	0:2	-	1500	-	0	-	-	-
 step	230	Maugie	45	-	any
-step	104	Signpost_1	9	-	any	1
-step	104	Signpost_2	8	-	any	1
-step	104	Signpost_3	7	-	any	1
-step	104	Signpost_4	6	-	any	1
+visit	104:Signpost_1:9 104:Signpost_2:8 104:Signpost_3:7 104:Signpost_4:6	1
 step	230	Maugie	44	-	any
 quest	0	20	To Cure a Cough	0	-	0:30	0	0	30	53	-	155
 step	230	Nenne	538	-	any
@@ -3431,15 +3425,16 @@ step	233	Halver	549	-	any
 step	231	Dauperiat	646	-	any	0,530
 step	231	Dauperiat	648	530x1	any	0,530
 quest	0	67	A Job for the Consortium	0	0:5	-	1000	5	30	-	-	-
+holds	118
 step	232	Portaure	651	-	any
 step	246	Haubijoux	54	-	any
 step	245	Yin_Pocanakhu	219	-	any
 step	232	Portaure	653	-	any
-quest	0	83	Sorcery of the North	0	-	0:82	0	0	30	-	-	-
+quest	0	83	Sorcery of the North	0	-	0:82	0	0	30	-	4747	-
 step	231	Eperdur	685	-	any
 step	204	Treasure_Chest	-	-	any
 step	231	Eperdur	687	-	any
-quest	0	97	Eco Warrior	0	0:1	-	5000	0	80	290	-	-
+quest	0	97	Eco Warrior	0	0:1	-	5000	0	80	290	4198	-
 step	230	Norejaie	677	-	any
 step	193	Rojaireaut	51	-	any
 hunt	193	Necroplasm	17568138
@@ -3447,7 +3442,7 @@ call	qm7	1	-	-	-	-	-
 step	193	qm7	-	-	any
 step	193	Rojaireaut	54	-	any
 step	230	Norejaie	681	-	any
-quest	0	108	Signed in Blood	0	0:3	-	3500	-	0	-	-	-
+quest	0	108	Signed in Blood	0	0:3	-	3500	-	0	-	14760	-
 step	230	Sobane	732	-	any
 step	230	Sobane	734	1662x1	any
 step	248	Abelard	1104	-	any
@@ -3460,7 +3455,7 @@ gift	493x1
 step	106	Waterfall_Base	-	493x1	any
 gift	492x1
 step	234	Black_Mud	103	492x1	any
-quest	2	36	Truth Justice and the Onion Way	0	-	-	0	2	10	120	-	-
+quest	2	36	Truth Justice and the Onion Way	0	-	-	0	2	10	120	13093	-
 step	240	Kohlo-Lakolo	368	-	any
 step	240	Kohlo-Lakolo	378	4444x1	any	0,4444,13093
 quest	2	40	Know Ones Onions	5	-	2:36	0	2	10	125	4857	-
@@ -3477,8 +3472,9 @@ step	240	Kohlo-Lakolo	421	-	any
 quest	2	42	Onion Rings	5	2:3	2:41	0	2	10	121	17029	-
 step	240	Kohlo-Lakolo	429	-	any
 step	239	_6n2	289	-	any
-quest	2	76	Crying Over Onions	5	2:5	2:42	0	2	120	-	-	-
+quest	2	76	Crying Over Onions	5	2:5	2:42	0	2	120	-	13136	-
 step	240	Kohlo-Lakolo	496	-	any
+gift	17029x1
 step	238	Honoi-Gomoi	774	-	any	0,1149
 step	238	Honoi-Gomoi	775	1149x1	any	0,1149
 step	240	Kohlo-Lakolo	497	-	any
@@ -3490,24 +3486,24 @@ step	239	_6n2	386	-	any
 step	169	Treasure_Coffer	-	-	any
 step	239	_6n2	387	-	any	0,264
 step	238	Honoi-Gomoi	782	-	any
-quest	2	78	The Promise	5	2:5	2:77	0	-	0	-	-	-
+quest	2	78	The Promise	5	2:5	2:77	0	2	10	-	13135	-
 step	240	Kohlo-Lakolo	513	-	any	0,271
 step	238	Chamama	797	-	any	0,1148,271
 step	238	Chamama	799	1148x1	any	0,0,271
 step	240	Kohlo-Lakolo	522	-	any	0,271
-quest	2	46	Let Sleeping Dogs Lie	0	2:4	-	0	-	0	-	-	-
+quest	2	46	Let Sleeping Dogs Lie	0	2:4	-	0	-	0	-	17117	-
 step	238	Paku-Nakku	481	-	any
 step	240	Maabu-Sonbu	319	-	any	0,4155,1102,1020
 step	238	Paku-Nakku	494	4155x1	any
 step	238	Pechiru-Mashiru	495	-	any	0,4155,1102,0
 step	238	Paku-Nakku	499	-	any
 step	238	Pechiru-Mashiru	497	-	any
-quest	2	53	To Catch a Falling Star	0	-	-	0	2	75	-	-	-
+quest	2	53	To Catch a Falling Star	0	-	-	0	2	75	-	12316	-
 step	240	Sigismund	196	-	any	0,546
 step	115	Twinkle_Tree	-	868x1	night
 gift	546x1
 step	240	Sigismund	199	546x1	any
-quest	2	84	Eco Warrior	0	2:1	-	5000	2	80	292	-	-
+quest	2	84	Eco Warrior	0	2:1	-	5000	2	80	292	4198	-
 step	238	Lumomo	818	-	any
 step	198	qm2	-	-	any
 hunt	198	Wyrmfly	17588701
@@ -3528,7 +3524,8 @@ step	245	Bluffnix	73	855x1 745x1 828x1 797x1	any
 quest	3	30	The Gobbiebag Part IV	0	3:1	3:29	0	3	30	-	-	-
 step	245	Bluffnix	43	-	any
 step	245	Bluffnix	73	931x1 654x1 829x1 808x1	any
-quest	3	44	Borghertzs Warring Hands	50	-	1:55	0	-	0	-	-	-
+quest	3	44	Borghertzs Warring Hands	50	-	-	0	-	0	-	-	-
+begun	1:55
 job	1
 artifact	1	4
 step	244	Guslam	155	-	any
@@ -3541,7 +3538,8 @@ step	161	Torch	-	-	any
 hunt	161	Dark_Spark	17436964
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	45	Borghertzs Striking Hands	50	-	1:52	0	-	0	-	-	-
+quest	3	45	Borghertzs Striking Hands	50	-	-	0	-	0	-	-	-
+begun	1:52
 job	2
 artifact	2	4
 step	244	Guslam	155	-	any
@@ -3552,7 +3550,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	46	Borghertzs Healing Hands	50	-	0:88	0	-	0	-	-	-
+quest	3	46	Borghertzs Healing Hands	50	-	-	0	-	0	-	-	-
+begun	0:88
 job	3
 artifact	3	4
 step	244	Guslam	155	-	any
@@ -3563,7 +3562,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	47	Borghertzs Sorcerous Hands	50	-	2:67	0	-	0	-	-	-
+quest	3	47	Borghertzs Sorcerous Hands	50	-	-	0	-	0	-	-	-
+begun	2:67
 job	4
 artifact	4	4
 step	244	Guslam	155	-	any
@@ -3574,7 +3574,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	48	Borghertzs Vermillion Hands	50	-	0:85	0	-	0	-	-	-
+quest	3	48	Borghertzs Vermillion Hands	50	-	-	0	-	0	-	-	-
+begun	0:85
 job	5
 artifact	5	4
 step	244	Guslam	155	-	any
@@ -3585,7 +3586,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	49	Borghertzs Sneaky Hands	50	-	2:70	0	-	0	-	-	-
+quest	3	49	Borghertzs Sneaky Hands	50	-	-	0	-	0	-	-	-
+begun	2:70
 job	6
 artifact	6	4
 step	244	Guslam	155	-	any
@@ -3596,7 +3598,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	50	Borghertzs Stalwart Hands	50	-	0:91	0	-	0	-	-	-
+quest	3	50	Borghertzs Stalwart Hands	50	-	-	0	-	0	-	-	-
+begun	0:91
 job	7
 artifact	7	4
 step	244	Guslam	155	-	any
@@ -3607,7 +3610,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	51	Borghertzs Shadowy Hands	50	-	1:58	0	-	0	-	-	-
+quest	3	51	Borghertzs Shadowy Hands	50	-	-	0	-	0	-	-	-
+begun	1:58
 job	8
 artifact	8	4
 step	244	Guslam	155	-	any
@@ -3618,7 +3622,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	52	Borghertzs Wild Hands	50	-	3:61	0	-	0	-	-	-
+quest	3	52	Borghertzs Wild Hands	50	-	-	0	-	0	-	-	-
+begun	3:61
 job	9
 artifact	9	4
 step	244	Guslam	155	-	any
@@ -3629,7 +3634,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	53	Borghertzs Harmonious Hands	50	-	3:64	0	-	0	-	-	-
+quest	3	53	Borghertzs Harmonious Hands	50	-	-	0	-	0	-	-	-
+begun	3:64
 job	10
 artifact	10	4
 step	244	Guslam	155	-	any
@@ -3640,7 +3646,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	54	Borghertzs Chasing Hands	50	-	2:73	0	-	0	-	-	-
+quest	3	54	Borghertzs Chasing Hands	50	-	-	0	-	0	-	-	-
+begun	2:73
 job	11
 artifact	11	4
 step	244	Guslam	155	-	any
@@ -3651,7 +3658,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	55	Borghertzs Loyal Hands	50	-	5:141	0	-	0	-	-	-
+quest	3	55	Borghertzs Loyal Hands	50	-	-	0	-	0	-	-	-
+begun	5:141
 job	12
 artifact	12	4
 step	244	Guslam	155	-	any
@@ -3662,7 +3670,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	56	Borghertzs Lurking Hands	50	-	5:144	0	-	0	-	-	-
+quest	3	56	Borghertzs Lurking Hands	50	-	-	0	-	0	-	-	-
+begun	5:144
 job	13
 artifact	13	4
 step	244	Guslam	155	-	any
@@ -3673,7 +3682,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	57	Borghertzs Dragon Hands	50	-	0:95	0	-	0	-	-	-
+quest	3	57	Borghertzs Dragon Hands	50	-	-	0	-	0	-	-	-
+begun	0:95
 job	14
 artifact	14	4
 step	244	Guslam	155	-	any
@@ -3684,7 +3694,8 @@ step	245	Yin_Pocanakhu	220	-	any
 step	246	qm1	20	-	any
 step	161	Torch	-	-	any
 step	246	qm1	48	-	any
-quest	3	58	Borghertzs Calling Hands	50	-	2:82	0	-	0	-	-	-
+quest	3	58	Borghertzs Calling Hands	50	-	-	0	-	0	-	-	-
+begun	2:82
 job	15
 artifact	15	4
 step	244	Guslam	155	-	any
@@ -3715,7 +3726,7 @@ quest	4	3	His Name is Valgeir	0	2:3	4:2	2000	2	120	-	-	396
 step	249	Rycharde	86	-	any
 step	248	Valgeir	100	-	any
 step	249	Rycharde	88	-	any
-quest	4	4	Expertise	0	2:3	4:3	0	-	0	184	-	-
+quest	4	4	Expertise	0	2:3	4:3	0	-	0	184	132	-
 step	249	Take	61	-	any
 step	248	Valgeir	102	-	any	0,4447,4400
 step	248	Valgeir	103	4447x1 4400x1	any
@@ -3724,18 +3735,18 @@ step	249	Take	62	-	any	0,132
 quest	4	5	The Clue	0	2:5	4:4	3000	2	120	185	-	-
 step	249	Rycharde	90	-	any	0,4357
 step	249	Rycharde	92	4357x4	any
-quest	4	6	The Basics	0	2:5	4:5	0	2	120	186	-	-
+quest	4	6	The Basics	0	2:5	4:5	0	2	120	186	133	-
 step	249	Rycharde	94	-	any
 step	248	Valgeir	106	-	any
 gift	4436x1
 step	249	Rycharde	96	4436x1	any
-quest	4	29	Its Raining Mannequins	0	-	-	0	-	0	-	-	-
+quest	4	29	Its Raining Mannequins	0	-	-	0	-	0	-	256	-
 step	249	Fyi_Chalmwoh	305	-	any
 step	248	Ramona	1103	-	any
 step	231	Cheupirudaux	759	-	any
 step	249	Fyi_Chalmwoh	309	-	any
 step	249	Fyi_Chalmwoh	311	-	any
-quest	4	77	Behind the Smile	0	-	4:29	0	-	0	-	-	-
+quest	4	77	Behind the Smile	0	-	4:29	0	-	0	-	12973	-
 step	26	Enaremand	533	-	any
 step	249	Fyi_Chalmwoh	320	-	any
 step	2	qm_behind_the_smile	-	-	any
@@ -3762,7 +3773,7 @@ step	250	Jakoh_Wahcondalo	110	-	any	0,1139
 quest	5	138	Like a Shining Subligar	0	5:3	-	0	5	100	266	4955	-
 step	252	Heiji	123	-	any
 step	252	Heiji	125	14242x10	any
-quest	5	199	Chasing Dreams	0	-	-	4000	4	30	-	-	-
+quest	5	199	Chasing Dreams	0	-	-	4000	4	30	-	14655	-
 step	247	Rudolfo	117	-	any
 step	247	Zoriboh	119	-	any
 step	252	Sohyon	209	-	any
@@ -3775,7 +3786,7 @@ step	236	Patient_Wheel	323	1664x5	any
 step	248	Abelard	1108	-	any
 arrive	24	-
 step	247	Zoriboh	121	-	any
-quest	6	2	Olduum	0	-	-	0	-	0	-	-	-
+quest	6	2	Olduum	0	-	-	0	-	0	-	15769	-
 step	50	Dkhaaya	4	-	any
 step	68	Excavation_Site	0	605x1	any
 step	50	Dkhaaya	6	-	any
@@ -3790,7 +3801,7 @@ hunt	79	Lamia No.27	17101148
 step	79	qm12	18	-	any
 step	53	Fhe_Maksojha	297	-	any
 gift	2187x3
-quest	7	1	Message on the Winds	20	-	-	0	-	0	539	-	-
+quest	7	1	Message on the Winds	20	-	-	0	-	0	539	19202	-
 step	237	Romualdo	952	-	any
 step	84	Romualdo	109	-	any
 step	89	Childerich	1	-	any
@@ -3801,23 +3812,23 @@ quest	7	2	The Weekly Adventurer	0	-	-	2000	-	0	-	-	1883
 step	171	Naiko-Paneiko	16	-	any
 step	91	Rakula-Motakula	3	-	any
 step	171	Naiko-Paneiko	19	-	any
-quest	7	14	Hammering Hearts	0	-	-	0	-	0	-	-	-
+quest	7	14	Hammering Hearts	0	-	-	0	-	0	-	18855	-
 step	87	Scarred_Shark	40	-	any
 step	87	Scarred_Shark	41	2504x1 2505x1	any
 step	87	Scarred_Shark	42	-	any
-quest	7	21	Evil at the Inlet	30	-	-	0	-	0	-	-	-
+quest	7	21	Evil at the Inlet	30	-	-	0	-	0	-	4687	-
 step	171	Rodeupansat	107	-	any
 step	83	qm6	112	-	any
 step	171	Rodeupansat	109	-	any
-quest	7	22	The Fumbling Friar	30	-	-	0	-	0	-	-	-
+quest	7	22	The Fumbling Friar	30	-	-	0	-	0	-	4688	-
 step	164	Fondactiont	26	-	any
 step	89	qm2	-	-	any
 step	164	Fondactiont	28	-	any
-quest	7	23	Requiem for the Departed	30	-	-	0	-	0	-	-	-
+quest	7	23	Requiem for the Departed	30	-	-	0	-	0	-	4689	-
 step	175	Heptachiond	105	-	any
 step	96	Pecca-Pocca	234	-	any
 step	175	Heptachiond	107	-	any
-quest	7	41	Say It with a Handbag	0	-	-	0	-	0	-	-	-
+quest	7	41	Say It with a Handbag	0	-	-	0	-	0	-	19110	-
 step	94	Hampu-Kampu	169	-	any
 step	94	Door_Acolyte_Hostel_up	171	-	any
 step	94	Hampu-Kampu	172	-	any
@@ -3898,49 +3909,17 @@ step	245	_l09	129	-	any
 step	245	_l10	130	-	any
 step	245	_l11	131	-	any
 step	245	Zauko	117	-	any
-quest	4	19	An Explorers Footsteps	0	-	-	0	-	0	-	-	401
+quest	4	19	An Explorers Footsteps	0	-	-	38000	-	0	-	-	401
 step	248	Abelard	40	-	any
-step	100	Stone_Monument	-	-	any
-gift	570x1
-step	101	Stone_Monument	-	-	any
-gift	570x1
-step	102	Stone_Monument	-	-	any
-gift	570x1
-step	103	Stone_Monument	-	-	any
-gift	570x1
-step	104	Stone_Monument	-	-	any
-gift	570x1
-step	105	Stone_Monument	-	-	any
-gift	570x1
-step	106	Stone_Monument	-	-	any
-gift	570x1
-step	107	Stone_Monument	-	-	any
-gift	570x1
-step	108	Stone_Monument	-	-	any
-gift	570x1
-step	109	Stone_Monument	-	-	any
-gift	570x1
-step	110	Stone_Monument	-	-	any
-gift	570x1
-step	115	Stone_Monument	-	-	any
-gift	570x1
-step	116	Stone_Monument	-	-	any
-gift	570x1
-step	117	Stone_Monument	-	-	any
-gift	570x1
-step	118	Stone_Monument	-	-	any
-gift	570x1
-step	119	Stone_Monument	-	-	any
-gift	570x1
-step	120	Stone_Monument	-	-	any
-gift	570x1
+visit	100:Stone_Monument:- 101:Stone_Monument:- 102:Stone_Monument:- 103:Stone_Monument:- 104:Stone_Monument:- 105:Stone_Monument:- 106:Stone_Monument:- 107:Stone_Monument:- 108:Stone_Monument:- 109:Stone_Monument:- 110:Stone_Monument:- 115:Stone_Monument:- 116:Stone_Monument:- 117:Stone_Monument:- 118:Stone_Monument:- 119:Stone_Monument:- 120:Stone_Monument:-
+each	570x1
 step	248	Abelard	47	570x17	any
 quest	3	16	Cooks Pride	0	-	3:7	3000	3	30	157	13446	-
 step	245	Naruru	189	-	any
-step	238	Maysoon	10000	-	any
-step	238	Maysoon	10001	4508x1	any
 step	245	Naruru	187	-	any
-quest	3	18	The Lost Cardian	0	-	3:7 3:16	2100	3	30	158	-	58
+tally	1	2:51
+quest	3	18	The Lost Cardian	0	-	3:16	2100	3	30	158	-	58
+begun	3:7
 step	245	Teigero-Bangero	29	-	any
 step	245	Panta-Putta	30	-	any
 step	244	Monberaux	33	-	any
@@ -3953,7 +3932,7 @@ step	248	Vuntar	52	4529x1	any
 quest	3	75	The Gobbiebag Part VI	0	3:3	3:74	0	3	30	-	-	-
 step	245	Bluffnix	43	-	any
 step	245	Bluffnix	73	1738x1 1739x1 1740x1 1741x1	any
-quest	4	16	Donate to Recycling	0	-	-	0	4	30	176	-	-
+quest	4	16	Donate to Recycling	0	-	-	0	4	30	176	89	-
 step	248	Romeo	20	-	any
 step	248	Romeo	21	16482x5	any
 quest	2	4	Making the Grade	0	2:3	2:28	0	2	75	-	4855	-
@@ -3973,7 +3952,7 @@ quest	2	61	The Amazin Scorpio	0	2:2	-	1500	2	80	41	-	-
 step	241	Soni-Muni	481	-	any	0,0,1017
 step	241	Gottah_Maporushanoh	483	-	any
 step	241	Soni-Muni	484	1017x1	any
-quest	2	80	Toraimarai Turmoil	0	2:6	-	4500	2	100	171	-	-
+quest	2	80	Toraimarai Turmoil	0	2:6	2:17	4500	2	100	171	-	-
 step	238	Ohbiru-Dohbiru	785	-	any	4500,267,906
 step	238	Leepe-Hoppe	790	-	any	0,267
 step	238	Ohbiru-Dohbiru	791	906x3	any
@@ -3988,15 +3967,16 @@ quest	0	72	The Setting Sun	0	0:5	0:71	10000	-	0	-	-	-
 step	231	Vamorcote	654	-	any	535,535
 step	231	Vamorcote	658	535x1	any
 quest	0	112	Over the Hills and Far Away	0	0:8	0:100 0:30	2000	-	0	-	-	431
+reward	exp	2000
 step	232	Antreneau	725	-	any
 step	5	qm_moblin_hotrok	10	1729x1	any	0,1729,431,1,0,0,0
 quest	1	11	The Cold Light of Day	0	-	-	500	1	30	-	-	-
 step	235	Malene	102	-	any
 step	235	Malene	104	550x1	any
-quest	1	35	Fear of Flying	0	1:3	-	0	1	30	97	-	-
+quest	1	35	Fear of Flying	0	1:3	-	0	1	30	97	13113	-
 step	236	Kurando	170	-	any
 step	236	Kurando	171	4526x1	any
-quest	1	48	Silence of the Rams	0	5:2	-	0	1	125	106	-	-
+quest	1	48	Silence of the Rams	0	5:2	-	0	1	125	106	13201	-
 step	236	Paujean	195	-	any
 step	236	Paujean	196	910x1 911x1	any
 quest	1	75	Out of the Depths	0	1:3	-	1200	1	80	346	-	-
@@ -4040,13 +4020,13 @@ hunt	161	Marquis_Andrealphus	17436966
 call	qm2	1	-	-	6562+0	You are suddenly overcome with a sense of foreboding...	-
 step	161	qm2	-	-	any
 step	11	Koblakiq	26	-	any
-quest	4	21	The Gift	0	-	4:17 4:8	0	4	30	179	-	-
+quest	4	21	The Gift	0	-	4:17 4:8	0	4	30	179	16497	-
 step	248	Oswald	70	-	any	4375
 step	248	Oswald	72	4375x1	any	0,4375
 quest	4	22	The Real Gift	0	-	4:17 4:8	0	4	30	178	17385	-
 step	248	Oswald	73	-	any	4484
 step	248	Oswald	75	4484x1	any
-quest	4	96	Bombs Away	0	-	-	0	-	0	-	-	-
+quest	4	96	Bombs Away	0	-	-	0	-	0	-	5267	-
 step	5	Buffalostalker_Dodzbraz	6	-	any
 step	5	Buffalostalker_Dodzbraz	8	1667x2	any
 quest	5	165	Open Sesame	0	-	-	0	4	30	-	-	2051
@@ -4063,9 +4043,7 @@ quest	5	9	Even More Gullibles Travels	0	2:7	5:8	0	2	30	286	-	-
 step	250	Magriffon	148	-	any	0,256,0,0,35000
 step	250	Magriffon	150	-	any	0,256
 pay	35000
-step	123	Blue_Rafflesia_1	21	-	any
-step	123	Blue_Rafflesia_2	22	-	any
-step	123	Blue_Rafflesia_3	23	-	any
+visit	123:Blue_Rafflesia_1:21 123:Blue_Rafflesia_2:22 123:Blue_Rafflesia_3:23
 step	250	Magriffon	152	-	any	0,1144,256
 quest	2	91	Tuning Out	0	-	2:90	6000	-	0	338	-	-
 step	238	Leepe-Hoppe	888	-	any
@@ -4091,16 +4069,16 @@ hunt	105	Badshah	17207699
 call	qm_chocobotale	1	-	-	7620+0	You are being attacked!	-
 step	105	qm_chocobotale	-	-	any
 step	244	Nevela	10017	-	any
-quest	0	110	Spice Gals	0	-	-	0	0	40	-	-	-
+quest	0	110	Spice Gals	0	-	-	0	0	40	-	4247	-
 step	230	Rouva	724	-	any
 step	30	qm_rivernewort	-	-	any
 step	230	Rouva	725	-	any
-quest	4	73	Secrets of Ovens Lost	0	-	0:110	0	-	0	-	-	-
+quest	4	73	Secrets of Ovens Lost	0	-	0:110	0	-	0	-	4247	-
 step	26	Despachiaire	505	-	any
 step	26	Jonette	506	-	any
 step	28	qm_tavnazian_cookbook	-	-	any
 step	26	Jonette	508	-	any
-quest	4	75	Elderly Pursuits	0	-	4:73	0	-	0	-	-	-
+quest	4	75	Elderly Pursuits	0	-	4:73	0	-	0	-	15196	-
 step	26	Despachiaire	517	-	any
 step	230	Rouva	747	-	any
 hunt	2	Para	16785716
@@ -4108,7 +4086,7 @@ call	qm_para	1	-	-	7469+0	You are overwhelmed by the putrid stench of decay!	-
 step	2	qm_para	-	-	any
 step	230	Rouva	748	-	any
 step	26	Despachiaire	518	-	any
-quest	4	80	In Search of the Truth	0	-	-	0	-	0	-	-	-
+quest	4	80	In Search of the Truth	0	-	-	0	-	0	-	15470	-
 step	26	Tressia	544	-	any	0,718
 step	26	Raminey	549	-	any
 step	26	Zadant	551	-	any
@@ -4192,7 +4170,7 @@ step	62	qm7	-	-	any
 step	50	Fari-Wari	953	-	any
 arrive	51	12
 step	50	Fari-Wari	825	-	any
-quest	6	67	The Prince and the Hopper	0	-	-	0	-	0	-	-	-
+quest	6	67	The Prince and the Hopper	0	-	-	0	-	0	-	16270	-
 step	50	Maudaal	889	-	any
 arrive	51	513
 step	65	Toads_Footprint2	222	-	any
@@ -4346,7 +4324,7 @@ gift	2729x1
 step	61	Withered_Petals	17	2729x1	any
 dusk
 step	50	Fari-Wari	-	-	any
-quest	2	9	The Moonlit Path	0	2:6	-	15000	2	30	287	-	-
+quest	2	9	The Moonlit Path	0	0:6 1:6 2:6 5:4	-	15000	2	30	287	-	-
 step	238	Leepe-Hoppe	842	-	any	0,1125
 step	238	Leepe-Hoppe	844	-	any	0,1125,334
 tally	6	5:12 1:61 5:133 5:194 0:59 4:27
@@ -4730,7 +4708,7 @@ step	50	Tohka_Telposkha	810	-	any
 step	50	Rubahah	811	-	any
 step	50	Cacaroon	812	-	any
 step	53	Tataroon	305	-	any
-quest	2	17	Blue Ribbon Blues	0	2:5	2:16	3600	2	140	130	-	-
+quest	2	17	Blue Ribbon Blues	0	2:5	2:16	3600	2	140	13	-	-
 step	238	Kerutoto	357	-	any
 step	241	Roberta	376	-	any
 gift	13569x1
@@ -4954,11 +4932,13 @@ step	245	_6tc	159	13202x1	any
 quest	4	71	Fly High	0	-	-	0	-	0	-	5265	-
 step	26	Ferchinne	241	-	any
 step	26	Ferchinne	243	1690x2	any
-quest	5	10	Personal Hygiene	0	-	5:9	0	-	0	-	13247	-
+quest	5	10	Personal Hygiene	0	-	-	0	-	0	-	13247	-
+reached	5:9	3
 step	250	Gatih_Mijurabi	191	-	any
 arrive	173	-
 step	250	Gatih_Mijurabi	193	-	any
-quest	5	11	The Opo-opo and I	0	-	5:9	0	2	75	257	13870	-
+quest	5	11	The Opo-opo and I	0	-	-	0	2	75	257	13870	-
+reached	5:9	3
 step	250	Lulupp	217	-	any	0,483
 step	250	Lulupp	219	483x1	any
 step	250	Kukupp	220	22x1	any
@@ -4993,7 +4973,7 @@ step	256	Merleg	2522	-	any
 # Hexspinner; Bonds of Mythril's battle in the Throne Room is left out and its ring is given with Gentle
 # Tiger's last scene; Her Memories: Homecoming Queen ends once the three quests it sends the character to are done,
 # and either of the two Footfalls quests may be done.
-quest	7	60	Chasing Shadows	0	-	-	0	-	0	-	-	-
+quest	7	60	Chasing Shadows	0	-	-	0	-	0	-	664	-
 wings	1	52
 step	80	Rongelouts_N_Distaud	165	-	any
 arrive	137	30
@@ -5007,7 +4987,7 @@ step	84	Fresh_Snowmelt	116	-	any
 hunt	84	Menechme	17122047
 step	84	Fresh_Snowmelt	117	-	any
 carry	shadows-end
-quest	7	61	Face of the Future	0	-	7:60	0	-	0	-	-	-
+quest	7	61	Face of the Future	0	-	7:60	0	-	0	629	15856	-
 arrive	104	44
 step	104	Metallic_Hodgepodge	45	-	any
 arrive	140	57
@@ -5099,7 +5079,7 @@ reward	exp	1000
 reward	bayld	500
 step	256	Westerly_Breeze	2530	-	any
 step	256	Westerly_Breeze	2532	4592x1	any
-quest	9	84	The Starving	0	-	9:76	0	15	30	-	-	-
+quest	9	84	The Starving	0	-	-	0	15	30	-	-	-
 reward	exp	1000
 reward	bayld	500
 step	256	Westerly_Breeze	3005	-	any

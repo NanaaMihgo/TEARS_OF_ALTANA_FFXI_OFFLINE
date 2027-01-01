@@ -603,7 +603,7 @@ mod tests {
     #[test]
     fn the_tables_parse_and_join_the_crafting_items() {
         validate_definition().unwrap();
-        assert_eq!(foods().len(), 660);
+        assert_eq!(foods().len(), 662);
         assert_eq!(medicines().len(), 22);
         // Meat Jerky: STR +3, INT -1, attack +23 % up to 30, 30 minutes.
         let jerky = food(4376).unwrap();

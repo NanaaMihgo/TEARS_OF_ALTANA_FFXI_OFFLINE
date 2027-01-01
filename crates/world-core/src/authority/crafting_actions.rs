@@ -369,8 +369,9 @@ impl State {
     }
 }
 
-/// Move the dropped pieces an older build kept in the crafting satchel or the
-/// quest pouch (it had no item for them) to the bag, as far as it has room.
+/// Move the dropped pieces an older build kept in the crafting satchel, the
+/// quest pouch or the creel (it had no item for them) to the bag, and what else
+/// of the pouch is a crafting item now to the satchel, as far as there is room.
 pub(super) fn settle_dropped_gear(s: &mut State) {
     let dropped = |id: u16| {
         crate::inventory::Item::decode(u32::from(id))
@@ -386,8 +387,23 @@ pub(super) fn settle_dropped_gear(s: &mut State) {
             s.crafts.satchel_for_mut(id).remove(id, 1);
         }
     }
+    for (id, count) in s.fishing.creel.held() {
+        let Some(item) = dropped(id) else { continue };
+        for _ in 0..count {
+            if !s.inventory.add(item, 1) {
+                break;
+            }
+            s.fishing.creel.remove(id, 1);
+        }
+    }
     let pouch: Vec<_> = s.quest_log.pouch_items().collect();
     for (id, count) in pouch {
+        if crate::crafting::satchel_item(id) {
+            if s.crafts.satchel_for_mut(id).add(id, count) {
+                s.quest_log.spend_pouch(id, count);
+            }
+            continue;
+        }
         let Some(item) = dropped(id) else { continue };
         for _ in 0..count {
             if !s.inventory.add(item, 1) {

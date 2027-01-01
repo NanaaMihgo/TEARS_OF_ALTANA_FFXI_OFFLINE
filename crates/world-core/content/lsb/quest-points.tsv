@@ -382,6 +382,7 @@
 # The objects that call a quest's monsters (quest-chains.tsv, `call` rows).
 173	010ad19e	qm2	???	-206.819	-9.909	176.239	LandSandBoat 010ad1a2
 196	010c4175	qm4	???	-177.553	-0.418	371.719	LandSandBoat 010c4176
+143	0108f1ab	Treasure_Chest	Treasure Chest	250.037	-32.069	174.156	LandSandBoat 0108f1af; the spot is the first of scripts/globals/treasure.lua
 143	0108f1ac	qm_talekeeper	???	15.312	-32.406	-93.543	LandSandBoat 0108f1b0
 127	0107f04b	qm_talekeeper	???	212.781	3.232	-76.910	LandSandBoat 0107f04c
 193	010c11b0	qm4	???	12.000	32.120	164.000	LandSandBoat 010c11b1

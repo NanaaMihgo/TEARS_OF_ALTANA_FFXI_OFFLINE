@@ -432,6 +432,7 @@ item	name	seconds	kind	mods
 5592	cup_of_imperial_coffee	10800	basic	HPHEAL:3,MPHEAL:3
 5593	cup_of_imperial_coffee_+1	10800	basic	HPHEAL:5,MPHEAL:5
 5594	cup_of_chai_+1	14400	basic	VIT:-3,CHR:3
+5595	bowl_of_nashmau_stew	14400	basic	FOOD_MP:-100,VIT:-10,AGI:-10,INT:-10,MND:-10,CHR:-10,FOOD_ACCP:15,FOOD_ACC_CAP:25,FOOD_ATTP:18,FOOD_ATT_CAP:60,DEF:-100,EVA:-100
 5596	simit	1800	basic	FOOD_HP:16,DEX:-1,VIT:3
 5597	simit_+1	3600	basic	FOOD_HP:18,VIT:4,DEF:2
 5598	sis_kebabi	1800	basic	STR:6,VIT:-2,INT:-2,FOOD_ATTP:20,FOOD_ATT_CAP:70,FOOD_RATTP:20,FOOD_RATT_CAP:70
@@ -493,6 +494,7 @@ item	name	seconds	kind	mods
 5667	slice_of_lynx_meat	300	raw_meat	STR:5,INT:-7
 5672	dried_berry	180	basic	AGI:-3,INT:1
 5673	rolsin	300	basic	AGI:-3,INT:1
+5674	aileens_delight	3600	basic	FOOD_HP:50,FOOD_MP:50,STR:4,DEX:4,VIT:4,AGI:4,INT:4,MND:4,CHR:4,MPHEAL:2
 5676	serving_of_mushroom_saute	10800	basic	FOOD_MP:60,MND:6,MPHEAL:6
 5677	serving_of_patriarch_saute	10800	basic	FOOD_MP:65,MND:7,MPHEAL:7
 5678	mushroom_salad	10800	basic	FOOD_MPP:14,FOOD_MP_CAP:85,AGI:6,MND:6,STR:-5,VIT:-5,RACC:15
