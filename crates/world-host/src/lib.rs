@@ -1335,15 +1335,6 @@ impl Host {
                                 .royal_mission
                                 .passage_blocker(exit.source(), exit.arrival_hint().0)
                         })
-                        .or_else(|| {
-                            world_core::limit_break::gate_blocker(
-                                exit.source(),
-                                exit.arrival_hint().0.x < -40.,
-                                self.state().player.position,
-                                self.state().career,
-                                self.state().party_battle,
-                            )
-                        })
                     {
                         self.authority.block_passage(before, reason)?;
                     } else {

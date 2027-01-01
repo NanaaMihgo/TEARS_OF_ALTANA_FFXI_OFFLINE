@@ -45,6 +45,8 @@ pub(super) fn answer(
                 Otherwise::TitleChanger
                     | Otherwise::MapVendor
                     | Otherwise::OrbSeller
+                    | Otherwise::Pouch
+                    | Otherwise::Astrolabe
                     | Otherwise::Assault
                     | Otherwise::Nyzul
                     | Otherwise::Signet { .. }
@@ -129,6 +131,14 @@ pub(super) fn answer(
         Otherwise::OrbSeller => {
             if played {
                 super::bcnm_actions::buy_orb(state, option);
+            }
+        }
+        Otherwise::Pouch => {
+            super::dungeon_gate_actions::pouch_answer(state, pending.actor, keep);
+        }
+        Otherwise::Astrolabe => {
+            if played {
+                super::dungeon_gate_actions::astrolabe_answer(state, option);
             }
         }
         Otherwise::Assault => {

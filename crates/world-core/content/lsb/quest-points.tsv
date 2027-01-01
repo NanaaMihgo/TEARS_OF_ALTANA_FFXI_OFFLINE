@@ -11,6 +11,8 @@
 # Shakhrami's Iron Door, two Peculiar Rootprints, the four Firebloom Tree Roots
 # and three Flame Spouts (numbered here: LandSandBoat names them alike), the
 # Riverne - Site A01 Trunk and Bibiki Bay's Weathered Boat.
+# Garlaige Citadel's qm17 belongs to no quest: it holds the Pouch of Weighted Stones
+# (world_core::dungeon_gates).
 # Columns: zone  id(hex)  name  shown_name  x  y  z  note
 245	010f5068	_6t2	Door:Merchant's House	-82.220	-7.650	-168.839	LandSandBoat 010f5068
 126	0107e185	Nightflowers	Nightflowers	-264.775	-3.718	28.767	LandSandBoat 0107e18c
@@ -210,6 +212,7 @@
 197	010c515c	Treasure_Coffer	Treasure Coffer	-95.676	-0.436	205.557	LandSandBoat 010c515d; the spot is the first of scripts/globals/treasure.lua
 147	01093203	Treasure_Coffer	Treasure Coffer	216.974	39.702	68.79	LandSandBoat 01093204; the spot is the first of scripts/globals/treasure.lua
 200	010c818d	Treasure_Coffer	Treasure Coffer	9.831	5.781	10.208	LandSandBoat 010c818e; the spot is the first of scripts/globals/treasure.lua
+200	010c81a8	qm17	???	-354.945	-0.162	262.339	LandSandBoat 010c81a9
 150	010960e9	Treasure_Coffer	Treasure Coffer	9.376	-1.345	-223.188	LandSandBoat 010960eb; the spot is the first of scripts/globals/treasure.lua
 161	010a113a	Torch	Torch	61.467	-26.199	24.040	LandSandBoat 010a113b; the torch of the zone four that the quest script names
 244	010f4038	Deadly_Minnow	Deadly Minnow	-1.501	1.299	36.031	LandSandBoat 010f4038

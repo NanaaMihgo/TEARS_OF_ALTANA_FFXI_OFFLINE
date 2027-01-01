@@ -59,6 +59,8 @@ pub mod bard_rewards;
 pub mod camp_relocation;
 pub mod captured_recovery;
 pub mod collision;
+/// The Eldieme Necropolis' and Garlaige Citadel's gates.
+pub mod dungeon_gates;
 /// Dynamis: entry, the hour, the ejection, the hourglass and the currency.
 pub mod dynamis;
 pub mod dynamis_spawns;

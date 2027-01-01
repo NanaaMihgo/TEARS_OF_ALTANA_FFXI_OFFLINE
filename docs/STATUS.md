@@ -1699,6 +1699,23 @@ yet played by hand.
 ENGINE: a save made while a fall hung below the floor beside it loads
 with the character where the fall began.
 
+The gates of the Eldieme Necropolis and Garlaige Citadel work
+(`world_core::dungeon_gates`). The Necropolis' twenty gates are two sets, one
+open and one shut, and each of its eight switch plates changes both over; a
+shut gate says the install's line, and with the Magicked Astrolabe it opens for
+8 seconds from either side. Churano-Shurano in Windurst Waters sells the
+astrolabe once for 10,000 gil through the original events. Garlaige's three
+Banishing Gates stand where the original has them and open, from either side,
+1.5 seconds after the talk and for 15 seconds, with the Pouch of Weighted
+Stones, which its ??? gives through the original event. ENGINE-AUTHORED:
+without the pouch three living companions within 12 metres stand in for the
+people on the four plates (the gate then stays open 30, 45 or 60 seconds), the
+inner side of a Banishing Gate always opens, and the gates stand as at first
+each time the area is entered. The plates of the Banishing Gates themselves
+cannot be stepped on, and the Necropolis' braziers are not set up. Checked by
+tests, by a bake of the two zones' doors and by walking their collision (a
+plate can be reached from either side of every shut gate); not played.
+
 The original and Zilart dungeons added last (Dangruf Wadi,
 the Horutoto Ruins, Gusgen Mines, the Maze of Shakhrami, Toraimarai
 Canal, Full Moon Fountain, Sea Serpent Grotto, the Boyahda Tree, Dragon's

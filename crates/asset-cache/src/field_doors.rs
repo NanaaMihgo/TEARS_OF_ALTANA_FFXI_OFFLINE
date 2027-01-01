@@ -39,7 +39,10 @@
 //! followed by the field table: per zone its owned locked message and, per
 //! door, the entity id, owned name, tag, box, evidence, lock flag and the
 //! doors it opens (levers only); then (re747) per zone its floor slabs
-//! (tag and box).
+//! (tag and box). Where a zone's gates have lines of their own
+//! (`world_core::dungeon_gates`), a last table holds them: per zone, each
+//! line's number and the install's words, a key item's name filled in. A
+//! file without that table has no such lines.
 use crate::event_doors::{bake_waves, bake_zone_with, DoorCache, ZoneDoors};
 use std::path::Path;
 
@@ -48,8 +51,9 @@ const VERSION: u32 = 4;
 const MAX_ZONES: usize = 300;
 const MAX_DOORS: usize = 128;
 const MAX_TEXT: usize = 256;
-/// Doors one lever opens (re744; the owned lever groups open one).
-pub const MAX_OPENS: usize = 8;
+/// Doors one lever opens (re744; the owned lever groups open one, a switch
+/// plate of the Eldieme Necropolis moves twenty gates).
+pub const MAX_OPENS: usize = 32;
 
 /// One field door: an owned door entity joined to its door object and box.
 #[derive(Debug, Clone, PartialEq)]
@@ -78,6 +82,9 @@ pub struct FieldZone {
     /// The zone's owned locked message (control codes stripped).
     pub locked: Option<String>,
     pub doors: Vec<FieldDoor>,
+    /// The owned lines its gates say, by their number
+    /// (`world_core::dungeon_gates::Line`), a key item's name filled in.
+    pub lines: Vec<(u8, String)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -212,7 +219,7 @@ fn plain(raw: &[u8]) -> String {
 /// The zone's owned locked-door message (re737 order): a short "The door is
 /// locked…" line, else any "The door is locked…" line, else "The door is
 /// firmly shut." / "The door is shut tight(ly)." , else "It is locked.",
-/// else "It is a solid stone door.".
+/// else "It is a solid stone door." / "This door is made of solid stone.".
 pub fn locked_message(messages: &formats::event::text::MessageFile) -> Option<String> {
     let all: Vec<String> = (0..messages.len())
         .filter_map(|n| messages.get(n).map(plain))
@@ -231,7 +238,71 @@ pub fn locked_message(messages: &formats::event::text::MessageFile) -> Option<St
             })
         })
         .or_else(|| first(&|m| m == "It is locked."))
-        .or_else(|| first(&|m| m == "It is a solid stone door."))
+        .or_else(|| {
+            first(&|m| {
+                matches!(
+                    m,
+                    "It is a solid stone door." | "This door is made of solid stone."
+                )
+            })
+        })
+}
+
+/// The lines the gates of `zone` say (`world_core::dungeon_gates`), from the
+/// zone's message file; `names`: the install's key item names as the text
+/// formatter reads them.
+pub fn gate_lines(
+    zone: u16,
+    messages: &formats::event::text::MessageFile,
+    names: &std::collections::BTreeMap<i32, (String, bool)>,
+) -> Vec<(u8, String)> {
+    use formats::event::text;
+    use world_core::dungeon_gates::{Line, POUCH};
+    let wanted = Line::of(zone);
+    if wanted.is_empty() {
+        return Vec::new();
+    }
+    let ctx = text::Context {
+        // Every line that names a key item names the pouch.
+        numbers: [i32::from(POUCH); 8],
+        items: names.clone(),
+        ..Default::default()
+    };
+    let shown: Vec<String> = (0..messages.len())
+        .filter_map(|n| text::tokens(messages.get(n)?).ok())
+        .map(|t| {
+            let f = text::format(&t, &ctx);
+            let pages: Vec<&str> = f.pages.iter().map(|(p, _)| p.trim()).collect();
+            pages.join(" ").replace('\n', " ")
+        })
+        .collect();
+    wanted
+        .iter()
+        .filter_map(|line| {
+            let text = shown.iter().find(|s| line.is(s))?;
+            Some((line.code(), text.trim().to_string()))
+        })
+        .collect()
+}
+
+/// The install's names of the key items the gates' lines name, under the
+/// formatter's numbers.
+fn key_item_names(table: &[u8]) -> std::collections::BTreeMap<i32, (String, bool)> {
+    use formats::event::text::{KEY_ITEM, KEY_ITEM_WITH_ARTICLE};
+    let mut out = std::collections::BTreeMap::new();
+    for row in formats::key_item::decode(table).unwrap_or_default() {
+        if row.id != u32::from(world_core::dungeon_gates::POUCH) || row.name.is_empty() {
+            continue;
+        }
+        let name = String::from_utf8_lossy(&row.name).into_owned();
+        let with = match row.article_word() {
+            Some(article) => format!("{article} {name}"),
+            None => name.clone(),
+        };
+        out.insert(KEY_ITEM_WITH_ARTICLE + row.id as i32, (with, false));
+        out.insert(KEY_ITEM + row.id as i32, (name, false));
+    }
+    out
 }
 
 /// How a door entity was joined to its tag (re737; SPEC-field-doors §7).
@@ -966,7 +1037,7 @@ pub fn join_zone(
     let reference = world_core::door_tags::bind(zone, names);
     let proven_reference: Vec<(u32, [u8; 4])> = reference
         .iter()
-        .filter(|(id, row)| row.opens.is_none() && doors.iter().any(|d| d.0 == *id))
+        .filter(|(id, row)| !row.is_lever() && doors.iter().any(|d| d.0 == *id))
         .map(|(id, row)| (*id, row.tag))
         .collect();
     let mut proven: Vec<(usize, usize, Evidence)> = Vec::new();
@@ -1019,21 +1090,28 @@ pub fn join_zone(
             objects.len()
         ));
     }
-    // The table's levers: each with its own door, where both joined and no
-    // lever group already holds the lever.
-    let mut reference_levers: Vec<(u32, usize, usize)> = Vec::new();
-    for (id, row) in reference.iter().filter(|(_, row)| row.opens.is_some()) {
+    // The table's levers: each with its own door (a switch plate: with all
+    // its gates), where both joined and no lever group already holds the
+    // lever.
+    let mut reference_levers: Vec<(u32, usize, Vec<usize>)> = Vec::new();
+    for (id, row) in reference.iter().filter(|(_, row)| row.is_lever()) {
         let lever = objects.iter().position(|o| *o == row.tag);
-        let door = objects
+        let moved: Vec<usize> = row
+            .opens
             .iter()
-            .position(|o| Some(*o) == row.opens)
-            .and_then(|t| pairs.iter().find(|p| p.1 == t).map(|p| p.0));
+            .filter_map(|tag| {
+                let t = objects.iter().position(|o| o == tag)?;
+                pairs.iter().find(|p| p.1 == t).map(|p| p.0)
+            })
+            .collect();
         let grouped = lever_groups
             .iter()
             .any(|g| g.levers.iter().any(|l| l.0 == *id));
-        match (lever, door) {
-            (Some(t), Some(e)) if !grouped => reference_levers.push((*id, t, e)),
+        match lever {
             _ if grouped => {}
+            Some(t) if !moved.is_empty() && moved.len() <= MAX_OPENS => {
+                reference_levers.push((*id, t, moved))
+            }
             _ => log.push(format!(
                 "zone {zone} {id:#010x} {}: its lever or door object did not join",
                 row.name
@@ -1094,13 +1172,13 @@ pub fn join_zone(
             // A door its lever opens does not open to talk (re744).
             locked: locked_by_policy(name, has_event(*id), lever_zone)
                 || lever_groups.iter().any(|g| g.door_entity == e)
-                || reference_levers.iter().any(|l| l.2 == e),
+                || reference_levers.iter().any(|l| l.2.contains(&e)),
             opens: Vec::new(),
         });
     }
-    for &(id, t, e) in &reference_levers {
-        let tag = objects[t];
-        let b = &object_boxes[t];
+    for (id, t, moved) in &reference_levers {
+        let (id, tag) = (*id, objects[*t]);
+        let b = &object_boxes[*t];
         let name = names
             .iter()
             .find(|(i, _)| *i == id)
@@ -1115,7 +1193,7 @@ pub fn join_zone(
             yaw: b.yaw,
             evidence: Evidence::Reference,
             locked: false,
-            opens: vec![doors[e].0],
+            opens: moved.iter().map(|e| doors[*e].0).collect(),
         });
     }
     // The levers: each opens its group's door; a lever is never locked.
@@ -1158,6 +1236,7 @@ pub fn join_zone(
             zone,
             locked,
             doors: field,
+            lines: Vec::new(),
         },
     ))
 }
@@ -1174,6 +1253,7 @@ pub fn bake(root: &Path, zones: &[u16], log: &mut Vec<String>) -> Result<FieldDo
     };
     let literal = std::fs::read(root.join("ROM/0/75.DAT")).map_err(|e| e.to_string())?;
     let calibration = std::fs::read(root.join("ROM/0/126.DAT")).map_err(|e| e.to_string())?;
+    let key_names = key_item_names(&read(formats::key_item::SLOT).unwrap_or_default());
     let mut out = FieldDoors::default();
     for &zone in zones {
         if out.zones.len() >= MAX_ZONES {
@@ -1221,6 +1301,9 @@ pub fn bake(root: &Path, zones: &[u16], log: &mut Vec<String>) -> Result<FieldDo
             .ok()
             .and_then(|m| formats::event::text::MessageFile::parse(&m).ok());
         let locked = messages.as_ref().and_then(locked_message);
+        let lines = messages
+            .as_ref()
+            .map_or_else(Vec::new, |m| gate_lines(zone, m, &key_names));
         let events = match crate::events::bake(root, &[u32::from(zone)]).and_then(|c| c.load()) {
             Ok(e) => Some(e),
             Err(e) => {
@@ -1238,7 +1321,8 @@ pub fn bake(root: &Path, zones: &[u16], log: &mut Vec<String>) -> Result<FieldDo
             locked,
             log,
         ) {
-            Ok((mut bound, field)) => {
+            Ok((mut bound, mut field)) => {
+                field.lines = lines;
                 bake_waves(&mut bound, root, log);
                 let joined: Vec<[u8; 4]> = field.doors.iter().map(|d| d.tag).collect();
                 push_floors(&mut out, &joined);
@@ -1258,6 +1342,43 @@ fn put_text(out: &mut Vec<u8>, s: &str) {
     let b = &s.as_bytes()[..s.len().min(MAX_TEXT)];
     out.extend((b.len() as u16).to_le_bytes());
     out.extend(b);
+}
+
+/// The table of the gates' lines at `at`; returns where it ends.
+fn decode_lines(bytes: &[u8], mut at: usize, zones: &mut [FieldZone]) -> Result<usize, String> {
+    let mut take = |n: usize| -> Result<&[u8], String> {
+        let s = bytes.get(at..at + n).ok_or("field door cache truncated")?;
+        at += n;
+        Ok(s)
+    };
+    let count = u32::from_le_bytes(take(4)?.try_into().unwrap()) as usize;
+    if count == 0 || count > zones.len() {
+        return Err("field door line zone count out of range".into());
+    }
+    for _ in 0..count {
+        let zone = u16::from_le_bytes(take(2)?.try_into().unwrap());
+        let lines = take(1)?[0];
+        let z = zones
+            .iter_mut()
+            .find(|z| z.zone == zone && z.lines.is_empty())
+            .ok_or("field door lines of a zone without doors")?;
+        for _ in 0..lines {
+            let code = take(1)?[0];
+            let n = u16::from_le_bytes(take(2)?.try_into().unwrap()) as usize;
+            let text = String::from_utf8(take(n)?.to_vec()).map_err(|e| e.to_string())?;
+            if world_core::dungeon_gates::Line::from_code(code).is_none()
+                || text.is_empty()
+                || z.lines.iter().any(|(c, _)| *c == code)
+            {
+                return Err("field door line not understood".into());
+            }
+            z.lines.push((code, text));
+        }
+        if z.lines.is_empty() {
+            return Err("field door lines of a zone are empty".into());
+        }
+    }
+    Ok(at)
 }
 
 impl FieldDoors {
@@ -1297,6 +1418,18 @@ impl FieldDoors {
                 out.extend(b.tag);
                 for v in b.centre.iter().chain(&b.extent).chain([&b.yaw]) {
                     out.extend(v.to_le_bytes());
+                }
+            }
+        }
+        let said: Vec<&FieldZone> = self.zones.iter().filter(|z| !z.lines.is_empty()).collect();
+        if !said.is_empty() {
+            out.extend((said.len() as u32).to_le_bytes());
+            for z in said {
+                out.extend(z.zone.to_le_bytes());
+                out.push(z.lines.len() as u8);
+                for (code, text) in &z.lines {
+                    out.push(*code);
+                    put_text(&mut out, text);
                 }
             }
         }
@@ -1391,6 +1524,7 @@ impl FieldDoors {
                 zone,
                 locked: has.then_some(text),
                 doors,
+                lines: Vec::new(),
             });
         }
         let zones = u32_(take(4)?) as usize;
@@ -1440,6 +1574,9 @@ impl FieldDoors {
                 boxes.push(b);
             }
             out.floors.push(ZoneFloors { zone, boxes });
+        }
+        if at < bytes.len() {
+            at = decode_lines(bytes, at, &mut out.zones)?;
         }
         if at != bytes.len() {
             return Err("field door cache has trailing bytes".into());
@@ -1502,6 +1639,7 @@ mod tests {
                     locked: false,
                     opens: Vec::new(),
                 }],
+                lines: Vec::new(),
             }],
             floors: vec![ZoneFloors {
                 zone: 151,
@@ -1579,6 +1717,22 @@ mod tests {
         lever.zones[0].doors[0].evidence = Evidence::Lever;
         lever.zones[0].doors[0].opens = vec![0x010e60ab, 0x010e60ac];
         assert_eq!(FieldDoors::decode(&lever.encode()).unwrap(), lever);
+        // The gates' own lines round trip; a file without them (one baked
+        // before they were kept) has none, and damage is refused.
+        let mut said = sample();
+        said.zones[0].lines = vec![(0, "If only...".into()), (4, "It opens.".into())];
+        let b = said.encode();
+        assert_eq!(FieldDoors::decode(&b).unwrap(), said);
+        assert!(FieldDoors::decode(&b[..b.len() - 1]).is_err());
+        assert!(b.starts_with(&bytes));
+        for bad in [
+            vec![(99, "No such line.".to_string())],
+            vec![(0, String::new())],
+            vec![(0, "Twice.".into()), (0, "Twice.".into())],
+        ] {
+            said.zones[0].lines = bad;
+            assert!(FieldDoors::decode(&said.encode()).is_err());
+        }
     }
 
     /// re744: lever names and boxes, lever groups and same-name groups.
@@ -2039,6 +2193,60 @@ mod tests {
         }
         assert_eq!(door(198, 0x010c61fe).tag, *b"_5i1");
         assert_eq!(door(198, 0x010c6216).tag, *b"_5i0");
+        assert_eq!(FieldDoors::decode(&f.encode()).unwrap(), f);
+    }
+
+    /// The Eldieme Necropolis' twenty gates and eight switch plates and
+    /// Garlaige Citadel's three Banishing Gates join by the same table, each
+    /// with what moves it, and the gates' own lines are the install's.
+    #[test]
+    fn owned_dungeon_gates_join_with_their_plates_and_lines() {
+        use world_core::dungeon_gates::{self as dg, Line, Part};
+        let Some(root) = owned_tests::reference() else {
+            return;
+        };
+        let root = std::path::PathBuf::from(root).canonicalize().unwrap();
+        let mut log = Vec::new();
+        let f = bake(&root, &[dg::ELDIEME, dg::GARLAIGE], &mut log).unwrap();
+        let zone = |z: u16| f.zones.iter().find(|f| f.zone == z).unwrap();
+        let necropolis = zone(dg::ELDIEME);
+        assert_eq!(necropolis.doors.len(), 29, "{log:?}");
+        let of = |plate: bool| {
+            let part = |d: &&FieldDoor| match dg::part(dg::ELDIEME, d.tag) {
+                Some(Part::Plate) => plate,
+                Some(_) => !plate,
+                None => false,
+            };
+            necropolis.doors.iter().filter(part).collect::<Vec<_>>()
+        };
+        let (gates, plates) = (of(false), of(true));
+        assert_eq!((gates.len(), plates.len()), (20, 8));
+        assert!(gates.iter().all(|d| d.locked && d.name.ends_with("Gate")));
+        for plate in plates {
+            assert!(!plate.locked && plate.name.ends_with("Plate"));
+            assert!(gates.iter().all(|g| plate.opens.contains(&g.id)));
+        }
+        assert!(necropolis
+            .locked
+            .as_deref()
+            .unwrap()
+            .contains("solid stone"));
+        let citadel = zone(dg::GARLAIGE);
+        for n in 1..=3 {
+            let gate = citadel
+                .doors
+                .iter()
+                .find(|d| dg::part(dg::GARLAIGE, d.tag) == Some(Part::Banishing(n)))
+                .unwrap();
+            assert_eq!(gate.name, format!("Banishing Gate #{n}"));
+        }
+        assert_eq!(citadel.lines.len(), Line::ALL.len());
+        for (code, text) in &citadel.lines {
+            assert!(Line::from_code(*code).unwrap().is(text), "{text}");
+            // The key item is named, and nothing unprintable is left.
+            assert!(*code > 1 || text.contains("pouch of weighted stones"));
+            assert!(text.bytes().all(|b| (0x20..0x7f).contains(&b)), "{text}");
+        }
         assert_eq!(FieldDoors::decode(&f.encode()).unwrap(), f);
     }
 

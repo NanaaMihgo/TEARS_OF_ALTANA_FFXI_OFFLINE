@@ -1,14 +1,18 @@
 # Tears of Altana Offline: which door model each door entity is (world_core::door_tags).
 # SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
 # 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): sql/npc_list.sql (the
-# name column, which holds a door entity's model tag, and polutils_name) and
-# scripts/zones/Gusgen_Mines/npcs/_5ga.lua to _5gf.lua (which door a lever opens).
+# name column, which holds a door entity's model tag, and polutils_name),
+# scripts/zones/Gusgen_Mines/npcs/_5ga.lua to _5gf.lua (which door a lever opens) and
+# scripts/zones/The_Eldieme_Necropolis/globals.lua (that a switch plate moves every gate).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
 # NOTICE and docs/research/provenance.md.
 # Modified: only Bostaunieux Oubliette (167, with its Sewer Lid), the Zeruhn Mines (172, its two passages), Dangruf Wadi (191), the Inner and Outer Horutoto Ruins (192,
-# 194), Gusgen Mines (196) and the Maze of Shakhrami (198), and only the rows
+# 194), the Eldieme Necropolis (195), Gusgen Mines (196), the Maze of Shakhrami (198)
+# and Garlaige Citadel (200), and only the rows
 # whose name holds "Door" or is "Lever" or "Sewer Lid" and that name a tag (the mission
-# gates of the Horutoto Ruins, "Gate: Magical Gizmo", are left to the missions).
+# gates of the Horutoto Ruins, "Gate: Magical Gizmo", are left to the missions); in the
+# Eldieme Necropolis also its twenty gates and eight switch plates, in Garlaige Citadel
+# its three Banishing Gates (what they do: world_core::dungeon_gates).
 # LandSandBoat's entity ids are not kept (they differ between client versions):
 # a row is the ordinal of its entity among the zone's entities of the same
 # name, in id order, with how many entities of that name the zone has. The
@@ -16,7 +20,8 @@
 # ENGINE-AUTHORED: a Gusgen Mines lever only opens its own door here; in
 # LandSandBoat it also closes the other two doors of its floor.
 # Columns (tab-separated): zone  name  ordinal  count  tag  opens
-#   opens  for a lever, the tag of the door it opens ("-": the row is a door).
+#   opens  for a lever, the tag of the door it opens ("-": the row is a door; "*": a
+#          switch plate, which moves every row of the zone whose name ends in "Gate").
 167	Wooden Door	0	1	_4n0	-
 167	Cell Door	0	19	_4n1	-
 167	Sewer Lid	0	1	_4n2	-
@@ -57,6 +62,35 @@
 194	Stone Door	11	14	_5ev	-
 194	Stone Door	12	14	_5ew	-
 194	Stone Door	13	14	_5ex	-
+195	Shiva's Gate	0	5	_5f1	-
+195	Shiva's Gate	1	5	_5f5	-
+195	Shiva's Gate	2	5	_5f9	-
+195	Shiva's Gate	3	5	_5fd	-
+195	Shiva's Gate	4	5	_5fh	-
+195	Odin's Gate	0	5	_5f2	-
+195	Odin's Gate	1	5	_5f6	-
+195	Odin's Gate	2	5	_5fa	-
+195	Odin's Gate	3	5	_5fe	-
+195	Odin's Gate	4	5	_5fi	-
+195	Leviathan's Gate	0	5	_5f3	-
+195	Leviathan's Gate	1	5	_5f7	-
+195	Leviathan's Gate	2	5	_5fb	-
+195	Leviathan's Gate	3	5	_5ff	-
+195	Leviathan's Gate	4	5	_5fj	-
+195	Titan's Gate	0	5	_5f4	-
+195	Titan's Gate	1	5	_5f8	-
+195	Titan's Gate	2	5	_5fc	-
+195	Titan's Gate	3	5	_5fg	-
+195	Titan's Gate	4	5	_5fk	-
+195	East Plate	0	2	_5fl	*
+195	East Plate	1	2	_5fm	*
+195	North Plate	0	2	_5fn	*
+195	North Plate	1	2	_5fo	*
+195	West Plate	0	2	_5fp	*
+195	West Plate	1	2	_5fq	*
+195	South Plate	0	2	_5fr	*
+195	South Plate	1	2	_5fs	*
+195	Cermet Door	0	1	_5ft	-
 196	Iron-framed Oak Door	0	6	_5g0	-
 196	Iron-framed Oak Door	1	6	_5g1	-
 196	Iron-framed Oak Door	2	6	_5g2	-
@@ -72,3 +106,6 @@
 196	Cermet Door	0	1	_5g6	-
 198	Cermet Door	0	1	_5i1	-
 198	Iron Door	0	1	_5i0	-
+200	Banishing Gate #1	0	1	_5k0	-
+200	Banishing Gate #2	0	1	_5k9	-
+200	Banishing Gate #3	0	1	_5ki	-
