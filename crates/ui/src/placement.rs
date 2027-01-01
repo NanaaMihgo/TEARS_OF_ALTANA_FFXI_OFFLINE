@@ -176,7 +176,7 @@ impl Window {
             M::Storage { .. } => Self::Storage,
             M::Pause { .. } | M::HollaRetreat { .. } | M::ReturnTitle { .. } => Self::GameMenu,
             M::Config { .. } | M::Settings { .. } => Self::Settings,
-            M::Journal { .. } => Self::Journal,
+            M::Journal { .. } | M::QuestLog(_) => Self::Journal,
             M::Career { .. } => Self::Status,
             M::Party { .. } => Self::Party,
             M::Dialogue { .. } => Self::Dialogue,

@@ -54,6 +54,12 @@ pub const JOB_DIGIT0: usize = 30;
 /// strip's 24 px cells) and the most shown per row.
 pub const ROW_ICON: i32 = 12;
 pub const ROW_ICONS: usize = 8;
+/// ENGINE: the main menu's Key Items row, under the client's twelve. The
+/// client has it only on the other page (`socialme`); [`FieldArt::new`]
+/// appends it to `menuwind`, whose own elements end at 15.
+pub const KEY_ITEMS_ROW: usize = 16;
+/// The same row of `socialme`.
+const SOCIAL_KEY_ITEMS: usize = 3;
 /// Ticks a confirmed element stays pressed.
 pub const PRESS_TICKS: u64 = 9;
 
@@ -77,6 +83,79 @@ pub struct FieldArt {
     pub job_sheet: Option<String>,
 }
 
+/// Appends [`KEY_ITEMS_ROW`] to the main menu: the label of the social
+/// menu's own row, one row under the last, with the window a row taller. A
+/// record of another shape (another client, the tests' menus) stays as it
+/// is; the social menu's row is there either way.
+fn add_key_items_row(layout: &mut LayoutArt) -> Option<()> {
+    const ROWS: std::ops::RangeInclusive<usize> = 1..=12;
+    let social = layout.menu(MenuKind::Social.record())?;
+    let label = social.elements.get(SOCIAL_KEY_ITEMS)?.refs.clone();
+    let main = MenuKind::Main.record();
+    let at = layout.menus.iter().position(|m| m.name == main)?;
+    let mut menu = layout.menus[at].clone();
+    if menu.elements.len() != KEY_ITEMS_ROW || label.is_empty() {
+        return None;
+    }
+    let y = |i: &usize| menu.elements[*i].y;
+    let (first, last) = (ROWS.min_by_key(y)?, ROWS.max_by_key(y)?);
+    let mut row = menu.elements[last].clone();
+    let (bottom, pitch) = (row.y, row.h);
+    row.y += pitch;
+    row.refs = label;
+    // Up to the old last row; Down where that one went (round to the
+    // first); the other links stay on the row itself.
+    let (own, over) = (KEY_ITEMS_ROW as u8, last as u8);
+    for (k, n) in row.nav.iter_mut().enumerate().take(7).skip(1) {
+        match k {
+            1 | 3 => *n = over,
+            _ if *n == over => *n = own,
+            _ => {}
+        }
+    }
+    for k in [1, 3] {
+        let n = &mut menu.elements[first].nav[k];
+        if *n == over {
+            *n = own;
+        }
+    }
+    for k in [2, 4] {
+        menu.elements[last].nav[k] = own;
+    }
+    menu.elements.push(row);
+    // The window's picture: what reaches its foot stretches, and the dark
+    // band under the last row's words comes once more.
+    let foot = menu.elements[0].h;
+    menu.elements[0].h += pitch;
+    for r in &mut menu.elements[0].refs {
+        let sheet = layout.sheets.get_mut(&r.sheet)?;
+        let mut quads = sheet.get(usize::from(r.sprite))?.clone();
+        if !quads.iter().any(|q| q.verts.iter().any(|v| v.1 >= foot)) {
+            continue;
+        }
+        let bands: Vec<Quad> = quads
+            .iter()
+            .filter(|q| q.verts.iter().all(|v| v.1 >= bottom && v.1 < foot))
+            .cloned()
+            .collect();
+        for v in quads.iter_mut().flat_map(|q| &mut q.verts) {
+            if v.1 >= foot {
+                v.1 += pitch;
+            }
+        }
+        quads.extend(bands.into_iter().map(|mut q| {
+            for v in &mut q.verts {
+                v.1 += pitch;
+            }
+            q
+        }));
+        r.sprite = u16::try_from(sheet.len()).ok()?;
+        sheet.push(quads);
+    }
+    layout.menus[at] = menu;
+    Some(())
+}
+
 impl FieldArt {
     pub fn new(
         mut layout: LayoutArt,
@@ -85,6 +164,7 @@ impl FieldArt {
         icons: HashMap<u16, Image>,
         icon_side: u32,
     ) -> Result<Self, String> {
+        add_key_items_row(&mut layout);
         layout.validate()?;
         let glyphs = layout
             .sheets
@@ -126,6 +206,14 @@ impl FieldArt {
     /// Attach the help strings by (record, element).
     pub fn with_help(mut self, help: HashMap<(String, usize), String>) -> Self {
         self.help = help;
+        let social = (MenuKind::Social.record().to_string(), SOCIAL_KEY_ITEMS);
+        let added = self.menu(MenuKind::Main.record());
+        if added.is_some_and(|m| m.focusable(KEY_ITEMS_ROW)) {
+            if let Some(text) = self.help.get(&social).cloned() {
+                let row = (MenuKind::Main.record().to_string(), KEY_ITEMS_ROW);
+                self.help.insert(row, text);
+            }
+        }
         self
     }
     /// Attach the job/level sheet; it must hold the frame, the job labels
@@ -1565,6 +1653,93 @@ pub fn duration_label(seconds: u32) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A main menu of the client's shape (twelve rows, two page arrows and
+    /// the title) gets Key Items as its thirteenth row; the window and its
+    /// picture grow by it. A menu of another shape is left alone.
+    #[test]
+    fn the_main_menu_gets_a_key_items_row() {
+        use crate::layout::{Dir, Element, SpriteRef};
+        let el = |x: i16, y: i16, w: i16, h: i16, nav: [u8; 12], sprite: u16| Element {
+            x,
+            y,
+            w,
+            h,
+            c: 0,
+            d: 0,
+            nav,
+            refs: vec![SpriteRef {
+                slot: 0,
+                sheet: "s".into(),
+                sprite,
+            }],
+        };
+        let menu = |name: &str, rows: u8| {
+            let mut elements = vec![el(384, 48, 112, 202, [0; 12], 0)];
+            for i in 1..=rows {
+                let up = if i == 1 { rows } else { i - 1 };
+                let down = if i == rows { 1 } else { i + 1 };
+                let nav = [0, up, down, up, down, i, i, 0, 0, 0, 0, 0];
+                elements.push(el(16, 6 + 16 * (i16::from(i) - 1), 88, 16, nav, 1));
+            }
+            for i in rows + 1..=rows + 3 {
+                elements.push(el(0, 0, 15, 9, [0, i, i, i, i, i, i, 0, 0, 0, 0, 0], 1));
+            }
+            Menu {
+                name: name.into(),
+                space: (512, 448),
+                elements,
+            }
+        };
+        let mut social = menu("socialme", 12);
+        social.elements[SOCIAL_KEY_ITEMS].refs[0].sprite = 2;
+        let q = |y: i32, h: i32| quad(0, (0, y, 88, h), (1, 1, 0, 0), [0x80; 4]);
+        let art = |rows: u8| {
+            let mut layout = LayoutArt {
+                menus: vec![menu("menuwind", rows), social.clone()],
+                sheets: HashMap::from([(
+                    "s".to_string(),
+                    vec![
+                        vec![q(0, 202), q(168, 16), q(184, 16)],
+                        vec![q(0, 16)],
+                        vec![],
+                    ],
+                )]),
+                images: Vec::new(),
+            };
+            (add_key_items_row(&mut layout), layout)
+        };
+        let (added, layout) = art(12);
+        assert!(added.is_some());
+        let main = layout.menu("menuwind").unwrap();
+        assert_eq!(main.elements.len(), KEY_ITEMS_ROW + 1);
+        let row = &main.elements[KEY_ITEMS_ROW];
+        assert_eq!((row.y, row.refs[0].sprite), (198, 2));
+        assert_eq!(main.rect(0).3, 218);
+        for (from, dir, to) in [
+            (12, Dir::Down, KEY_ITEMS_ROW),
+            (KEY_ITEMS_ROW, Dir::Down, 1),
+            (1, Dir::Up, KEY_ITEMS_ROW),
+            (KEY_ITEMS_ROW, Dir::Up, 12),
+            (KEY_ITEMS_ROW, Dir::Left, KEY_ITEMS_ROW),
+            (11, Dir::Down, 12),
+        ] {
+            assert_eq!(main.step(from, dir), to, "{from} {dir:?}");
+        }
+        let picture = &layout.sheets["s"][usize::from(main.elements[0].refs[0].sprite)];
+        let spans: Vec<(i16, i16)> = picture
+            .iter()
+            .map(|q| (q.verts[0].1, q.verts[2].1))
+            .collect();
+        assert_eq!(spans, [(0, 218), (168, 184), (184, 200), (200, 216)]);
+        // The social page keeps its own picture and rows.
+        let social = layout.menu("socialme").unwrap();
+        assert_eq!(social.elements[0].refs[0].sprite, 0);
+        assert_eq!(layout.sheets["s"][0][0].verts[2].1, 202);
+        let (added, layout) = art(11);
+        assert!(added.is_none());
+        assert_eq!(layout.menu("menuwind").unwrap().elements.len(), 15);
+    }
 
     /// re908: the field windows whose title letters become text with the
     /// outline font, and what counts as a letter sprite.

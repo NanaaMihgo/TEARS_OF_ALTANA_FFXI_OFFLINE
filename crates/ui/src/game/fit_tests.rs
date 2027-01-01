@@ -120,3 +120,13 @@ fn engine_windows_take_the_retail_fields_whole_factor() {
         Some(Hit::ShopClose)
     );
 }
+
+/// Every page of the journal window with the longest names it shows.
+#[test]
+fn the_journals_lists_and_text_fit_in_the_clients_font() {
+    use crate::journal_view::{tests::full, Pane, View};
+    for pane in [Pane::Groups, Pane::Entries, Pane::Text] {
+        let view = View { pane, ..full() };
+        assert_eq!(clipped(Modal::QuestLog(view)), Vec::<String>::new());
+    }
+}

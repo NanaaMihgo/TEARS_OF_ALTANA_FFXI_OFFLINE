@@ -23,6 +23,7 @@ fn menu_words(kind: MenuKind) -> (&'static str, Option<u8>, &'static [(usize, &'
                 (9, "Linkshell"),
                 (11, "Region Info"),
                 (12, "Map"),
+                (crate::field::KEY_ITEMS_ROW, "Key Items"),
             ],
         ),
         MenuKind::Social => (

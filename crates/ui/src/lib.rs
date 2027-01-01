@@ -11,6 +11,7 @@ pub mod font;
 pub mod game;
 pub mod hud;
 pub mod items;
+pub mod journal_view;
 pub mod layout;
 pub mod modern;
 pub mod pet;
