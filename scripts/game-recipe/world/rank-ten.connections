@@ -124,8 +124,18 @@ ad294b53e22c3eeb	ad294b53e22c3eeb	P	-356	-351	84	88	97	100	92	80.03	80	-1.988039
 ad294b53e22c3eeb	ad294b53e22c3eeb	P	-415	-411	104	108	97	100	20	79.6	100	-1.570796	1.570797	local
 ad294b53e22c3eeb	8e6ea40c46459e62	P	-489	-484	84	88	129	132	-355	144.03	91	3.1415927	0
 8e6ea40c46459e62	ad294b53e22c3eeb	P	-369	-365	83	89	145	148	-490	127.87	81	0.957204	-2.184389
-8e6ea40c46459e62	9eb3f377f2980432	X	438	1	18	22	-17	-15	500	-16	20	1.5707963	-1.5707963
-9eb3f377f2980432	8e6ea40c46459e62	X	497	-1	18	22	-17	-15	436	-16	20	-1.5707963	1.5707963
+# The Cermet Doors of the basement, where the original's stand, each to just
+# beyond the other (LandSandBoat: scripts/zones/Upper_Delkfutts_Tower/npcs/_4e1.lua,
+# Lower_Delkfutts_Tower/npcs/Cermet_Door.lua, positions only).
+8e6ea40c46459e62	9eb3f377f2980432	X	320	1	16	24	-17	-13	524	-16	20	1.5707963	-1.5707963
+9eb3f377f2980432	8e6ea40c46459e62	X	522	-1	16	24	-17	-13	314	-16	19.9	-1.5707963	1.5707963
+# The stairs from under the tenth floor's elevator down to that door are three
+# pieces; the client's lines z4e0 to z4e6 join them (LandSandBoat sql/zonelines.sql,
+# positions only; each arrival on the floor under the line's marker).
+8e6ea40c46459e62	8e6ea40c46459e62	P	-301	-299	25	37	102.5	107.5	12.1	101.78	27.7	-2.356194	0.785398	local
+8e6ea40c46459e62	8e6ea40c46459e62	P	19	21	25	37	102.5	107.5	-291.6	106.03	27.6	2.356194	-0.785398	local
+8e6ea40c46459e62	8e6ea40c46459e62	P	19	21	25	37	38.5	43.5	251.9	37.78	27.6	-2.356194	0.785398	local
+8e6ea40c46459e62	8e6ea40c46459e62	P	259	261	25	37	38.5	43.5	27.7	41.78	28.1	2.356194	-0.785398	local
 111d066161cdef72	6939162fc69bc198	Z	-27	-1	8	11.5	-1	1	0	0	-100	0	0
 6939162fc69bc198	111d066161cdef72	Z	-106	-1	-2	2	-1	1	10	-0.001806	-25	0	0
 # Magicite routes: authored planes/arrivals on checked native approaches.

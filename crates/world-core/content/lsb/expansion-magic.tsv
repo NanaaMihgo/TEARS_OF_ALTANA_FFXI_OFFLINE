@@ -37,6 +37,8 @@
 #            0): Thundaga III's 697 x the mean rise of the other five -ja.
 # The storms to Flurry II, appended: the same columns; power, ga and gapower are 0
 #   (their effects are world_core::authority::kit_spells').
+# ENGINE-AUTHORED (the player's choice): Temper is learned by Red Mages at 50 and by
+#   Paladins at 75; LandSandBoat's only level for it is Red Mage 95.
 id	name	scroll	levels	element	skill	mp	cast	recast	animation	aoe	targets	power	ga	gapower
 52	shell_v	4660	whm:76,rdm:87,sch:90,run:90	7	34	93	2000	6000	52	4	91	0	0	0
 84	baramnesia	4690	rdm:78,run:76	6	34	30	2500	10000	0	4	1	0	0	0
@@ -92,7 +94,7 @@ id	name	scroll	levels	element	skill	mp	cast	recast	animation	aoe	targets	power	g
 286	addle	4849	whm:93,rdm:83	1	35	36	2000	20000	119	0	4	0	0	0
 217	gravity_ii	4825	rdm:98	3	35	36	1500	70000	217	0	4	0	0	0
 511	haste_ii	4692	rdm:96	3	34	80	3000	20000	929	0	91	0	0	0
-493	temper	4705	rdm:95	7	34	36	3000	30000	120	0	1	0	0	0
+493	temper	4705	rdm:50,pld:75	7	34	36	3000	30000	120	0	1	0	0	0
 310	enlight	4706	pld:85	7	32	24	3000	30000	116	0	1	0	0	0
 311	endark	4707	drk:85	8	37	24	3000	30000	117	0	1	0	0	0
 842	distract_ii	4913	rdm:85	2	35	58	3000	10000	934	0	4	0	0	0

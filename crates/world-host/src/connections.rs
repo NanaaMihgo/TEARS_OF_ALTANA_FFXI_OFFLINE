@@ -1654,7 +1654,7 @@ mod tests {
             .filter(|e| e.boundary().axis == super::Axis::Pad)
             .copied()
             .collect();
-        assert_eq!(pads.len(), 14);
+        assert_eq!(pads.len(), 18);
         let first = pads
             .iter()
             .find(|e| e.crossed(Vec3::new(402., 33.9, 86.), Vec3::new(405., 33.9, 86.)))
@@ -1672,6 +1672,32 @@ mod tests {
             assert!(there().all(|p| !p.boundary().on_pad(at)), "{pad:?}");
             assert!(pad.boundary().on_pad(pad.source_approach_hint()), "{pad:?}");
         }
+        // From the tenth floor's elevator to the ambassadors: the stairs' three
+        // pieces, then the basement's door, and the same way back.
+        let upper = world_core::nation_mission::appointment::UPPER;
+        let down = |x: f32, y: f32| {
+            let on = Vec3::new(x, y, 31.3);
+            let pad = pads
+                .iter()
+                .find(|p| p.source() == upper && p.boundary().on_pad(on));
+            pad.expect("a stair line").arrival_hint().0
+        };
+        assert!(down(-300., 104.).distance(Vec3::new(12., 102., 28.)) < 2.);
+        assert!(down(20., 40.).distance(Vec3::new(252., 38., 28.)) < 2.);
+        assert!(down(260., 40.).distance(Vec3::new(28., 42., 28.)) < 2.);
+        assert!(down(20., 104.).distance(Vec3::new(-292., 106., 28.)) < 2.);
+        let lower = world_core::nation_mission::appointment::LOWER;
+        let door = |from: u64, a: f32, b: f32| {
+            let (a, b) = (Vec3::new(a, -16., 20.), Vec3::new(b, -16., 20.));
+            let e = graph
+                .edges()
+                .iter()
+                .find(|e| e.source() == from && e.crossed(a, b));
+            e.expect("the basement's door").arrival_hint().0
+        };
+        // The sealed end of the corridor lies west of 520.
+        assert!(door(upper, 319.9, 320.1).x > 522.);
+        assert!(door(lower, 522.1, 521.9).x < 320.);
         let bad =
             |row: &str| super::Graph::parse(format!("FFXI_CONNECTIONS_V2\n{row}\n").as_bytes());
         let row =

@@ -2263,6 +2263,11 @@ impl App {
                             position: edge.map_hint().0,
                             destination: destination.clone(),
                         });
+                    // A way inside one area (a teleporter's circle, the stairs
+                    // of Delkfutt's Tower) has no sign of its own.
+                    if edge.local_portal() {
+                        continue;
+                    }
                     let (ends, heights) = edge.plane_ends();
                     self.exit_lines.entry(edge.source()).or_default().push(
                         world_lines::Exit::of_plane(ends, heights, destination.clone()),

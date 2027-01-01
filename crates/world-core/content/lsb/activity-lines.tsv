@@ -11,7 +11,8 @@
 # Modified: only the lines the engine shows for Nyzul Isle Investigation, for
 # the battlefields it carries, for a key item obtained (KEYITEM_OBTAINED,
 # every area with a message file) and for a Trust spell learned
-# (YOU_LEARNED_TRUST, every area that has it); OBJECTIVE_LEADER is LandSandBoat's
+# (YOU_LEARNED_TRUST, every area that has it) and for the locked ways of Delkfutt's
+# Tower (LOCKED_WAY: THIS_ELEVATOR_GOES_DOWN, THE_DOOR_IS_FIRMLY_SHUT_OPEN_KEY); OBJECTIVE_LEADER is LandSandBoat's
 # OBJECTIVE_TEXT_OFFSET + 1; an entry line's quoted option list is cut to
 # "[...]". ENGINE-AUTHORED: the values column (how many values the owned line
 # shows: numbers, plural pairs, picks and names, checked against the owned
@@ -582,3 +583,5 @@ field	aht-urhgan	2	64	4
 field	aht-urhgan	3	67	4
 field	aht-urhgan	5	57	4
 field	wings	0	85	1
+line	158	LOCKED_WAY	25	0	25	This elevator goes down, but it is locked. Perhaps a key is needed to activate it.
+line	184	LOCKED_WAY	159	0	159	The door is firmly shut. You might be able to open it if you had the key.

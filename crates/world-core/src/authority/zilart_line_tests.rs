@@ -516,9 +516,11 @@ fn zilart_line_runs_from_mission_four_to_the_last_verse() {
             .iter()
             .rev()
             // The repeated talk may begin a quest-log quest of the speaker's
-            // (Jaucribaix's Forge Your Destiny): not the mission's line.
+            // (Jaucribaix's Forge Your Destiny): not the mission's line. Nor is
+            // the elevator's answer without its key.
             .find(|e| {
                 !e.kind.is_award()
+                    && !matches!(e.kind, crate::battle::Kind::TowerLocked { .. })
                     && !matches!(
                         e.kind,
                         crate::battle::Kind::QuestAccepted(c)

@@ -91,6 +91,17 @@ game data.
   not on the floor beside them, and every one of the original works: three more
   between the third and fourth floors and five more between the sixth and
   seventh.
+- The Delkfutt Key works for every nation. Carry it to the elevator on the tenth
+  floor of Delkfutt's Tower or to a locked Cermet Door and it becomes the key
+  item, which opens them from then on. Without it they say that they are locked.
+- A character of Bastok or Windurst who had used the Delkfutt Key, or had been
+  given one of Jeuno's key items, could no longer save or change areas ("San
+  d'Oria mission progress requires its campaign"). Such a character plays on.
+- The tenth floor's elevator goes down to the spiral stairs instead of into a
+  closed-off piece of the tower, and the stairs lead all the way to the basement
+  and back.
+- The basement's Cermet Door leads to the side the ambassadors are on.
+- Temper is learned by Red Mages at level 50 and by Paladins at level 75.
 - When the game's world stops on an error, the chat, the log and the launcher
   say what the error was. Please send that line with a report.
 - A save made while resting no longer stops the launcher from moving your saves

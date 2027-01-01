@@ -695,8 +695,13 @@ pub fn identity() -> u64 {
 }
 pub fn predecessors() -> &'static [u64] {
     // re801's nineteen-spell table, before the level 76-99 tiers joined.
-    // Then the thirty-nine, before the storms and their company joined.
-    &[0xa541_1af5_2c1b_8a1e, 0x5eca_1a9a_f381_b873]
+    // Then the thirty-nine, before the storms and their company joined; then
+    // the table with Temper at Red Mage 95 only.
+    &[
+        0xa541_1af5_2c1b_8a1e,
+        0x5eca_1a9a_f381_b873,
+        0x7139_317a_8b91_724f,
+    ]
 }
 
 /// The saved record: magic `XSP1`, revision, table identity, learned spells
@@ -944,6 +949,16 @@ impl Book {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The testers' choice, not LandSandBoat's Red Mage 95.
+    #[test]
+    fn temper_is_a_red_mages_at_fifty_and_a_paladins_at_seventy_five() {
+        for (job, level) in [(Job::RedMage, 50), (Job::Paladin, 75)] {
+            let temper = Spell::Temper.definition();
+            assert_eq!(temper.required_level(job), Some(level));
+            assert!(temper.eligible(job, level) && !temper.eligible(job, level - 1));
+        }
+        assert_eq!(level(Spell::Temper, Job::WhiteMage), None);
+    }
     #[test]
     fn the_table_matches_the_catalog_and_landsandboat_levels() {
         assert_eq!(rows().len(), 77);

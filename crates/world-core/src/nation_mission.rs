@@ -317,13 +317,39 @@ impl Progress {
         }
         None
     }
+    /// What the people, doors and places of San d'Oria's missions say, and
+    /// `None` for anyone else. A character of another nation (`own` false) is
+    /// told nothing of those missions: only the ways that open for everyone
+    /// keep their words, the others answer with an empty list.
+    pub fn mission_pages(self, scene: u64, actor: u32, bag: Bag, own: bool) -> Option<Vec<String>> {
+        let pages = self
+            .shadow_pages(scene, actor)
+            .or_else(|| self.feiyin_pages(scene, actor))
+            .or_else(|| self.appointment_pages(scene, actor, bag))
+            .or_else(|| self.crystal_pages(scene, actor))
+            .or_else(|| self.rank_three_pages(scene, actor))
+            .or_else(|| self.journey_pages(scene, actor))
+            .or_else(|| self.rank_two_pages(scene, actor))?;
+        let way = feiyin::door_destination(scene, actor).is_some()
+            || shadow_lord::door_destination(scene, actor).is_some()
+            || appointment::way(scene, actor);
+        Some(if own || way { pages } else { Vec::new() })
+    }
     pub fn is_empty(self) -> bool {
         self == Self::default()
     }
 
     pub fn validate_campaign(self, career: crate::jobs::Career) -> Result<(), String> {
         self.validate()?;
-        if !self.is_empty() && career.campaign() != Some(crate::campaign::Campaign::SanDoria) {
+        // The Delkfutt key and Jeuno's key items (the Crest of Davoi, the
+        // Yagudo Torch, the Tenshodo's) are any nation's; the rest is the
+        // progress of San d'Oria's own missions.
+        let own = Self {
+            delkfutt_access: false,
+            magicite_flags: 0,
+            ..self
+        };
+        if !own.is_empty() && career.campaign() != Some(crate::campaign::Campaign::SanDoria) {
             return Err("San d'Oria mission progress requires its campaign".into());
         }
         Ok(())
@@ -343,8 +369,9 @@ impl Progress {
             (Item::TenshodoInvite, 1),
             (Item::MineGravel, 1),
             (Item::MythrilSand, 1),
-            (Item::ParanaShield, 2),
-            (Item::Pickaxe, 198),
+            // Ordinary wares: as many as there is room for.
+            (Item::ParanaShield, u16::MAX),
+            (Item::Pickaxe, u16::MAX),
         ] {
             let count = bag.count(item) + storage.count(item);
             if count > limit || count > 0 && !crate::campaign::nation_play(career.campaign()) {

@@ -227,6 +227,8 @@ mod coalition_actions;
 // re842: the story instances' battles.
 mod holdings_actions;
 mod instance_actions;
+/// Delkfutt's Tower: the elevator and the doors its key opens.
+mod tower_actions;
 /// re823: Trust quests, calls and gambit decisions.
 mod trust_actions;
 pub use field_drop_actions::kinetic_value;
@@ -445,6 +447,16 @@ fn regional_claim_gil(area: &crate::area::Definition, giver: u32) -> u32 {
     } else {
         0
     }
+}
+
+/// Whether San d'Oria's missions are this character's: everyone's but those who
+/// began in Bastok or Windurst.
+fn sandorian(career: crate::jobs::Career) -> bool {
+    use crate::campaign::Campaign;
+    !matches!(
+        career.campaign(),
+        Some(Campaign::Bastok | Campaign::Windurst)
+    )
 }
 
 fn objective_pages(
@@ -23554,6 +23566,17 @@ impl Authority {
             if crate::campaign::nation_play(state.career.campaign())
                 && state.lifecycle_blocker(true).is_none()
             {
+                let scene = state.area.as_ref().map(|a| a.binding().scene);
+                if let (Some(scene), Some(actor)) = (scene, nearest) {
+                    if tower_actions::pass(state, scene, actor) {
+                        self.party_navigation.clear();
+                        self.pet_navigation.clear();
+                        self.movement = Vec2::ZERO;
+                        self.accumulator = 0.;
+                        self.refresh_task_pages();
+                        return Ok(true);
+                    }
+                }
                 if let (Some(area), Some(actor)) = (state.area.as_ref(), nearest) {
                     if state.lightbringer_available && state.lightbringer.enabled() {
                         if let Some(door) =
@@ -23913,45 +23936,6 @@ impl Authority {
                             ),
                         }
                     }
-                    if let Some(destination) =
-                        crate::nation_mission::appointment::service_destination(
-                            area.binding().scene,
-                            actor,
-                        )
-                    {
-                        if let Ok(position) = state.supported_local_destination(destination) {
-                            let mut mission = state.nation_mission;
-                            let mut bag = state.inventory;
-                            mission.exchange_delkfutt_key(area.binding().scene, actor, &mut bag);
-                            if mission.delkfutt_access() {
-                                state.nation_mission = mission;
-                                state.inventory = bag;
-                                state.player = Player::new(position);
-                                state.party_battle.arrive();
-                                self.party_navigation.clear();
-                                self.pet_navigation.clear();
-                                state.selected_target = None;
-                                state.auto_attack = None;
-                                state.moving = false;
-                                self.movement = Vec2::ZERO;
-                                self.accumulator = 0.;
-                                self.refresh_task_pages();
-                                return Ok(true);
-                            }
-                        }
-                    }
-                    if crate::nation_mission::appointment::service_destination(
-                        area.binding().scene,
-                        actor,
-                    )
-                    .is_none()
-                    {
-                        state.nation_mission.exchange_delkfutt_key(
-                            area.binding().scene,
-                            actor,
-                            &mut state.inventory,
-                        );
-                    }
                     if let Some(mission) = state.nation_mission.visit_appointment(
                         area.binding().scene,
                         actor,
@@ -24019,41 +24003,14 @@ impl Authority {
                         })
                         .flatten()
                         .or_else(|| {
-                            state
-                                .nation_mission
-                                .shadow_pages(area.binding().scene, actor)
-                                .or_else(|| {
-                                    state
-                                        .nation_mission
-                                        .feiyin_pages(area.binding().scene, actor)
-                                })
-                        })
-                        .or_else(|| {
-                            state.nation_mission.appointment_pages(
+                            let pages = state.nation_mission.mission_pages(
                                 area.binding().scene,
                                 actor,
                                 state.inventory,
-                            )
-                        })
-                        .or_else(|| {
-                            state
-                                .nation_mission
-                                .crystal_pages(area.binding().scene, actor)
-                        })
-                        .or_else(|| {
-                            state
-                                .nation_mission
-                                .rank_three_pages(area.binding().scene, actor)
-                        })
-                        .or_else(|| {
-                            state
-                                .nation_mission
-                                .journey_pages(area.binding().scene, actor)
-                        })
-                        .or_else(|| {
-                            state
-                                .nation_mission
-                                .rank_two_pages(area.binding().scene, actor)
+                                sandorian(state.career),
+                            );
+                            // Another nation's character hears nothing of these.
+                            pages.filter(|p| !p.is_empty())
                         })
                     {
                         if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == actor) {
@@ -24278,6 +24235,21 @@ impl Authority {
         })
     }
     fn refresh_task_pages(&mut self) {
+        // The people of San d'Oria's missions are ordinary residents to another
+        // nation's character, unless its own mission speaks through them.
+        if let Some(scene) = self.state.area.as_ref().map(|a| a.binding().scene) {
+            if !sandorian(self.state.career) {
+                let (mission, bag) = (self.state.nation_mission, self.state.inventory);
+                for npc in &mut self.state.npcs {
+                    if mission
+                        .mission_pages(scene, npc.id, bag, false)
+                        .is_some_and(|p| p.is_empty())
+                    {
+                        npc.pages = vec![crate::lsb_talk::page(&npc.name)];
+                    }
+                }
+            }
+        }
         // Gate N1: owned-event mission NPCs speak (and so can be talked to)
         // only while they have a cue for the served rank.
         nation_event_actions::refresh_pages(&mut self.state);
@@ -24392,44 +24364,19 @@ impl Authority {
                     })
                     .flatten()
                     .or_else(|| {
-                        self.state
-                            .nation_mission
-                            .shadow_pages(area.binding().scene, npc.id)
-                            .or_else(|| {
-                                self.state
-                                    .nation_mission
-                                    .feiyin_pages(area.binding().scene, npc.id)
-                            })
-                    })
-                    .or_else(|| {
-                        self.state.nation_mission.appointment_pages(
+                        self.state.nation_mission.mission_pages(
                             area.binding().scene,
                             npc.id,
                             self.state.inventory,
+                            sandorian(self.state.career),
                         )
                     })
-                    .or_else(|| {
-                        self.state
-                            .nation_mission
-                            .crystal_pages(area.binding().scene, npc.id)
-                    })
-                    .or_else(|| {
-                        self.state
-                            .nation_mission
-                            .rank_three_pages(area.binding().scene, npc.id)
-                    })
-                    .or_else(|| {
-                        self.state
-                            .nation_mission
-                            .journey_pages(area.binding().scene, npc.id)
-                    })
-                    .or_else(|| {
-                        self.state
-                            .nation_mission
-                            .rank_two_pages(area.binding().scene, npc.id)
-                    })
                 {
-                    npc.pages = pages;
+                    if !pages.is_empty() {
+                        npc.pages = pages;
+                    } else if npc.pages.is_empty() {
+                        npc.pages = vec![crate::lsb_talk::page(&npc.name)];
+                    }
                 }
                 if self.state.royal_available {
                     if let Some(pages) = self.state.royal_mission.pages(

@@ -1894,6 +1894,8 @@ storms, Klimaform, Distract, Frazzle, Flurry
 ENGINE: a storm turns the weather for you alone, a companion under Haste II
 has Haste's 15 percent, Addle does not slow casting and Gravity II weighs as
 Gravity does (`authority/kit_spells.rs`).
+ENGINE-AUTHORED: Temper is learned at Red Mage 50 and Paladin 75 (LandSandBoat:
+Red Mage 95).
 Job traits of all levels are under "Job traits" below.
 Of the job abilities learned past 75, Geomancer and Rune Fencer have theirs, Dancer has Divine Waltz II and
 Curing Waltz V (the waltz path, potency an engine-authored rise over the

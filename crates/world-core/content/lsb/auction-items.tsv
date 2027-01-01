@@ -47,6 +47,8 @@
 # The scrolls and schemas of the storms, Klimaform, Distract, Frazzle, Flurry, Addle,
 # Gravity II, Haste II, Temper, Enlight and Endark (world_core::expansion_magic) added
 # from the same tables.
+# ENGINE-AUTHORED: Temper's levels (5:50, 7:75; LandSandBoat's is 5:95), as in
+# expansion-magic.tsv.
 # The level 76-99 spell tiers' twenty scrolls (world_core::expansion_magic)
 # added from the same tables; all RARE, so never on the auction.
 # The scrolls of Break, Absorb-Attri, Arise and the Boost and Gain spells
@@ -2214,7 +2216,7 @@
 4849	scroll_of_addle	1	6862	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	3:93,5:83
 4825	scroll_of_gravity_ii	1	0	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	29	-	-	-	5:98
 4692	scroll_of_haste_ii	1	9250	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:96
-4705	scroll_of_temper	1	6172	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:95
+4705	scroll_of_temper	1	6172	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	5:50,7:75
 4706	scroll_of_enlight	1	5040	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	28	-	-	-	7:85
 4707	scroll_of_endark	1	5040	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	29	-	-	-	8:85
 4913	scroll_of_distract_ii	1	0	MYSTERY_BOX,MOG_GARDEN,SCROLL,CANUSE,CANTRADENPC,RARE	29	-	-	-	5:85

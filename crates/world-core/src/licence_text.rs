@@ -135,8 +135,9 @@ mod tests {
                 crate::expansion_magic::SOURCE,
                 crate::expansion_magic::identity(),
                 // Moved once on purpose: the storms and their company joined;
-                // the old table is in `predecessors`.
-                0x7139317a8b91724f,
+                // the old table is in `predecessors`. And once more: Temper's
+                // levels.
+                0xa49cbb8627501ad0,
             ),
         ];
         for (source, identity, stored) in pinned {

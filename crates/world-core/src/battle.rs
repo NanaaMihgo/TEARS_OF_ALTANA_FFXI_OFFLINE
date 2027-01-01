@@ -474,6 +474,10 @@ pub enum Kind {
         zone: u16,
         key: crate::key_items::Held,
     },
+    /// A way of Delkfutt's Tower examined without its key, in area `zone`.
+    TowerLocked {
+        zone: u16,
+    },
     /// Rhapsodies of Vana'diel's line (`crate::rov`).
     Rhapsodies(crate::rov::Log),
     /// The Sky gods' ??? and called monsters (`crate::sky`).
@@ -1155,6 +1159,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::Moogle(log) => log.text(),
             Self::Ascension(log) => log.text(),
             Self::KeyItemObtained { key, .. } => format!("Obtained key item: {}.", key.name()),
+            Self::TowerLocked { .. } => "It is locked. A Delkfutt Key opens it.".into(),
             Self::Rhapsodies(log) => log.text(),
             Self::Sky(log) => log.text(),
             Self::Sea(log) => log.text(),

@@ -482,10 +482,18 @@ fn check_row_into(
     }
     authority.restore(initial.clone())?;
     for actor in content.area.actors() {
-        if let Some(destination) =
-            world_core::nation_mission::appointment::service_destination(bundle.zone, actor.id)
-        {
-            authority.relocate_within_area(destination, 0.)?;
+        // From either side of it.
+        for from in [Vec3::ZERO, Vec3::X * 1000.] {
+            let Some((destination, heading)) =
+                world_core::nation_mission::appointment::service_destination(
+                    bundle.zone,
+                    actor.id,
+                    from,
+                )
+            else {
+                break;
+            };
+            authority.relocate_within_area(destination, heading)?;
             authority.restore(initial.clone())?;
             say!(
                 out,
