@@ -97,7 +97,11 @@ game data.
     to bring back.
   - Bastok 7-2, On My Way, is fought in Waughroon Shrine.
   - Every gate guard of San d'Oria hands out, repeats and ends the missions.
-  - Gil rewards are the original's, and the last missions give their titles.
+  - Gil rewards are the original's, the Archduke gives the airship pass, and
+    the last missions give their titles.
+  - Nine places where a mission could not go on are fixed, such as people and
+    "???" spots that stood where nobody could reach them.
+  - The battles at Full Moon Fountain begin at the Moon Spiral.
 - What a mission or quest gives you as you enter an area stays with you. The
   reward was lost when the last step was to arrive somewhere.
 - "???" spots, doors, levers and quest places no longer show a floating book:
