@@ -1036,10 +1036,18 @@ mod tests {
         assert_eq!(RANK_THREE_TO_SIX.len(), 46);
         // re781: 37 events of 6-1..9-2.
         assert_eq!(later::SCENES.len(), 37);
-        assert_eq!(
-            scenes.len(),
-            22 + 5 + RANK_THREE_TO_SIX.len() + later::SCENES.len()
-        );
+        // The scenes on entering Heavens Tower and Davoi, and the three
+        // briefings of the Rescue Drill before Vicorpasse's.
+        let own = 22 + 2 + 3 + 5 + RANK_THREE_TO_SIX.len() + later::SCENES.len();
+        // Every gate guard event again, as Ambrotien and as Grilau play it.
+        let guards = scenes
+            .iter()
+            .filter(|(zone, event, _)| *zone == NORTHERN && (1000..1045).contains(event))
+            .count();
+        assert_eq!(guards, 18);
+        assert_eq!(scenes.len(), own + 2 * guards);
+        let once: std::collections::BTreeSet<_> = scenes.iter().map(|s| (s.0, s.1)).collect();
+        assert_eq!(once.len(), scenes.len());
         for (zone, _, _) in &scenes {
             assert!(ZONES.contains(zone), "zone {zone}");
         }
