@@ -74,6 +74,17 @@ pub(super) fn answer(
                 npc.pages = vec![offer.page];
             }
         }
+        Otherwise::StoryPassage(row) => {
+            super::story_beat_actions::answered(state, row, played.then_some(option));
+        }
+        Otherwise::StoryFight(row) => {
+            super::story_beat_actions::pad_answered(state, row, keep);
+        }
+        Otherwise::TraverserStones => {
+            if keep {
+                super::abyssea_actions::take_stones(state);
+            }
+        }
         Otherwise::Epilogue(row) => {
             wotg_actions::settle_epilogue(state, row, keep);
             state.conversation.close();

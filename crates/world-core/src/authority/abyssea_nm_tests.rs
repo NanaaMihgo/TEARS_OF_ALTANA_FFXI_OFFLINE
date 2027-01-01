@@ -325,12 +325,10 @@ fn reachable() -> BTreeSet<(u16, String)> {
     }
 }
 
-/// With field spawn revision 26 the placed population reaches five of the
-/// six areas' notorious monsters. Glavoid waits: Muscaliet's Resilient Mane
-/// drops from the Hieracosphinx, whose spawns the engine's LandSandBoat
-/// spawn extract does not hold (docs/STATUS.md).
+/// The placed population reaches the notorious monsters of six area quests
+/// (Glavoid through the worms' Resilient Mane, docs/STATUS.md).
 #[test]
-fn the_placed_population_reaches_five_area_quests_monsters() {
+fn the_placed_population_reaches_six_area_quests_monsters() {
     let called = reachable();
     let finals = [
         (15, "Kukulkan"),
@@ -345,12 +343,8 @@ fn the_placed_population_reaches_five_area_quests_monsters() {
         .filter(|(z, n)| called.contains(&(*z, n.to_string())))
         .map(|(_, n)| *n)
         .collect();
-    assert_eq!(
-        won,
-        ["Kukulkan", "Briareus", "Itzpapalotl", "Bennu", "Amphitrite"],
-        "{called:?}"
-    );
-    assert!(!called.contains(&(45, "Muscaliet".to_string())));
+    assert_eq!(won, finals.map(|(_, n)| n), "{called:?}");
+    assert!(called.contains(&(45, "Muscaliet".to_string())));
 }
 
 /// Move the session's draws on (each defeat a new draw).

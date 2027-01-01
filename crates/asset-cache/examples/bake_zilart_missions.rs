@@ -359,6 +359,10 @@ fn main() -> Result<(), String> {
 
     // 4. Every mission speaker is an interactable in its scene.
     for s in world_core::zilart_missions::STAGES {
+        // The teleporter pad is no placed object: the engine stands one there.
+        if s.actor == world_core::zilart_missions::DELKFUTT_PAD {
+            continue;
+        }
         if !populations.iter().any(|a| {
             a.binding().scene == s.scene
                 && a.actor(s.actor)

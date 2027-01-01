@@ -46,9 +46,9 @@ pub mod activity_lines;
 pub mod aggro;
 pub mod aht_urhgan_events;
 pub mod ambient_combat;
-/// A Moogle Kupo d'Etat (missions 1 to 9).
+/// A Moogle Kupo d'Etat.
 pub mod amk;
-/// A Shantotto Ascension (missions 1 to 4).
+/// A Shantotto Ascension (missions 1 to 5).
 pub mod asa;
 /// Assault: the Imperial Army ID tag, orders, the armband, the missions and
 /// their points.
@@ -105,6 +105,7 @@ pub mod side_systems;
 pub mod sky;
 pub mod status_icons;
 pub mod stoneskin;
+pub mod story_beats;
 pub mod teleport;
 /// Temporary items: the bag that belongs to one piece of content.
 pub mod temporary_items;

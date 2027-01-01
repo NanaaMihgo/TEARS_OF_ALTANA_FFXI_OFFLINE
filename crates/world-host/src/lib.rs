@@ -1273,13 +1273,14 @@ impl Host {
                             exit.source(),
                             exit.destination(),
                             self.state().cop_teleports,
+                            self.state().sea_on_foot(),
                         )
                     })
                     .or_else(|| {
                         world_core::promathia_zones::chapter_eight_passage_blocker(
                             exit.source(),
                             exit.destination(),
-                            self.state().cop.completed(),
+                            self.state().sea_progress(),
                         )
                     })
                     .or_else(|| {

@@ -15,7 +15,8 @@ dialogue or script bytes are in the repository.
   event a step plays, its parameters and what it grants come from the
   original event banks and, since the emulator data was allowed, from
   LandSandBoat's mission and quest scripts read as data
-  (`content/lsb/story-steps.tsv`, `wotg-steps.tsv`, `soa.tsv`, ...).
+  (`content/lsb/story-steps.tsv`, `story-beats.tsv`, `wotg-steps.tsv`,
+  `soa.tsv`, ...).
 - **Cutscenes** run on the engine's event interpreter. A scene is
   *certified* when the viewer can run it headless to its end with every
   actor, message and placement resolved (`--verify-event`,
@@ -31,14 +32,14 @@ dialogue or script bytes are in the repository.
 | Storyline | State |
 |---|---|
 | Nation missions | San d'Oria, Bastok and Windurst 1-1 to 9-2 on the original events; a few objectives with a stand-in opponent or place |
-| Rise of the Zilart | All 17 missions and the epilogue as engine-authored steps; the original events where the step is in the event's own zone; battlefields with their opponents |
-| Chains of Promathia | The chapters with their areas, teleports and battles; the steps are engine-authored, not yet on the original events |
-| Treasures of Aht Urhgan | Missions 1 to 48 with Whitegate, Al Zahbi, Nyzul Isle and the other areas; engine-authored steps, as for Promathia |
+| Rise of the Zilart | All 17 missions and the epilogue at the original's places and on its events (`story_beats`); battlefields with their opponents; the Ark Angels are one fight |
+| Chains of Promathia | 1-1 to 8-4 at the original's places and on its events (`story_beats`), with their battles; some guardian monsters and the Warmachine are left out |
+| Treasures of Aht Urhgan | Missions 1 to 48 at the original's places and on its events (`story_beats`); 36 and 46 to 48 at the engine's own speakers |
 | Wings of the Goddess | Missions 1-54, the Crystal War nation chains (San d'Oria and Bastok further than Windurst) |
 | Seekers of Adoulin | 1-1 to 4-3-1, Waypoints, Children of the Rune, Dances with Luopans |
 | A Crystalline Prophecy | Missions 1-9 on the original events, from Lower Jeuno at level 10: the Seedspall items, the fields' Goblins and their key items, the Seed Mandragoras at Qufim Island (an engine-authored fight), Fei'Yin's Seed Afterglows and the Mark of Seed, Qu'Bia Arena's Seed battlefield, the Hall of the Gods and Lower Delkfutt's Tower; stops at Banishing the Echo, for which LandSandBoat has no script |
-| A Moogle Kupo d'Etat | Missions 1-9 from the Mog House moogle at level 10 (the Mog House steps in engine text, the rest on the original events): the helm key items, the Cardian orbs and confrontation, the chocobo `/dig`, the nine stones; stops at Roar! A Cat Burglar Bares Her Fangs, which LandSandBoat has no script for |
-| A Shantotto Ascension | Missions 1-4 on the original events, from Windurst Walls at level 10: the Sarutabaruta scenes and the Enfeeblement Kit, Trodden Snow, the six Cloisters' primes (quest monsters, without the battlefield) and their counterseals; stops at Enemy of the Empire (I), whose soul plates need a Soultrapper the engine does not have |
+| A Moogle Kupo d'Etat | All fourteen missions from the Mog House moogle at level 10 (the Mog House steps in engine text, the rest on the original events): the helm key items, the Cardian orbs and confrontation, the chocobo `/dig`, the nine stones, the Mog Festival's booths; the battles with Nanaa Mihgo and Riko Kupenreich are not fought (their scenes play) |
+| A Shantotto Ascension | Missions 1-5 on the original events, from Windurst Walls at level 10: the Sarutabaruta scenes and the Enfeeblement Kit, Trodden Snow, the six Cloisters' primes (quest monsters, without the battlefield) and their counterseals, Andrause's three pictures; stops at Enemy of the Empire (II), which LandSandBoat has no script for |
 | Rhapsodies of Vana'diel | 1-1 to 2-25 on the original events (Whitegate's from its second event table), from a nation town at level 3, on the Selbina or Mhaura path: Norg's Oaken Door, the Shattered Telepoints, Qufim Island's Undulating Confluence and Ophiotaurus, Escha - Zi'Tah's arrival, the Yuhtunga Jungle's Siren, Jeuno, Whitegate, the Alzadaal ruins, the Cavernous Maws' ???, the Walk of Echoes' Ornate Door and Grauberg [S]'s Cetus; engine lines where a scene never ends on its default answer; stops at 2-26 |
 | Abyssea | Nine areas, the Cavernous Maw entrances, visitant time, atma and lights; the first two quests of its story; the notorious monsters the ??? of six areas call with their pop items and key items; five of the nine area quests and five more of the quest log's |
 | Limit breaks | Maat's quests to 75, the Nomad Moogle's to 99 |

@@ -55,6 +55,7 @@ pub mod arena_actions;
 #[cfg(test)]
 mod arena_tests;
 mod automatic_packs;
+mod story_beat_actions;
 mod trait_actions;
 pub use trait_actions::TraitLine;
 mod bank_actions;
@@ -1017,6 +1018,8 @@ pub struct State {
     /// monsters have not noticed them (`arena_actions`); session only, never
     /// saved: a restore and a new area end it (the mission stays as it was).
     pub arena_wait: Option<arena_actions::Waiting>,
+    /// The expansion missions' beats (`story_beat_actions`), never saved.
+    story: story_beat_actions::Session,
     /// What the Palborough Mines refiner holds for a Windurst mission (0
     /// nothing, 1 gravel, 2 sand; session only: lost on leaving).
     pub(crate) refiner: u8,
@@ -7660,6 +7663,9 @@ impl State {
         {
             return false;
         }
+        if story_beat_actions::hidden(self, id) {
+            return false;
+        }
         if treasure_actions::hidden(self, id)
             || bcnm_actions::crate_hidden(self, id)
             || side_actions::hidden(self, id)
@@ -12365,6 +12371,9 @@ impl Authority {
             .chain(asa_actions::markers(&collision, zone))
             // Rhapsodies of Vana'diel's door, telepoints, Confluence and ???.
             .chain(rov_actions::markers(&collision, zone))
+            // The Zilart, Promathia and Aht Urhgan missions' doors, points
+            // and circles (`crate::story_beats`).
+            .chain(story_beat_actions::markers(&collision, zone))
             // The level-99 areas' Confluences, Veridical Confluxes and
             // Ethereal Ingress (`crate::level99_areas`).
             .chain(level99_actions::markers(&collision, zone))
@@ -12455,6 +12464,9 @@ impl Authority {
                 pages,
             });
         }
+        // The expansion missions' people and doors an area plan put elsewhere
+        // (`crate::story_beats`).
+        story_beat_actions::move_to_posts(&collision, zone, &mut npcs);
         // re806: a Crystal War quest actor placed by another table (Iron
         // Eater, a Bastok mission NPC, keeps his engine placement) answers.
         for npc in &mut npcs {
@@ -12757,6 +12769,7 @@ impl Authority {
                 instance_battle: None,
                 orb_battle: None,
                 arena_wait: None,
+                story: Default::default(),
                 refiner: 0,
                 capped_gear: Vec::new(),
                 limbus_run: None,
@@ -16949,6 +16962,9 @@ impl Authority {
             } else {
                 state.kazham.tick();
             }
+            let beats = story_beat_actions::view(state);
+            story_beat_actions::tick(state)?;
+            zilart_changed |= beats != story_beat_actions::view(state);
             zilart_changed |= zilart_actions::tick_battlefield(state);
             // A Promathia record saved with every opponent that must fall
             // down (Head Wind before its pets were called) is won now.
@@ -23233,16 +23249,22 @@ impl Authority {
                         objective_pages(state.area_objective, definition, area, state.wallet);
                 }
             }
-            if let Some(actor) = nearest.filter(|_| state.zilart_available) {
+            // An expansion mission's beat (`crate::story_beats`); nothing else
+            // answers beside it.
+            let beat = match nearest {
+                Some(actor) => story_beat_actions::talk(state, actor)?,
+                None => false,
+            };
+            if let Some(actor) = nearest.filter(|_| state.zilart_available && !beat) {
                 zilart_actions::talk(state, actor)?;
             }
-            if let Some(actor) = nearest.filter(|_| state.cop_available) {
+            if let Some(actor) = nearest.filter(|_| state.cop_available && !beat) {
                 cop_actions::talk(state, actor)?;
             }
-            if let Some(actor) = nearest.filter(|_| state.toau_available) {
+            if let Some(actor) = nearest.filter(|_| state.toau_available && !beat) {
                 toau_actions::talk(state, actor);
             }
-            if let Some(actor) = nearest.filter(|_| state.toau_missions) {
+            if let Some(actor) = nearest.filter(|_| state.toau_missions && !beat) {
                 toau_actions::mission_talk(state, actor)?;
             }
             // Authored consulate: enlistment is an ordinary in-game action and the
@@ -23273,11 +23295,11 @@ impl Authority {
                 }
             }
             // Gate N1: Bastok/Windurst ranks driven by the owned events.
-            if let Some(actor) = nearest {
+            if let Some(actor) = nearest.filter(|_| !beat) {
                 nation_event_actions::talk(state, actor);
             }
             // re750, re797: a Cavernous Maw (WotG mission 1, or its passage).
-            if let Some(actor) = nearest {
+            if let Some(actor) = nearest.filter(|_| !beat) {
                 warp_actions::examine_maw(state, actor);
             }
             // An Abyssea quest step at Joachim or a maw plays its event in
@@ -23287,9 +23309,11 @@ impl Authority {
             // when one answers, the resident's own talk stays silent.
             // re813: a WotG mission step (the Lion Springs door, Turlough).
             let quest = nearest.is_some_and(|actor| {
-                // re823: a Trust quest step or teacher.
-                trust_actions::talk(state, actor)
+                beat
+                    // re823: a Trust quest step or teacher.
+                    || trust_actions::talk(state, actor)
                     || wotg_actions::talk(state, actor)
+                    || quest_log_actions::war_talk(state, actor)
                     || crystal_war_actions::talk(state, actor)
                     // re816: Seekers of Adoulin (Darcia, the founts,
                     // Brenton, Sylvie, Octavien ...).
@@ -24816,6 +24840,8 @@ impl Authority {
                 self.state.journey.pages(npc.id)
             };
         }
+        // The expansion missions' beats (`crate::story_beats`).
+        story_beat_actions::refresh_pages(self.state.as_mut());
     }
     fn sync_rival_npc(&mut self) {
         if let Some(rival) = self.state.rival {
@@ -27497,6 +27523,10 @@ impl Authority {
         quest_log_actions::arrive_beside(self.state.as_mut(), playing);
         // A Crystalline Prophecy's arrival (`crate::acp`).
         acp_actions::arrive(self.state.as_mut());
+        // A Moogle Kupo d'Etat's (`crate::amk`), when no other scene plays.
+        if self.state.maw_event == quiet {
+            amk_actions::arrive(self.state.as_mut());
+        }
         // Travel is the objective: arriving in a rank's authored objective scene
         // completes that objective, and a rank that also asks for a material
         // consumes it here through the shared rule.
@@ -27511,6 +27541,16 @@ impl Authority {
                     }
                 }
             }
+        }
+        // The expansion missions' arrivals (`crate::story_beats`), with the
+        // whole save in place.
+        let playing = self.state.maw_event != quiet;
+        if story_beat_actions::arrive(self.state.as_mut(), playing).is_err() {
+            // The save is in place: no mission may keep it from opening.
+            let why = "A mission could not go on here. Please report it with your log.";
+            let tick = self.state.clock.ticks();
+            let line = crate::battle::Kind::LimitBreakEvent(why);
+            self.state.battle.push(tick, line);
         }
         self.refresh_task_pages();
         Ok(())
@@ -60356,6 +60396,8 @@ mod session_rules_tests;
 mod soa_four_tests;
 #[cfg(test)]
 mod soa_late_tests;
+#[cfg(test)]
+mod story_beat_tests;
 mod summoner_actions;
 mod summoner_rewards_actions;
 #[cfg(test)]

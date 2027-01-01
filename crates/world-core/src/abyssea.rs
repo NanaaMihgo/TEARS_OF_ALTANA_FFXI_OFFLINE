@@ -32,11 +32,14 @@
 //!   more): arriving in Port Jeuno plays its owned event 324; talking to
 //!   Joachim then plays 325 and hands over the first stone, and "The Truth
 //!   Beckons" is flagged. Entering any Abyssea area advances it; Joachim's
-//!   327 then completes it (Dawn of Death flagged). Joachim's stone menu
-//!   (event 328: a stone every 20 real hours since the quest) is not served:
-//!   the engine has no trusted real-time epoch for it (gap). Stones are held
-//!   as a count in the record (up to [`STONE_CAP`]); KEY2 has no room for
-//!   LandSandBoat's six Traverser Stone key items.
+//!   327 then completes it (Dawn of Death flagged). From then on Joachim's
+//!   stone menu (event 328, answer 6) hands over the stones that have
+//!   gathered since the last ones, as many as can be held. ENGINE: one
+//!   gathers every Vana'diel day (LandSandBoat's 20 real hours would be 20
+//!   hours of play here, as the clock runs only while the game does). Stones
+//!   are held as a count in the record (up to [`STONE_CAP`]); KEY2 has no
+//!   room for LandSandBoat's six Traverser Stone key items, and the abyssites
+//!   that raise the count or shorten the wait are not served.
 //! - **Cruor.** ENGINE-AUTHORED: LandSandBoat leaves cruor from kills
 //!   unimplemented (`charutils` TODO: the retail formula is unknown). A
 //!   monster defeated in Abyssea pays its level in cruor ([`kill_cruor`]),
@@ -114,6 +117,9 @@ pub const JOURNEY_EVENT: u16 = 325;
 /// "The Truth Beckons": Joachim before and after entering Abyssea.
 pub const TRUTH_WAIT_EVENT: u16 = 326;
 pub const TRUTH_EVENT: u16 = 327;
+/// Joachim's stone menu, and its answer that takes the stones.
+pub const STONES_EVENT: u16 = 328;
+pub const STONES_TAKEN: i32 = 6;
 
 /// LandSandBoat's Abyssea quest log (`xi.questLog.ABYSSEA`).
 pub const QUEST_LOG: u8 = 8;
@@ -247,6 +253,19 @@ pub fn stones_name(n: u8) -> String {
     } else {
         "Traverser Stones".into()
     }
+}
+
+/// The stone menu's parameters: `ready` stones wait and `held` are carried
+/// (the fourth: 0 stones to take, 1 no room for more, 2 none yet).
+pub fn stones_menu(ready: u16, held: u8) -> [i32; 8] {
+    let state = if held >= STONE_CAP {
+        1
+    } else if ready == 0 {
+        2
+    } else {
+        0
+    };
+    [0, ready.into(), held.into(), state, 1, 1, 1, 3]
 }
 
 /// Which side of Abyssea a maw stands on.
@@ -676,6 +695,8 @@ pub enum Event {
     /// "The Truth Beckons" complete.
     JourneyBegins,
     TruthBeckons,
+    /// Traverser Stones handed over by Joachim.
+    Stones(u8),
     /// re810: the character's body emits a light (its message tier).
     Light {
         light: crate::abyssea_atma::Light,
@@ -763,6 +784,11 @@ impl Event {
             Self::TruthBeckons => {
                 "Quest complete: The Truth Beckons. Quest accepted: Dawn of Death.".into()
             }
+            // ENGINE: how many, in one line.
+            Self::Stones(1) => crate::abyssea_atma::text::OBTAINED_KEY_ITEM
+                .replace("{name}", &stones_name(1)),
+            Self::Stones(n) => crate::abyssea_atma::text::OBTAINED_KEY_ITEM
+                .replace("{name}", &format!("{n} {}", stones_name(n))),
             Self::Light { light, tier } => format!(
                 "Your body emits {} {} light!",
                 light.tier_word(tier),
@@ -916,6 +942,9 @@ pub struct Record {
     stones: u8,
     cruor: u32,
     stored: u16,
+    /// The Vana'diel day up to which Joachim's stones are handed over (0 in
+    /// a save from before they gathered: every day so far counts).
+    stone_day: u16,
     confluxes: [u16; MASK_SLOTS],
     /// re810: atma held (bit `index - 1`) and Lunar Abyssites (bits 0-2).
     atma: [u8; ATMA_BYTES],
@@ -977,6 +1006,26 @@ impl Record {
         }
         self.truth = TRUTH_DONE;
         true
+    }
+    /// The stones gather from Vana'diel day `today` on.
+    pub fn stones_from(&mut self, today: u16) {
+        self.stone_day = today;
+    }
+    /// The stones Joachim has ready on Vana'diel day `today`.
+    pub fn stones_ready(self, today: u16) -> u16 {
+        if self.truth == TRUTH_DONE {
+            today.saturating_sub(self.stone_day)
+        } else {
+            0
+        }
+    }
+    /// Take the stones ready, as many as can be held; how many.
+    pub fn take_stones(&mut self, today: u16) -> u8 {
+        let room = STONE_CAP.saturating_sub(self.stones);
+        let taken = self.stones_ready(today).min(room.into()) as u8;
+        self.stones += taken;
+        self.stone_day += u16::from(taken);
+        taken
     }
     /// Spend `n` Traverser Stones; `false` when fewer are held.
     pub fn spend_stones(&mut self, n: u8) -> bool {
@@ -1186,6 +1235,7 @@ impl Record {
             out[10] = self.stones;
             out[12..16].copy_from_slice(&self.cruor.to_le_bytes());
             out[16..18].copy_from_slice(&self.stored.to_le_bytes());
+            out[18..20].copy_from_slice(&self.stone_day.to_le_bytes());
             for (i, m) in self.confluxes.iter().enumerate() {
                 out[20 + 2 * i..22 + 2 * i].copy_from_slice(&m.to_le_bytes());
             }
@@ -1212,7 +1262,6 @@ impl Record {
         if &bytes[..4] != MAGIC
             || bytes[4..8] != REVISION.to_le_bytes()
             || bytes[11] != 0
-            || bytes[18..20] != [0, 0]
             || bytes[38..].iter().any(|b| *b != 0)
         {
             return Err("Invalid Abyssea record".into());
@@ -1227,6 +1276,7 @@ impl Record {
             stones: bytes[10],
             cruor: u32::from_le_bytes(bytes[12..16].try_into().unwrap()),
             stored: u16::from_le_bytes([bytes[16], bytes[17]]),
+            stone_day: u16::from_le_bytes([bytes[18], bytes[19]]),
             confluxes,
             ..Self::default()
         };
@@ -1276,6 +1326,7 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
         out.push((PORT_JEUNO, JOURNEY_ARRIVAL_EVENT, [0; 8]));
         out.push((PORT_JEUNO, JOURNEY_EVENT, [0; 8]));
         out.push((PORT_JEUNO, TRUTH_WAIT_EVENT, [0; 8]));
+        out.push((PORT_JEUNO, STONES_EVENT, stones_menu(1, 0)));
         out.push((
             PORT_JEUNO,
             TRUTH_EVENT,
@@ -1363,9 +1414,9 @@ mod tests {
         }
         assert!(!is_abyssea(102) && !is_abyssea(246));
         // The scenes: 18 maw events, nine surveyors, 75 confluxes and
-        // Joachim's four quest events.
+        // Joachim's four quest events and his stone menu.
         let s = scenes();
-        assert_eq!(s.len(), 106);
+        assert_eq!(s.len(), 107);
         assert!(s.contains(&(103, 55, [0, 1, 0, 0, 0, 0, 0, 0])));
         assert!(s.contains(&(
             217,
@@ -1512,7 +1563,6 @@ mod tests {
             (9, 4),
             (10, 4),
             (11, 1),
-            (18, 1),
             (21, 1),
             (39, 1),
         ] {
@@ -1520,6 +1570,10 @@ mod tests {
             bad[at] = v;
             assert!(Record::decode(&bad).is_err(), "{at}");
         }
+        // The day of the stones is kept beside them.
+        let mut later = r;
+        later.stones_from(300);
+        assert_eq!(Record::decode(&later.encode()).unwrap(), later);
         // Quest progress without the first quest is refused.
         let mut bad = bytes;
         bad[8] = JOURNEY_ARRIVED;

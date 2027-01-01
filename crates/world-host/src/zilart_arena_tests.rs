@@ -30,7 +30,7 @@ fn camera() -> save::Camera {
         distance: 6.,
     }
 }
-/// Upper Delkfutt's top floor around the Elevator (flat, y=144).
+/// Upper Delkfutt's twelfth floor around the teleporter pad (flat, y=175.9).
 fn delkfutt() -> Authority {
     let area = Arc::new(
         Definition::new_with_spawn(
@@ -42,21 +42,21 @@ fn delkfutt() -> Authority {
                 area_source: 92,
             },
             vec![Actor {
-                id: zm::DELKFUTT_ELEVATOR,
-                source_row: zm::DELKFUTT_ELEVATOR & 0xfff,
-                name: "Elevator".into(),
-                home: Vec3::new(-311., 144., 0.),
+                id: zm::DELKFUTT_PAD,
+                source_row: zm::DELKFUTT_PAD & 0xfff,
+                name: "Teleporter".into(),
+                home: Vec3::new(-367., 175.9, -46.),
                 radius: 0.3,
                 height: 1.8,
                 role: Role::Interactable,
             }],
-            Vec3::new(-312., 144., 0.),
+            Vec3::new(-364., 175.9, -46.),
         )
         .unwrap(),
     );
     Authority::new_area(
-        floor(144., [-350., -270.], [-30., 40.]),
-        Vec2::new(-312., 0.),
+        floor(175.9, [-400., -330.], [-80., -10.]),
+        Vec2::new(-366., -46.),
         z::UPPER_DELKFUTT_SCENE,
         area,
     )
@@ -169,7 +169,7 @@ fn arena_battlefield_crosses_by_typed_passage_and_returns_after_it_closes() {
     // Nothing open: no permit, and the passage refuses a walk.
     host.advance(1. / 60.).unwrap();
     assert_eq!(host.pending_exit(), None);
-    // The Elevator opens the battlefield; once the page is closed the host
+    // The teleporter opens the battlefield; once the page is closed the host
     // issues the typed passage as its live exit permit.
     assert!(send(&mut host, Command::Interact));
     assert_eq!(host.state().battlefields.active_index(), Some(2));
@@ -209,7 +209,7 @@ fn arena_battlefield_crosses_by_typed_passage_and_returns_after_it_closes() {
     assert_eq!(host.state().battlefields.active_index(), Some(2));
     assert!(host.state().npc_visible(kam));
     // The time running out loses it: no grants, and the host carries the
-    // player back to the Elevator.
+    // player back to the teleporter.
     let keys = host.state().key_items;
     let mut cp = host.checkpoint();
     let mut bytes = cp.battlefields.encode().unwrap();
@@ -227,12 +227,13 @@ fn arena_battlefield_crosses_by_typed_passage_and_returns_after_it_closes() {
         host.state().area.as_ref().unwrap().binding().area_ordinal,
         z::UPPER_DELKFUTT_AREA
     );
-    assert_eq!(host.state().player.position, Vec3::new(-312., 144., 12.));
+    assert_eq!(host.state().player.position, Vec3::new(-370., 175.9, -40.));
     host.advance(1. / 60.).unwrap();
     assert_eq!(host.pending_exit(), None);
     // Walking onto the passage on foot is refused.
     let mut cp = host.checkpoint();
-    cp.position = Vec3::new(-307., 144., 23.);
+    // Beside the teleporter, whose body stands in its middle.
+    cp.position = Vec3::new(-365.8, 175.9, -45.);
     let mut blocked = false;
     for movement in [Vec2::X, -Vec2::X, Vec2::Y, -Vec2::Y] {
         host.restore(cp.clone()).unwrap();
@@ -256,7 +257,7 @@ fn arena_battlefield_crosses_by_typed_passage_and_returns_after_it_closes() {
             .any(|e| matches!(e.kind, world_core::battle::Kind::PassageBlocked(_)));
     }
     assert!(blocked, "the arena passage refuses a walk");
-    assert!(host.state().player.position.z < 24.);
+    assert!(host.state().player.position.z > -46.);
     drop(host);
     drop(entry);
     std::fs::remove_dir_all(root).unwrap();

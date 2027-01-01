@@ -411,8 +411,9 @@ mod tests {
         // re907: Boomy and Busty; re906: Burden of Suspicion's Assistant
         // Detective, Fire in the Hole's Mythril Musketeer No. 6; Seekers of
         // Adoulin 4-2's Knower of Untruths and 4-3's Ulbukan Understudy.
-        // And the eleven of the nations' missions.
-        assert_eq!(a.len(), 70);
+        // And the eleven of the nations' missions, the mission battlefields'
+        // and Transient Dreamer.
+        assert_eq!(a.len(), 82);
         let rank = |title, n, r| {
             a.iter()
                 .any(|a| a.title == title && a.source == Source::OtherNation(n, r))

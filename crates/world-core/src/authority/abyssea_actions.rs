@@ -535,12 +535,14 @@ fn conflux_params(state: &State, c: &ab::Conflux) -> [i32; 8] {
 }
 
 /// Joachim: "A Journey Begins" (325), "The Truth Beckons" before (326) and
-/// after (327) entering Abyssea; otherwise his stone menu, not served.
+/// after (327) entering Abyssea; from then on his stone menu (328).
 fn joachim(state: &mut State) {
     let level = state.warp_level();
+    let today = today(state);
     let (event, params, page) =
         if state.abyssea.journey() == ab::JOURNEY_ARRIVED && level >= ab::LEVEL {
             state.abyssea.journey_done();
+            state.abyssea.stones_from(today);
             state.battle.push(
                 state.clock.ticks(),
                 crate::battle::Kind::Abyssea(ab::Event::JourneyBegins),
@@ -559,17 +561,49 @@ fn joachim(state: &mut State) {
                 [0, 0, i32::from(ab::STONE_CAP), 0, 0, 0, 0, 0],
                 ab::lines::JOACHIM_WAIT,
             )
+        } else if state.abyssea.truth() == ab::TRUTH_DONE {
+            (
+                Some(ab::STONES_EVENT),
+                ab::stones_menu(state.abyssea.stones_ready(today), state.abyssea.stones()),
+                ab::lines::JOACHIM_WAIT,
+            )
         } else {
             (None, [0; 8], ab::lines::JOACHIM_WAIT)
         };
     if let Some(event) = event {
         let serial = state.maw_event.map_or(1, |(_, _, s, _)| s + 1);
         state.maw_event = Some((ab::PORT_JEUNO, event, serial, Some(params)));
+        if event == ab::STONES_EVENT {
+            super::event_answer_actions::expect(
+                state,
+                ab::JOACHIM,
+                crate::event_answer::Keeps::Is(ab::STONES_TAKEN),
+                crate::event_answer::Otherwise::TraverserStones,
+            );
+        }
     }
     if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == ab::JOACHIM) {
         // The player's name as the host knows it at the table (the
         // character's own name is the presenter's).
         npc.pages = vec![ab::say(page, &Fill::default().with_player("adventurer"))];
+    }
+}
+
+/// The Vana'diel day.
+fn today(state: &State) -> u16 {
+    let day = state.clock.ticks() / crate::clock::TICKS_PER_MINUTE / 1440;
+    u16::try_from(day).unwrap_or(u16::MAX)
+}
+
+/// Joachim's stones taken from his menu.
+pub(super) fn take_stones(state: &mut State) {
+    let today = today(state);
+    let taken = state.abyssea.take_stones(today);
+    if taken > 0 {
+        state.battle.push(
+            state.clock.ticks(),
+            crate::battle::Kind::Abyssea(ab::Event::Stones(taken)),
+        );
     }
 }
 

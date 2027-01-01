@@ -86,6 +86,13 @@ impl Authority {
             .with_toau_chapter_five(selected.toau_chapter_five)?
             .with_toau_chapter_six(selected.toau_chapter_six)?
             .with_toau_finale(selected.toau_finale)
+            // The whole game's last chapters are loaded, so every area, person
+            // and fight of the three lines is.
+            .map(|h| {
+                h.with_story_beats(
+                    selected.zilart_paradox && selected.cop_paradox && selected.toau_finale,
+                )
+            })
     }
     /// Trusted catalog capability (27R): the exact `zilart-paradox.rules`
     /// policy beside a catalog whose Empyreal Paradox stages Promathia and
@@ -142,7 +149,10 @@ pub(super) fn talk(state: &mut State, actor: u32) -> Result<bool, String> {
     let Some(scene) = state.area.as_ref().map(|a| a.binding().scene) else {
         return Ok(false);
     };
-    let Some(stage) = crate::zilart_missions::due(state.zilart, scene, actor) else {
+    // The mission's beats are played instead (`story_beat_actions`).
+    let beats = story_beat_actions::covers(state, crate::story_beats::Line::Zilart);
+    let due = crate::zilart_missions::due(state.zilart, scene, actor).filter(|_| !beats);
+    let Some(stage) = due else {
         // re789: a Zilart speaker whose step is not due answers with the
         // owned line for the mission in progress, if retail has one.
         if let Some(cue) = crate::zilart_events::reminder(state.zilart.completed(), scene, actor) {
@@ -170,29 +180,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> Result<bool, String> {
     }
     if let Some(index) = battlefield {
         match fields.active_index() {
-            None => {
-                let step = state
-                    .zilart
-                    .current()
-                    .ok_or("Zilart stage beyond the line")?;
-                if step.requires.iter().any(|k| !state.key_items.has(*k))
-                    || fields.won(index)
-                    || !opponents_staged(state, index)
-                    || !fields.enter(index)
-                {
-                    return Ok(false);
-                }
-                if !crate::battlefield::ZILART[index].remote() {
-                    wake_opponents(state, index)?;
-                }
-                state.battlefields = fields;
-                push_battlefield(state, index, crate::battlefield::Event::Entered);
-                // re789: an arena's owned pre-battle event (on arrival).
-                if let Some(cue) = crate::zilart_events::entered(stage.step) {
-                    sandoria_event_actions::play(state, cue);
-                }
-                return Ok(true);
-            }
+            None => return open_field(state, index),
             // A fought battlefield is settled only by defeating its opponents.
             Some(open) if open == index && crate::battlefield::ZILART[index].fought() => {
                 return Ok(false);
@@ -222,6 +210,38 @@ pub(super) fn talk(state: &mut State, actor: u32) -> Result<bool, String> {
     );
     // re789: the completed step's owned event, if retail plays one there.
     if let Some(cue) = crate::zilart_events::completed(stage.step) {
+        sandoria_event_actions::play(state, cue);
+    }
+    Ok(true)
+}
+
+/// Open battlefield `index` of the step in progress: with its key items, once,
+/// with every opponent staged and nothing else open.
+pub(super) fn open_field(state: &mut State, index: usize) -> Result<bool, String> {
+    let step = state
+        .zilart
+        .current()
+        .ok_or("Zilart stage beyond the line")?;
+    let b = &crate::battlefield::ZILART[index];
+    let mut fields = state.battlefields;
+    if b.step != state.zilart.completed()
+        || index == crate::zilart_paradox::FOUGHT
+            && nigh(state) != crate::zilart_paradox::Nigh::Fought
+        || step.requires.iter().any(|k| !state.key_items.has(*k))
+        || fields.won(index)
+        || fields.active_index().is_some()
+        || !opponents_staged(state, index)
+        || !fields.enter(index)
+    {
+        return Ok(false);
+    }
+    if !b.remote() {
+        wake_opponents(state, index)?;
+    }
+    state.battlefields = fields;
+    push_battlefield(state, index, crate::battlefield::Event::Entered);
+    // re789: an arena's owned pre-battle event (on arrival).
+    if let Some(cue) = crate::zilart_events::entered(b.step) {
         sandoria_event_actions::play(state, cue);
     }
     Ok(true)
@@ -312,17 +332,27 @@ pub(super) fn defeat(state: &mut State, actor: u32) -> Result<(), String> {
     let mut progress = state.zilart;
     let mut keys = state.key_items;
     let step = crate::battlefield::ZILART[index].step;
-    if progress.completed() != step || !progress.complete(&mut keys, &fields)? {
-        return Err("Zilart battlefield win could not complete its step; preserve save".into());
+    if progress.completed() != step {
+        return Err("Zilart battlefield win outside its mission step; preserve save".into());
     }
-    state.zilart = progress;
-    state.key_items = keys;
-    state.battlefields = fields;
-    push_battlefield(state, index, crate::battlefield::Event::Won);
-    state.battle.push(
-        state.clock.ticks(),
-        crate::battle::Kind::ZilartMission(step),
-    );
+    if story_beat_actions::covers(state, crate::story_beats::Line::Zilart) {
+        // The mission goes on, or ends here (`crate::story_beats`).
+        state.battlefields = fields;
+        push_battlefield(state, index, crate::battlefield::Event::Won);
+        story_beat_actions::won(state, crate::story_beats::Line::Zilart, index)?;
+    } else {
+        if !progress.complete(&mut keys, &fields)? {
+            return Err("Zilart battlefield win could not complete its step; preserve save".into());
+        }
+        state.zilart = progress;
+        state.key_items = keys;
+        state.battlefields = fields;
+        push_battlefield(state, index, crate::battlefield::Event::Won);
+        state.battle.push(
+            state.clock.ticks(),
+            crate::battle::Kind::ZilartMission(step),
+        );
+    }
     // re789: the won battlefield's owned event (ZM8: Kam'lanaut's defeat).
     if let Some(cue) = crate::zilart_events::completed(step) {
         sandoria_event_actions::play(state, cue);

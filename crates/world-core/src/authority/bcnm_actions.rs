@@ -244,6 +244,11 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
 /// The rank 2 mission's fight number in the owned battlefield events.
 const MISSION_SCENE: i32 = 0;
 
+/// Whether an orb battlefield holds the character.
+pub(super) fn inside(state: &State) -> bool {
+    state.orb_battle.is_some()
+}
+
 /// Run away from the open fight through the arena's circle: it is lost (a
 /// won one's crate is emptied first). `false` when none is open.
 pub(super) fn run_away(state: &mut State) -> bool {

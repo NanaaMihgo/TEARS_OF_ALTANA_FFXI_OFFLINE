@@ -587,16 +587,16 @@ impl Context {
     pub fn present(self, m: u8) -> bool {
         use Character::*;
         let needs: &[Character] = match m {
-            RING_MY_BELL | SPIRITS_AWOKEN | CRASHING_WAVES | CALL_TO_SERVE => &[Tenzen],
+            RING_MY_BELL | CRASHING_WAVES | CALL_TO_SERVE => &[Tenzen],
             NUMBERING_DAYS | INESCAPABLE_BINDS => &[Tenzen, Prishe],
             EVER_FORWARD => &[Prishe],
-            REUNITED => &[Aphmau],
             TAKE_WING | PRIME_NUMBER | FROM_THE_RUINS => &[Tenzen, Aphmau],
             CAUTERIZE | UNCERTAIN_DESTINATIONS => &[CaitSith],
             GANGED_UP_ON => &[Lilisette],
             SACRIFICE | SOMBER_DREAMS | OF_LIGHT_AND_DARKNESS => &[Lilisette, CaitSith],
-            // LandSandBoat lists The Cursed Temple and Wisdom of Our
-            // Forefathers too, but its scripts of them do not ask.
+            // LandSandBoat lists Spirits Awoken, Reunited, The Cursed Temple
+            // and Wisdom of Our Forefathers too, but its scripts of them do
+            // not ask.
             PAST_IMPERFECT => &[Tenzen],
             _ => &[],
         };
@@ -993,9 +993,7 @@ impl Record {
                 Beat::event(zone, event, None)
             }
             FATES_CALL if town && cx.rank >= FATES_CALL_RANK => Beat::event(zone, 30036, None),
-            SPIRITS_AWOKEN
-                if zone == LOWER_DELKFUTTS_TOWER && from == Some(QUFIM_ISLAND) && cx.present(m) =>
-            {
+            SPIRITS_AWOKEN if zone == LOWER_DELKFUTTS_TOWER && from == Some(QUFIM_ISLAND) => {
                 let vessel = i32::from(cx.cop >= cop::THE_ROAD_FORKS);
                 Beat::event(zone, 51, params(&[0, vessel]))
             }
@@ -1270,7 +1268,7 @@ impl Record {
                 self.mission = REUNITED;
                 Some(Beat::whitegate(166, None).with(log))
             }
-            (REUNITED, AHT_URHGAN_WHITEGATE, NADEEY) if cx.present(m) => {
+            (REUNITED, AHT_URHGAN_WHITEGATE, NADEEY) => {
                 done(self, keys, Beat::whitegate(167, params(&[1])))
             }
             (FROM_THE_RUINS, AHT_URHGAN_WHITEGATE, IMPERIAL_WHITEGATE) => {
@@ -2091,7 +2089,9 @@ mod tests {
         assert!(!Context { toau: 11, ..cx }.away(Character::Aphmau));
         assert!(Context { wotg: 2, ..cx }.away(Character::Lilisette));
         assert!(!Context { wotg: 2, ..cx }.away(Character::CaitSith));
-        assert!(!at(9).present(SPIRITS_AWOKEN) && at(9).present(EVER_FORWARD));
+        assert!(!at(9).present(RING_MY_BELL) && at(9).present(EVER_FORWARD));
+        // Two scenes that do not ask who is there.
+        assert!(at(9).present(SPIRITS_AWOKEN) && at(9).present(REUNITED));
     }
 
     #[test]

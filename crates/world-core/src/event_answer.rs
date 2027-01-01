@@ -19,6 +19,8 @@ pub enum Keeps {
     Is(i32),
     /// Every option but this one (`if option == n then delQuest`).
     IsNot(i32),
+    /// Every option from the first to the second.
+    Between(i32, i32),
 }
 
 impl Keeps {
@@ -26,6 +28,7 @@ impl Keeps {
         match self {
             Self::Is(n) => option == n,
             Self::IsNot(n) => option != n,
+            Self::Between(a, b) => (a..=b).contains(&option),
         }
     }
 }
@@ -147,6 +150,15 @@ pub enum Otherwise {
         gil: u32,
         lines: Vec<crate::amk::Log>,
     },
+    /// Joachim's stone menu (`crate::abyssea`): the kept answer takes the
+    /// Traverser Stones that are ready.
+    TraverserStones,
+    /// A way inside the area that its event asks about
+    /// (the row of `crate::story_beats::passages`): the kept answer takes it.
+    StoryPassage(usize),
+    /// The teleporter pad of an expansion mission's fight (the row of
+    /// `crate::story_beats::beats`): the kept answer opens the fight.
+    StoryFight(usize),
     /// A Rhapsodies of Vana'diel step settled by its event's answer
     /// (`crate::rov`): another answer brings back the record and the key
     /// items before the talk. The kept outcome's lines wait for the answer,

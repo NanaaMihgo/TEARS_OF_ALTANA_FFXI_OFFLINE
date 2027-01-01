@@ -59,7 +59,11 @@ pub(super) fn markers(collision: &CollisionWorld, zone: u16) -> Vec<Npc> {
             "Shimmering Circle",
             amk::SHIMMERING_CIRCLE_AT,
         )],
-        _ => Vec::new(),
+        _ => amk::FESTIVAL
+            .iter()
+            .filter(|(z, ..)| *z == zone)
+            .map(|(_, id, name, at)| (*id, *name, *at))
+            .collect(),
     };
     spots
         .into_iter()
@@ -108,7 +112,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
         (amk::CHAMBER_OF_ORACLES, a) if amk::SHIMMERING_CIRCLES.contains(&a) => {
             record.shimmering_circle(&keys)
         }
-        _ => None,
+        _ => record.festival(&mut keys, zone, actor, r),
     };
     let Some(beat) = beat else {
         return false;
@@ -120,6 +124,17 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     state.quest_log = keys;
     apply(state, actor, beat, before);
     true
+}
+
+/// Arriving: Castle Zvahl Baileys' festival scene (mission 12).
+pub(super) fn arrive(state: &mut State) {
+    let before = (state.amk, state.quest_log);
+    let mut record = state.amk;
+    let Some(beat) = zone(state).and_then(|z| record.arrive(z)) else {
+        return;
+    };
+    state.amk = record;
+    apply(state, 0, beat, before);
 }
 
 /// Carries out a step: the items it takes, the confrontation it opens, its

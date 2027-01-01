@@ -64,7 +64,7 @@ mod tests {
         let rows = rows();
         // re906: and Prelude to a Storm's 22; Seekers of Adoulin 3-6-4's
         // 33, 4-2's and 4-2-2's summit zone-ins, 4-2-1's library zone-in.
-        assert_eq!(rows.len(), 15);
+        assert_eq!(rows.len(), 16);
         let mut keys: Vec<_> = rows.iter().map(|r| (r.0, r.1, r.2)).collect();
         keys.sort_unstable();
         keys.dedup();

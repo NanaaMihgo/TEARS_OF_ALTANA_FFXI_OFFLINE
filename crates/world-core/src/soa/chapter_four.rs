@@ -161,6 +161,9 @@ pub const KIPLIGG: u32 = 0x0110_0130;
 pub const PORT_STORAGE: u32 = 0x0110_00ac;
 pub const ALPINE_TRAIL: u32 = 0x0110_b187;
 pub const DARKENED_CREVICE: u32 = 0x0111_11dc;
+/// The Darkened Crevice's page on 4-3 (ENGINE text).
+pub const GATES_PASSAGE: &str =
+    "The crevice opens on the depths of the caverns, and something waits below.";
 pub const PORT_STORAGE_SPOT: [f32; 3] = [85.578, 30.5, 180.64];
 pub const ALPINE_SPOT: [f32; 3] = [-13.48, -1.047, 488.863];
 pub const CREVICE_SPOT: [f32; 3] = [185.752, 27.311, 240.72];
@@ -234,7 +237,9 @@ impl Record {
             }
             A_DAY_IN_THE_LIFE_OF_A_PIONEER => Some(Step::play(LEVIL_PIONEER_WAIT)),
             LIGHTING_THE_WAY | SAJJAKA | STUDYING_UP | A_VOW_OF_TRUTH | DARRCUILN | THE_GATES
-            | MORIMAR => Some(Step::play(LEVIL_LIGHTING)),
+            | MORIMAR
+            // LandSandBoat's 4-3-2 keeps his reminder.
+            | A_NEW_FORCE_ARISES => Some(Step::play(LEVIL_LIGHTING)),
             _ => None,
         }
     }

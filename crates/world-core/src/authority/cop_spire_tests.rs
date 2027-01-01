@@ -620,7 +620,7 @@ fn spires_need_the_policy_and_the_spire_catalog() {
         .state
         .npcs
         .iter()
-        .all(|n| n.id != SPIRE_ENTRANCES[2].id));
+        .all(|n| n.id != SPIRE_ENTRANCES[2].id || n.pages.is_empty()));
     assert_eq!(
         on.state.area.as_ref().unwrap().identity(),
         without.state.area.as_ref().unwrap().identity(),

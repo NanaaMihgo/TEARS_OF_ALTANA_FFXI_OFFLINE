@@ -88,6 +88,17 @@ back: log, quest, step (from 0, or `end`), `gain` or `lose`, key item. What a
 character holds of them follows from the steps done, so nothing more is saved
 and a changed row also applies to quests under way.
 
+## Expansion missions
+
+`content/lsb/story-beats.tsv` holds what each mission of Rise of the Zilart,
+Chains of Promathia and Treasures of Aht Urhgan asks for, one row for each
+talk, arrival, point, spot and fight; `world_core::story_beats` reads it and
+its header explains the columns. The `bit` of a row is what a save keeps while
+its mission is in progress: give a new row a new bit of its mission, and never
+renumber one. `content/lsb/story-passages.tsv` holds the ways inside one area
+that an event of the client takes, with the missions between which each is
+open.
+
 ## Data copied from LandSandBoat
 
 Tables from LandSandBoat (https://github.com/LandSandBoat/server) are

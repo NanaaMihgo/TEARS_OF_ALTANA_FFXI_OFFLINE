@@ -6605,9 +6605,15 @@ impl App {
                 state.event_answer(ended.request.zone, ended.request.event, true, 0, 0);
             }
             if state.awaits_answer(ended.request.zone, ended.request.event) {
-                let option = ended.player.zone_work(1);
+                // The ways inside an area (`world_core::story_beats`) end with
+                // the answer itself, 0 "Yes.", in zone work 0x1000.
+                let work = usize::from(!world_core::story_beats::asks(
+                    ended.request.zone as u16,
+                    ended.request.event,
+                ));
+                let option = ended.player.zone_work(work);
                 log::info!(
-                    "offer event {}/{} answer: zone work 0x1001 = {option}",
+                    "offer event {}/{} answer: zone work 0x100{work} = {option}",
                     ended.request.zone,
                     ended.request.event
                 );

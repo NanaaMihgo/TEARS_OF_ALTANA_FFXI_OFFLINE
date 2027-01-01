@@ -33,9 +33,9 @@
 //! - The Sacrificial Chamber is entered from Den of Rancor's Drop Gate.
 //! - Headstone Pilgrimage's seven headstone fights are absent: Norg's
 //!   Jaucribaix hands over the seven fragments.
-//! - The Stellar Fulcrum is entered from Upper Delkfutt's Tower's existing
-//!   Elevator (the Appointment to Jeuno actor; its own pages are kept
-//!   outside this step).
+//! - The Stellar Fulcrum is entered from the teleporter pad on the twelfth
+//!   floor of Upper Delkfutt's Tower. The client gives the pad no name and no
+//!   entity of its own: [`DELKFUTT_PAD`] is one of the zone's unused ones.
 //! - La'Loff Amphitheater (Ark Angels) and Riverne - Site #B01 (Storms of
 //!   Fate) are entered from Hall of the Gods' two Shimmering Circles.
 //! - The Sealed Shrine (Apocalypse Nigh) is entered from a Ru'Aun Pincerstone.
@@ -75,9 +75,11 @@ pub const COMITIOLUS: u32 = crate::norg::RESIDENTS[2].id;
 /// Kazham's single admitted resident (the authored return clerk).
 pub const KAZHAM_RESIDENT: u32 = 0x010fa053;
 pub const KAZHAM_SCENE: u64 = crate::norg::KAZHAM_SCENE;
-/// Upper Delkfutt's Tower's admitted Elevator (Appointment to Jeuno).
+/// Upper Delkfutt's Tower.
 pub const DELKFUTT_SCENE: u64 = crate::nation_mission::appointment::UPPER;
-pub const DELKFUTT_ELEVATOR: u32 = crate::nation_mission::appointment::ELEVATOR;
+/// The teleporter pad on the twelfth floor of Upper Delkfutt's Tower, as
+/// something to examine: an unnamed, never placed entity of the zone.
+pub const DELKFUTT_PAD: u32 = 0x0109_e0b2;
 
 pub const DROP_GATE: u32 = z::RANCOR_INTERACTABLES[0].id;
 pub const ORACLES_CIRCLE: u32 = z::ORACLES_INTERACTABLES[0].id;
@@ -256,8 +258,8 @@ pub const STAGES: [Stage; 21] = [
     field(
         7,
         DELKFUTT_SCENE,
-        DELKFUTT_ELEVATOR,
-        "The Prismatic Fragment hums beside the elevator. It can carry you to the Stellar Fulcrum. Examine it to enter.",
+        DELKFUTT_PAD,
+        "The Prismatic Fragment hums beside the teleporter. It can carry you to the Stellar Fulcrum. Examine it to enter.",
         None,
         "The Stellar Fulcrum is open. Defeat Kam'lanaut there to win. Being knocked out or running out of time loses the fight.",
         &[
@@ -558,12 +560,12 @@ pub fn pages(cx: Context, scene: u64, actor: u32) -> Option<Vec<String>> {
 }
 
 /// Whether `actor` is an admitted speaker of `scene`: a Norg resident,
-/// Kazham's resident, Upper Delkfutt's Elevator or an authored Zilart zone
+/// Kazham's resident, Upper Delkfutt's teleporter pad or an authored Zilart zone
 /// interactable.
 fn admitted_speaker(scene: u64, actor: u32) -> bool {
     scene == crate::norg::SCENE && crate::norg::RESIDENTS.iter().any(|r| r.id == actor)
         || scene == KAZHAM_SCENE && actor == KAZHAM_RESIDENT
-        || scene == DELKFUTT_SCENE && actor == DELKFUTT_ELEVATOR
+        || scene == DELKFUTT_SCENE && actor == DELKFUTT_PAD
         || z::interactable_in(scene, actor).is_some()
 }
 
@@ -677,9 +679,14 @@ mod tests {
         let mut steps = crate::battlefield::ZILART.map(|b| b.step).to_vec();
         steps.dedup();
         assert_eq!(fields, steps);
-        // The Elevator keeps its own appointment pages outside its step.
-        assert!(pages(cx(6), DELKFUTT_SCENE, DELKFUTT_ELEVATOR).is_none());
-        assert!(pages(cx(9), DELKFUTT_SCENE, DELKFUTT_ELEVATOR).is_none());
+        // The Stellar Fulcrum is entered from the pad, at no time from the
+        // Elevator two floors below.
+        let elevator = crate::nation_mission::appointment::ELEVATOR;
+        for step in 0..21 {
+            assert!(pages(cx(step), DELKFUTT_SCENE, elevator).is_none());
+        }
+        assert!(pages(cx(6), DELKFUTT_SCENE, DELKFUTT_PAD).is_none());
+        assert!(pages(cx(7), DELKFUTT_SCENE, DELKFUTT_PAD).is_some());
     }
     #[test]
     fn battlefield_entrances_speak_prompt_fight_and_missing_key_lines() {

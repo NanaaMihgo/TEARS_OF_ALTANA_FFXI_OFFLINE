@@ -208,13 +208,43 @@ fn the_line_walks_its_speakers_to_the_stop() {
     assert!(q.state.quest_log.has_key(a::NAVARATNA_TALISMAN));
     let mut c = moved(&q, a::CHAMBER_OF_ORACLES);
     assert_eq!(talk_event(&mut c, a::SHIMMERING_CIRCLES[0]), Some((168, 5)));
-    assert_eq!(c.state.amk.mission(), a::STOP);
+    assert_eq!(c.state.amk.mission(), a::ROAR);
     assert!(moogle_lines(&c).contains(&Log::Completed(a::RESCUE)));
-    // The stop: nothing on the line answers.
+    // Missions 10 to 12: the circle and the door again, the festival.
+    assert_eq!(talk_event(&mut c, a::SHIMMERING_CIRCLES[0]), Some((168, 6)));
     let mut j = moved(&c, a::UPPER_JEUNO);
-    assert!(!talk(j.state.as_mut(), a::INCONSPICUOUS_DOOR));
-    let mut g = moved(&c, a::SEA_SERPENT_GROTTO);
-    assert!(!talk(g.state.as_mut(), a::SHADY_SCONCE));
+    assert_eq!(
+        talk_event(&mut j, a::INCONSPICUOUS_DOOR),
+        Some((244, 10185))
+    );
+    let mut b = moved(&j, a::ZVAHL_BAILEYS);
+    arrive(b.state.as_mut());
+    assert_eq!(b.state.maw_event.map(|m| (m.0, m.1)), Some((161, 88)));
+    assert_eq!(b.state.amk.mission(), a::CHALLENGE);
+    // Mission 13: "No thanks" at the Lonely Evergreen asks again; the wrong
+    // number keeps the chest shut.
+    let mut g = moved(&b, a::BEAUCEDINE_GLACIER);
+    let say = |h: &mut Authority, event: u16, option: i32| {
+        super::super::event_answer_actions::answer(
+            h.state.as_mut(),
+            a::BEAUCEDINE_GLACIER,
+            event,
+            true,
+            option,
+            0,
+        )
+    };
+    for (option, status) in [(2, 0), (1, 1)] {
+        assert_eq!(talk_event(&mut g, a::LONELY_EVERGREEN), Some((111, 504)));
+        assert!(say(&mut g, 504, option));
+        assert_eq!(g.state.amk.status(), status);
+    }
+    assert_eq!(talk_event(&mut g, a::GOBLIN_GRENADIER), Some((111, 508)));
+    for (option, held) in [(3, false), (4, false), (5, true)] {
+        assert_eq!(talk_event(&mut g, a::GOBLIN_GRENADIER), Some((111, 507)));
+        assert!(say(&mut g, 507, option));
+        assert_eq!(g.state.quest_log.has_key(a::POCKET_MOGBOMB), held);
+    }
 }
 
 /// Another answer to Shantotto's price gives back the gil and the

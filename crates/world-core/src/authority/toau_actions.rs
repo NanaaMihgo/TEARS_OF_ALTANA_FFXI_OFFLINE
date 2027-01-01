@@ -469,6 +469,11 @@ fn battlefield_device(state: &mut State, scene: u64, actor: u32) -> Option<bool>
     let device = device_step(state, scene, actor)?;
     use crate::mission_line::Line as _;
     let index = crate::mission_line::AhtUrhgan::battlefield_for(device)?;
+    Some(open_field(state, index))
+}
+
+/// Open battlefield `index` of the step in progress, with its key items.
+pub(super) fn open_field(state: &mut State, index: usize) -> bool {
     let b = &crate::battlefield::AHT_URHGAN[index];
     let step = &crate::mission_line::AHT_URHGAN[usize::from(b.step)];
     let mut fields = state.aht_battlefields;
@@ -476,10 +481,10 @@ fn battlefield_device(state: &mut State, scene: u64, actor: u32) -> Option<bool>
         || step.requires.iter().any(|k| !state.key_items.has(*k))
         || !fields.enter(index)
     {
-        return Some(false);
+        return false;
     }
     if wake_opponents(state, index).is_err() {
-        return Some(false);
+        return false;
     }
     state.aht_battlefields = fields;
     push_battlefield(state, index, crate::battlefield::Event::Entered);
@@ -487,7 +492,7 @@ fn battlefield_device(state: &mut State, scene: u64, actor: u32) -> Option<bool>
     if let Some(cue) = crate::aht_urhgan_events::entered(index) {
         sandoria_event_actions::play(state, cue);
     }
-    Some(true)
+    true
 }
 
 /// Entry wakes each opponent as a fresh instance at its home, as the
@@ -612,17 +617,29 @@ pub(super) fn defeat(state: &mut State, actor: u32) -> Result<(), String> {
     let step = crate::battlefield::AHT_URHGAN[index].step;
     let mut progress = state.aht;
     let mut keys = state.key_items;
-    if progress.completed() != step || !progress.complete(&mut keys, &fields)? {
+    if progress.completed() != step {
         return Err("Aht Urhgan battlefield win outside its mission step; preserve save".into());
     }
-    state.aht = progress;
-    state.key_items = keys;
-    state.aht_battlefields = fields;
-    push_battlefield(state, index, crate::battlefield::Event::Won);
-    state.battle.push(
-        state.clock.ticks(),
-        crate::battle::Kind::AhtUrhganMission(step),
-    );
+    if story_beat_actions::covers(state, crate::story_beats::Line::AhtUrhgan) {
+        // The mission goes on, or ends here (`crate::story_beats`).
+        state.aht_battlefields = fields;
+        push_battlefield(state, index, crate::battlefield::Event::Won);
+        story_beat_actions::won(state, crate::story_beats::Line::AhtUrhgan, index)?;
+    } else {
+        if !progress.complete(&mut keys, &fields)? {
+            return Err(
+                "Aht Urhgan battlefield win outside its mission step; preserve save".into(),
+            );
+        }
+        state.aht = progress;
+        state.key_items = keys;
+        state.aht_battlefields = fields;
+        push_battlefield(state, index, crate::battlefield::Event::Won);
+        state.battle.push(
+            state.clock.ticks(),
+            crate::battle::Kind::AhtUrhganMission(step),
+        );
+    }
     // The won battlefield's owned event, if retail plays one there.
     if let Some(cue) = crate::aht_urhgan_events::won(index) {
         sandoria_event_actions::play(state, cue);
@@ -689,7 +706,11 @@ pub(super) fn tick_battlefield(state: &mut State) -> bool {
 /// Complete the stage due at `actor` in the current scene, if any: check,
 /// grant and advance in one commit. `Ok(true)` when a step completed.
 pub(super) fn mission_talk(state: &mut State, actor: u32) -> Result<bool, String> {
-    if !state.toau_missions || state.career.campaign().is_none() {
+    if !state.toau_missions
+        || state.career.campaign().is_none()
+        // The mission's beats are played instead (`story_beat_actions`).
+        || story_beat_actions::covers(state, crate::story_beats::Line::AhtUrhgan)
+    {
         return Ok(false);
     }
     let Some(scene) = state.area.as_ref().map(|a| a.binding().scene) else {

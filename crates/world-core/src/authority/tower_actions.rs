@@ -22,10 +22,6 @@ pub(super) fn pass(state: &mut State, scene: u64, actor: u32) -> bool {
     };
     let tick = state.clock.ticks();
     if !mission.delkfutt_access() {
-        // Return to Delkfutt's Tower begins here, without the key.
-        if crate::zilart_missions::due(state.zilart, scene, actor).is_some() {
-            return false;
-        }
         let zone = state.area.as_ref().map_or(0, |a| a.binding().area_ordinal);
         state.battle.push(tick, Kind::TowerLocked { zone });
         return true;

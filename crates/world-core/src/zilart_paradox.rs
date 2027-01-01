@@ -356,8 +356,11 @@ mod tests {
             (before | 1 << FOUGHT, STEP + 1, true),
             (before | 1 << AUTHORED | 1 << FOUGHT, STEP + 1, false),
             (before, STEP + 1, false),
-            (before | 1 << FOUGHT, STEP, false),
-            (before | 1 << AUTHORED, STEP, false),
+            // The step in progress may hold its win (`crate::story_beats`).
+            (before | 1 << FOUGHT, STEP, true),
+            (before | 1 << AUTHORED, STEP, true),
+            (before | 1 << AUTHORED | 1 << FOUGHT, STEP, false),
+            (before | 1 << FOUGHT, STEP - 1, false),
         ] {
             assert_eq!(
                 wins(mask).consistent_with(completed).is_ok(),

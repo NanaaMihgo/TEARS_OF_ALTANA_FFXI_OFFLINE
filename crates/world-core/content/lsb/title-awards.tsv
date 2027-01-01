@@ -4,6 +4,8 @@
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
 # that data only (no code); see docs/research/provenance.md (re846).
 # Derived by <work-dir>/re846/py/write_titles.py.
+# The titles of the Zilart and Promathia mission battlefields (the `title` of each
+# script under scripts/battlefields/) come with the mission the fight belongs to.
 # title<TAB>kind<TAB>key<TAB>content (engine keys: crystal_war quest id,
 # wotg mission id, nation_mission::Id, limit-break quest 1-5; the
 # zilart/cop/toau/soa rows name their mission_line or soa step)
@@ -22,21 +24,33 @@
 32	zilart	0	The Temple of Uggalepih
 33	zilart	0	Headstone Pilgrimage
 34	zilart	0	The Chamber of Oracles
+35	zilart	0	Return to Delkfutt's Tower
 36	zilart	0	The Temple of Desolation
 37	zilart	0	The Celestial Nexus
 422	zilart	0	Apocalypse Nigh
 347	cop	0	The Mothercrystals
 354	cop	0	An Invitation West
+348	cop	0	Ancient Vows
+349	cop	0	Darkness Named
+357	cop	0	The Savage
 366	cop	0	The Savage
 350	cop	0	Slanderous Utterings
+355	cop	0	Desires of Emptiness
+358	cop	0	Three Paths
+364	cop	0	Three Paths
 363	cop	0	Three Paths
 362	cop	0	Three Paths
 351	cop	0	Three Paths
 361	cop	0	Three Paths
+352	cop	0	One to be Feared
+359	cop	0	One to be Feared
+360	cop	0	One to be Feared
 367	cop	0	Flames in the Darkness
 365	cop	0	Fire in the Eyes of Men
+368	cop	0	The Warrior's Path
 353	cop	0	The Warrior's Path
 401	cop	0	When Angels Fall
+403	cop	0	Dawn
 404	cop	0	Dawn
 444	toau	0	Immortal Sentries
 483	toau	0	Westerly Winds

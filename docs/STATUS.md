@@ -384,8 +384,8 @@ Urhgan, Wings of the Goddess to mission 54, Seekers of Adoulin to
 4-3-1, Rhapsodies of Vana'diel to 2-25, Coalition Assignments,
 Abyssea's first nine areas, the limit
 breaks, the Crystal War quests, A Crystalline Prophecy's first
-nine missions, A Moogle Kupo d'Etat's first nine and A Shantotto
-Ascension's first four. Battlefields and
+nine missions, A Moogle Kupo d'Etat and A Shantotto
+Ascension's first five. Battlefields and
 instances are in.
 See [CAMPAIGN.md](CAMPAIGN.md).
 
@@ -1065,18 +1065,42 @@ Assignment desks' greeting, explanation, question, rows and replies are
 the install's own lines, read by number from the events cache as the
 warp menus' are (each desk greets in its coalition's own words), and so
 are the assignments' labels and objective lines.
-Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan
-play the original cutscene on some steps only, where the engine plays
-the step in the zone the original plays it in; the other steps stay in
-the engine's own text. Chains of Promathia: sixteen steps play the
-original event when their speaker completes them, five battlefields when
-they are entered and ten when they are won (not the Promyvions and
-Spires, the visits to the three nations, Three Paths, Darkness Named or
-Dawn). Treasures of Aht Urhgan: thirty-one steps, four battlefields on
-entry and two on the win, Naja Salaheem's scenes included (they are in
-Whitegate's second event table, which the events cache now bakes); not
-the fights in Periqia, Talacca Cove and on Nyzul Isle, nor seven
-Whitegate and Alzadaal scenes that do not end on the default answers. The
+Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan are
+played at the original's own places when the whole game is loaded
+(`world_core::story_beats`, `content/lsb/story-beats.tsv`): each mission
+asks for its talks, arrivals, points to examine, spots to walk to and fights
+one after the other, with the original events, and the save holds which of
+them are done. A save from before goes on with the mission it was in. The
+ways inside an area that the client's events and zone lines take are open
+too (`story-passages.tsv`: Ru'Aun Gardens' teleporters, the Hall of the
+Gods' circles, Pso'Xja's towers, Phomiuna's ladders, the Grand Palace of
+Hu'Xzoi and the Garden of Ru'Hmet). The Stellar Fulcrum is entered from the
+teleporter on the twelfth floor of Upper Delkfutt's Tower, which asks as the
+client's event does; the connections of an older build, which had the way in
+at the Elevator, are read as the teleporter's. ENGINE: the fight's arrival
+is beside Kam'lanaut, as the Fulcrum's entrance hall is not joined to his
+chamber; waits for the next Vana'diel day are left out, as are guardian
+monsters whose kind the build does not hold (the headstones' guardians, the
+Ancient Vessel, the Minotaur and others: the point answers without the
+fight), the Metal Chips and the Gold Key, the race of the Garden's Ebon
+Panel (the first one serves everybody) and the brands its lift asks for.
+Bibiki Bay's Warmachine is left out (nobody can sail to Purgonorgo Isle),
+and the Cradle of Rebirth, Pso'Xja's lower Stone Door and its two Avatar
+Gates, the Quicksand Caves' ??? (the Western Altepa Desert's ways into the
+caves are not open) and the Hall of the Gods' lower circle stand on the
+nearest floor that can be walked to. Monberaux stands before the Infirmary,
+whose doorway the collision closes, and Gilgamesh stays on Norg's dock.
+Where a fight's monsters stand away from its entrance, the character is
+carried to them, and back out of an arena without a way out. The scenes in
+Behemoth's Dominion, the Shrine of Ru'Avitau, the Promyvions, Attohwa Chasm,
+Pso'Xja and Upper Delkfutt's Tower play in a game whose events step was
+built with them in `events.zones`; in an older build those points answer
+without their scene. Treasures of Aht Urhgan 36 (Gaze of the Saboteur) and
+46 to 48 keep the engine's own speakers, and six Whitegate scenes and one of
+the Alzadaal ruins that do not end on the default answers stay out. The
+mission battlefields give LandSandBoat's titles, and Promathia's its
+experience points. None of it has been played in a window.
+The
 nation missions follow LandSandBoat's order of steps
 (`world_core::nation_events::routes`): three magicites, two offerings,
 three rings and three verses in any order, either opening of 5-1, and the
@@ -1161,20 +1185,22 @@ Scars of Abyssea and Heroes of Abyssea begin at Joachim. An area quest
 ends with its notorious monster's defeat (Briareus, Kukulkan, Glavoid,
 Sedna, Cirein-croin, Itzpapalotl, Bennu, Resheph, Amphitrite), called
 at its ??? with key items other notorious monsters give
-(`world_core::abyssea_nms`, below). Five area quests can be completed
+(`world_core::abyssea_nms`, below). Six area quests can be completed
 from the placed monsters: A Goldstruck Gigas (Briareus), To Paste a
 Peiste (Kukulkan), A Fluttery Fiend (Itzpapalotl), A Beaked Blusterer
-(Bennu) and An Ulcerous Uragnite (Amphitrite). Megadrile Menace
-(Glavoid) waits on Muscaliet, whose Resilient Mane drops from the
-Hieracosphinx, which the engine's LandSandBoat spawn extract does not
-hold. The Beast of Bastore (Sedna), A Delectable Demon (Cirein-croin)
+(Bennu), An Ulcerous Uragnite (Amphitrite) and Megadrile Menace
+(Glavoid; the Resilient Mane that calls Muscaliet comes from the Vermes
+Carnium beside his ???, ENGINE, as the Hieracosphinx is not placed). The Beast of Bastore (Sedna), A Delectable Demon (Cirein-croin)
 and A Man-eating Mite (Resheph) wait on their areas' ???: LandSandBoat's
 scripts for Abyssea - Vunkerl, Misareaux and Uleguerand are stubs with
-no pop data. So Dawn of Death (three area quests), First Contact, An
-Officer and a Pirate, Heart of Madness (five) and Tenuous Existence can
-be completed; The Forbidden Frontier, Scars of Abyssea and Heroes of
-Abyssea (each its region's three), Champions of Abyssea (seven) and the
-quests after it wait.
+no pop data. So Dawn of Death (three area quests), The Forbidden Frontier, First
+Contact, An Officer and a Pirate, Heart of Madness (five) and Tenuous
+Existence can be completed; Scars of Abyssea and Heroes of Abyssea (each
+its region's three), Champions of Abyssea (seven) and the quests after
+it wait.
+Once The Truth Beckons is done, Joachim's stone menu hands over Traverser
+Stones, up to three held: one gathers every Vana'diel day (ENGINE, in
+place of LandSandBoat's 20 real hours).
 Once an area quest ends, it pays the key item its count earns (the
 second Lunar Abyssite, which gives an atma slot, then six Ivory
 Abyssites, the third Lunar Abyssite and two more Ivory ones). The ???
@@ -1231,10 +1257,7 @@ Qufim Island. The line's first scene does not send its event update (it
 plays as for a character with Verena and the Star Sibyl present); the
 Viridian, Amber, Azure and Ivory Keys and the fights that repeat for
 them are not given.
-A Moogle Kupo d'Etat plays missions 1 to 9 and stops at 10, Roar! A
-Cat Burglar Bares Her Fangs: LandSandBoat has no script for it (its
-mission file repeats mission 8's steps, and its Chamber of Oracles
-battlefield is marked experimental and not tied to the mission). It
+A Moogle Kupo d'Etat plays its fourteen missions. It
 begins at the moogle in a Mog House of the character's own nation at
 level 10 (LandSandBoat's Mog House exposition is not kept, so it is not
 asked); the two Mog House steps are engine text, since the room is not
@@ -1250,10 +1273,24 @@ level 40 and without the orbs' damage immunities: engine choices).
 Mission 7 is dug for from a rented chocobo with `/dig` (Gysahl Greens,
 one per dig) in the zone the door names; the hints are engine text.
 Mission 9's twenty ??? are LandSandBoat's `qm_amk` rows in id order
-(its zone file never lists them). Not played.
-A Shantotto Ascension plays missions 1 to 4 and stops at 5, Enemy of
-the Empire (I): Norg's Andrause wants soul plates of three named
-monsters, and the engine's pictures do not name their monster (LandSandBoat has no script for missions 6 to 15).
+(its zone file never lists them). Two battles are not fought, and the
+scenes after them play instead: Nanaa Mihgo at the Shimmering Circle
+(mission 10) and Riko Kupenreich at the Throne Room's gate (mission 14).
+LandSandBoat's battlefields for them are marked experimental and not tied
+to the missions. The Mog Festival (mission 13) is walked booth by booth,
+Beaucedine Glacier, Xarcabard, Castle Zvahl Baileys and Castle Zvahl Keep,
+each kupon bought with the one before it; its treasure chest opens without
+the number (the engine has no number entry), the trivia questions are not
+asked, and the Gauntlet of Fortitude has no clock. Three of the keep's
+four Craggy Pillars stand outside their rooms, which only its teleporters
+(not run by the engine) lead to. The line's gear rewards
+are not given. Not played.
+A Shantotto Ascension plays missions 1 to 5 and stops at 6, Enemy of the
+Empire (II) (LandSandBoat has no script for missions 6 to 15). For the
+fifth, Norg's Andrause wants pictures of three monsters of the Sea Serpent
+Grotto; he gives the Soultrapper and the plates (the original sells them),
+each picture counts as it is taken, and the journal names the monsters,
+which his own events leave blank (the engine sends them no reply).
 Walking into Windurst Walls from Windurst Waters or Woods at level 10
 plays its first two scenes; leaving Windurst for East Sarutabaruta (from
 Windurst Woods, not riding) or West Sarutabaruta (from Windurst Waters

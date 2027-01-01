@@ -1,5 +1,4 @@
-//! A Moogle Kupo d'Etat: the add-on scenario's missions as far as the engine
-//! carries them (missions 1 to 9; the line stops at mission 10).
+//! A Moogle Kupo d'Etat: the add-on scenario's fourteen missions.
 //!
 //! Behaviour reference: LandSandBoat's `scripts/missions/amk/*.lua` and
 //! `helpers.lua`, its helm, chocobo digging and Outer Horutoto Ruins Cardian
@@ -49,10 +48,30 @@
 //!   Geologist (100) names a set of nine of the cave's ???; each gives its
 //!   stone; the Geologist then makes them the Navaratna Talisman, and the
 //!   Shimmering Circle of the Chamber of Oracles (5) completes the mission.
-//! - **9 Roar! A Cat Burglar Bares Her Fangs:** the stop ([`STOP`]).
-//!   LandSandBoat has no script for it: its mission file repeats Lender
-//!   Beware!'s steps, and its battlefield (the Chamber of Oracles' Nanaa
-//!   Mihgo fight) is marked experimental and not tied to the mission.
+//! - **9 Roar! A Cat Burglar Bares Her Fangs:** the Shimmering Circle
+//!   again, whose owned scene after the battle (6) completes it. ENGINE: the
+//!   battle with Nanaa Mihgo is not fought (LandSandBoat's is marked
+//!   experimental and not tied to the mission, whose script repeats Lender
+//!   Beware!'s steps).
+//! - **10 Relief! A Triumphant Return:** the door, 10185.
+//! - **11 Joy! Summoned to a Fabulous Fete:** entering Castle Zvahl Baileys
+//!   plays 88.
+//! - **12 A Challenge! You Could Be a Winner:** the festival's four booths,
+//!   each of which gives the kupon the next one asks for. Beaucedine
+//!   Glacier's Lonely Evergreen (504, 503, 502, 501) and Goblin Grenadier
+//!   (508, 507); one of Xarcabard's three Options (200); Castle Zvahl
+//!   Baileys' Shadowy Pillar (100) and Flame of Fate (101); Castle Zvahl
+//!   Keep's Ominous Pillar (100), which names one of four moogles, and the
+//!   Craggy Pillar he hides at (101-104); then the Throne Room's gate (4).
+//!   ENGINE: the treasure game's number is always 0, which is what the
+//!   engine answers where the event asks for a digit, so its six map marks
+//!   are not placed; the trivia questions are not asked, as they need the
+//!   server's reply while the event runs; the Gauntlet of Fortitude has no
+//!   clock and no level limit.
+//! - **13 Smash! A Malevolent Menace:** the gate again, whose owned scene
+//!   after the battle (5) completes the line. ENGINE: the battle with Riko
+//!   Kupenreich is not fought (LandSandBoat's is experimental, its mission
+//!   script repeats the door's 10185).
 //!
 //! ENGINE readings, besides the Mog House steps above:
 //! - Key items are the retail key items, kept in the quest log's key-item
@@ -86,6 +105,11 @@ pub const OUTER_HORUTOTO_RUINS: u16 = 194;
 pub const SEA_SERPENT_GROTTO: u16 = 176;
 pub const QUICKSAND_CAVES: u16 = 208;
 pub const CHAMBER_OF_ORACLES: u16 = 168;
+pub const BEAUCEDINE_GLACIER: u16 = 111;
+pub const XARCABARD: u16 = 112;
+pub const ZVAHL_BAILEYS: u16 = 161;
+pub const ZVAHL_KEEP: u16 = 162;
+pub const THRONE_ROOM: u16 = 165;
 
 /// The owned rows the line speaks through (the zones' own name tables;
 /// LandSandBoat's ids differ by a row or more in some zones).
@@ -110,6 +134,98 @@ pub const WATERFALL_BASIN_AT: Vec3 = Vec3::new(104.888, -0.477, -114.185);
 pub const GOBLIN_GEOLOGIST_AT: Vec3 = Vec3::new(-737.0, 10.125, -550.0);
 pub const SHIMMERING_CIRCLE_AT: Vec3 = Vec3::new(-0.039, -97.124, -306.483);
 
+/// The festival's people and booths (mission 13), undrawn talk targets.
+pub const LONELY_EVERGREEN: u32 = 0x0106_f1a6;
+pub const GOBLIN_GRENADIER: u32 = 0x0106_f1a8;
+pub const OPTIONS: [u32; 3] = [0x0107_0186, 0x0107_0187, 0x0107_0188];
+pub const SHADOWY_PILLAR: u32 = 0x010a_1157;
+pub const FLAME_OF_FATE: u32 = 0x010a_1158;
+pub const OMINOUS_PILLAR: u32 = 0x010a_2143;
+pub const CRAGGY_PILLARS: [u32; 4] = [0x010a_2144, 0x010a_2145, 0x010a_2146, 0x010a_2147];
+/// The Throne Room's gate (`_4l1`).
+pub const THRONE_ROOM_GATE: u32 = 0x010a_50d9;
+/// Zone, actor, name and place of each of them (the gate stands already).
+/// ENGINE: three of Castle Zvahl Keep's Craggy Pillars (the first, third and
+/// fourth) stand in rooms that only the keep's teleporters lead to, which the
+/// engine does not run; they stand at the nearest floor that can be walked to.
+pub const FESTIVAL: [(u16, u32, &str, Vec3); 12] = [
+    (
+        BEAUCEDINE_GLACIER,
+        LONELY_EVERGREEN,
+        "Lonely Evergreen",
+        Vec3::new(-161.824, 80.075, 177.869),
+    ),
+    (
+        BEAUCEDINE_GLACIER,
+        GOBLIN_GRENADIER,
+        "Goblin Grenadier",
+        Vec3::new(-26.283, 59.49, -76.64),
+    ),
+    (
+        XARCABARD,
+        OPTIONS[0],
+        "Option One",
+        Vec3::new(126.091, 23.622, -118.026),
+    ),
+    (
+        XARCABARD,
+        OPTIONS[1],
+        "Option Two",
+        Vec3::new(65.95, 23.626, -191.463),
+    ),
+    (
+        XARCABARD,
+        OPTIONS[2],
+        "Option Three",
+        Vec3::new(1.13, 23.18, -103.599),
+    ),
+    (
+        ZVAHL_BAILEYS,
+        SHADOWY_PILLAR,
+        "Shadowy Pillar",
+        Vec3::new(374.128, 12.098, -15.01),
+    ),
+    (
+        ZVAHL_BAILEYS,
+        FLAME_OF_FATE,
+        "Flame of Fate",
+        Vec3::new(-154.893, 23.999, 16.908),
+    ),
+    (
+        ZVAHL_KEEP,
+        OMINOUS_PILLAR,
+        "Ominous Pillar",
+        Vec3::new(-7.0, 1.5, -23.6),
+    ),
+    (
+        ZVAHL_KEEP,
+        CRAGGY_PILLARS[0],
+        "Craggy Pillar",
+        Vec3::new(-208.0, 48.0, -23.5),
+    ),
+    (
+        ZVAHL_KEEP,
+        CRAGGY_PILLARS[1],
+        "Craggy Pillar",
+        Vec3::new(-448.0, 68.0, -11.5),
+    ),
+    (
+        ZVAHL_KEEP,
+        CRAGGY_PILLARS[2],
+        "Craggy Pillar",
+        Vec3::new(-307.5, 48.0, -65.5),
+    ),
+    (
+        ZVAHL_KEEP,
+        CRAGGY_PILLARS[3],
+        "Craggy Pillar",
+        Vec3::new(-292.5, 48.0, 25.5),
+    ),
+];
+/// The moogle behind each Craggy Pillar, by the number the Ominous Pillar's
+/// event gives him.
+const COHORTS: [i32; 4] = [1, 3, 2, 0];
+
 /// The retail key items of the line (LandSandBoat's `xi.ki`), kept in the
 /// quest log's key-item set.
 pub const PEACH_CORAL_KEY: u16 = 1131;
@@ -126,9 +242,18 @@ pub const MOLDY_WORM_EATEN_CHEST: u16 = 1144;
 pub const STONE_OF_SURYA: u16 = 1145;
 pub const STONES: u16 = 9;
 pub const NAVARATNA_TALISMAN: u16 = 1158;
+/// The festival's kupons, in the order they are earned, and the treasure
+/// game's prize.
+pub const TRIVIA_CHALLENGE_KUPON: u16 = 1154;
+pub const GAUNTLET_CHALLENGE_KUPON: u16 = 1155;
+pub const FESTIVAL_SOUVENIR_KUPON: u16 = 1156;
+pub const POCKET_MOGBOMB: u16 = 1157;
+pub const MEGA_BONANZA_KUPON: u16 = 1159;
+/// The Map of the Northlands Area, which the treasure game's events name.
+const NORTHLANDS_MAP: i32 = 390;
 pub const ORBS: [u16; 4] = [ORB_OF_SWORDS, ORB_OF_CUPS, ORB_OF_BATONS, ORB_OF_COINS];
 /// Every key item the line gives (the census and the journal).
-pub const KEY_ITEMS: [u16; 20] = [
+pub const KEY_ITEMS: [u16; 25] = [
     PEACH_CORAL_KEY,
     STURDY_METAL_STRIP,
     PIECE_OF_RUGGED_TREE_BARK,
@@ -149,6 +274,11 @@ pub const KEY_ITEMS: [u16; 20] = [
     STONE_OF_SURYA + 7,
     STONE_OF_SURYA + 8,
     NAVARATNA_TALISMAN,
+    TRIVIA_CHALLENGE_KUPON,
+    GAUNTLET_CHALLENGE_KUPON,
+    FESTIVAL_SOUVENIR_KUPON,
+    POCKET_MOGBOMB,
+    MEGA_BONANZA_KUPON,
 ];
 
 /// The missions (LandSandBoat's mission script titles).
@@ -169,8 +299,10 @@ pub const MISSIONS: [&str; 14] = [
     "Smash! A Malevolent Menace",
 ];
 pub const LINE: &str = "A Moogle Kupo d'Etat";
-/// The mission the line stops at (Roar!, index 9): missions 0 to 8 play.
-pub const STOP: u8 = 9;
+/// The line is complete: every mission is done.
+pub const STOP: u8 = MISSIONS.len() as u8;
+/// Where the line stopped in builds before the last five missions.
+const OLD_STOP: u8 = 9;
 
 /// Mission indices.
 pub const KUPO_DETAT: u8 = 0;
@@ -182,6 +314,11 @@ pub const ERRAND: u8 = 5;
 pub const SHOCK: u8 = 6;
 pub const LENDER: u8 = 7;
 pub const RESCUE: u8 = 8;
+pub const ROAR: u8 = 9;
+pub const RELIEF: u8 = 10;
+pub const JOY: u8 = 11;
+pub const CHALLENGE: u8 = 12;
+pub const SMASH: u8 = 13;
 
 /// The level the first mission asks for (main job).
 pub const LEVEL: u8 = 10;
@@ -467,7 +604,7 @@ pub fn placed_marker(zone: u16, id: u32) -> bool {
         SEA_SERPENT_GROTTO => id == SHADY_SCONCE || id == WATERFALL_BASIN,
         QUICKSAND_CAVES => id == GOBLIN_GEOLOGIST || marker_index(id).is_some(),
         CHAMBER_OF_ORACLES => id == SHIMMERING_CIRCLES[1],
-        _ => false,
+        _ => FESTIVAL.iter().any(|(z, i, ..)| (*z, *i) == (zone, id)),
     }
 }
 
@@ -587,6 +724,8 @@ pub mod text {
     pub const FEE_SHORT: &str = "Shantotto wants her 5,000 gil in advance.";
     pub const NOTHING: &str = "You find nothing out of the ordinary.";
     pub const TALISMAN_HELD: &str = "The Goblin Geologist reminds you that the Navaratna Talisman opens the way in the Chamber of Oracles.";
+    pub const PRIZE_HELD: &str =
+        "The Goblin Grenadier waves you off to the Lonely Evergreen with your prize.";
     pub const DIG_NOTHING: &str = "You dig, but find nothing.";
     pub const DIG_FOUND: &str = "Your chocobo digs up something your moogle hid here.";
     pub const DIG_NO_RIDE: &str = "Only a chocobo can dig.";
@@ -646,6 +785,12 @@ const MAGIC: &[u8; 4] = b"AMK1";
 /// The rules a saved record was written under.
 pub fn identity() -> u64 {
     crate::area::fingerprint(
+        b"amk-v2:missions-0-14:stop-14:status:dig-zone-1-13:marker-set-1-10:keys-in-quest-log",
+    )
+}
+/// The rules of the builds whose line stopped at mission 10: the same bytes.
+fn old_identity() -> u64 {
+    crate::area::fingerprint(
         b"amk-v1:missions-0-14:stop-9:status:dig-zone-1-13:marker-set-1-10:keys-in-quest-log",
     )
 }
@@ -663,6 +808,7 @@ pub struct Record {
     /// drawn yet).
     dig_zone: u8,
     /// Mission 9's marker set: 1 + its index in [`MARKER_SETS`] (0: none).
+    /// In mission 13, 1 + the number of the moogle the Ominous Pillar names.
     marker_set: u8,
 }
 
@@ -699,6 +845,7 @@ impl Record {
         match mission {
             WELCOME | LENDER => 2,
             ERRAND | RESCUE => 1,
+            CHALLENGE => 8,
             _ => 0,
         }
     }
@@ -726,7 +873,9 @@ impl Record {
         let b: &[u8; RECORD_SIZE] = b
             .try_into()
             .map_err(|_| "Invalid A Moogle Kupo d'Etat record extent")?;
-        if &b[..4] != MAGIC || u64::from_le_bytes(b[4..12].try_into().unwrap()) != identity() {
+        let rules = u64::from_le_bytes(b[4..12].try_into().unwrap());
+        let old = rules == old_identity() && b[12] <= OLD_STOP;
+        if &b[..4] != MAGIC || rules != identity() && !old {
             return Err("Invalid A Moogle Kupo d'Etat record rules/header".into());
         }
         let out = Self {
@@ -809,6 +958,10 @@ impl Record {
             (LENDER, 2) => {
                 let done = self.complete();
                 Some(ev(10184, None).with(done))
+            }
+            (RELIEF, _) => {
+                let done = self.complete();
+                Some(ev(10185, None).with(done))
             }
             _ => None,
         }
@@ -1023,14 +1176,165 @@ impl Record {
         }
     }
 
-    /// The Chamber of Oracles' Shimmering Circle (mission 9 with the
-    /// talisman): 5 completes it.
+    /// The Chamber of Oracles' Shimmering Circle: 5 completes mission 9 with
+    /// the talisman, 6 mission 10.
     pub fn shimmering_circle(&mut self, keys: &Ledger) -> Option<Beat> {
-        if self.mission != RESCUE || !keys.has_key(NAVARATNA_TALISMAN) {
+        let event = match self.mission {
+            RESCUE if keys.has_key(NAVARATNA_TALISMAN) => 5,
+            ROAR => 6,
+            _ => return None,
+        };
+        let done = self.complete();
+        Some(Beat::event(CHAMBER_OF_ORACLES, event, None).with(done))
+    }
+
+    /// Arriving in `zone`: the festival's opening in Castle Zvahl Baileys
+    /// (mission 12).
+    pub fn arrive(&mut self, zone: u16) -> Option<Beat> {
+        if (self.mission, zone) != (JOY, ZVAHL_BAILEYS) {
             return None;
         }
         let done = self.complete();
-        Some(Beat::event(CHAMBER_OF_ORACLES, 5, None).with(done))
+        Some(Beat::event(zone, 88, None).with(done))
+    }
+
+    /// The festival's people and booths (mission 13) and the Throne Room's
+    /// gate (missions 13 and 14). `roll` draws the moogle to find.
+    pub fn festival(
+        &mut self,
+        keys: &mut Ledger,
+        zone: u16,
+        actor: u32,
+        roll: u64,
+    ) -> Option<Beat> {
+        use crate::event_answer::Keeps;
+        let ev = |e: u16, p: &[i32]| Beat::event(zone, e, params(p));
+        if (self.mission, zone, actor) == (SMASH, THRONE_ROOM, THRONE_ROOM_GATE) {
+            let done = self.complete();
+            return Some(ev(5, &[]).with(done));
+        }
+        if self.mission != CHALLENGE {
+            return None;
+        }
+        // One kupon (or the prize) for the next.
+        let mut swap = |beat: Beat, take: Option<u16>, give: u16| {
+            let mut beat = beat;
+            if let Some(k) = take.filter(|k| keys.spend_key(*k)) {
+                beat.log.push(Log::Handed(k));
+            }
+            if keys.give_key(give) {
+                beat.log.push(Log::Obtained(give));
+            }
+            beat
+        };
+        let (beat, next) = match (actor, self.status) {
+            (LONELY_EVERGREEN, 0) => (
+                Beat {
+                    keeps: Some(Keeps::Is(1)),
+                    ..ev(504, &[])
+                },
+                1,
+            ),
+            (LONELY_EVERGREEN, s @ 1..=2) => (ev(503, &[]), s),
+            (LONELY_EVERGREEN, 3) => (
+                swap(
+                    ev(502, &[POCKET_MOGBOMB.into(), TRIVIA_CHALLENGE_KUPON.into()]),
+                    Some(POCKET_MOGBOMB),
+                    TRIVIA_CHALLENGE_KUPON,
+                ),
+                4,
+            ),
+            (LONELY_EVERGREEN, 4) => (ev(501, &[TRIVIA_CHALLENGE_KUPON.into()]), 4),
+            (GOBLIN_GRENADIER, 1) => (ev(508, &[NORTHLANDS_MAP]), 2),
+            (GOBLIN_GRENADIER, 2) => (
+                Beat {
+                    // 5, 6 and 7: the right number, with no hint, one or two.
+                    keeps: Some(Keeps::Between(5, 7)),
+                    ..swap(
+                        ev(
+                            507,
+                            &[2, 0, NORTHLANDS_MAP, POCKET_MOGBOMB.into(), NORTHLANDS_MAP],
+                        ),
+                        None,
+                        POCKET_MOGBOMB,
+                    )
+                },
+                3,
+            ),
+            (GOBLIN_GRENADIER, 3) => (Beat::text(zone, text::PRIZE_HELD), 3),
+            (a, 4) if OPTIONS.contains(&a) => {
+                let here = OPTIONS.iter().position(|o| *o == a)? as i32 + 1;
+                // Three right answers, the last of them here.
+                let before = here % 3 + 1;
+                (
+                    swap(
+                        ev(200, &[4, 0, here, before, here, 1, 0]),
+                        Some(TRIVIA_CHALLENGE_KUPON),
+                        GAUNTLET_CHALLENGE_KUPON,
+                    ),
+                    5,
+                )
+            }
+            (SHADOWY_PILLAR, s @ 0..=4) => (ev(100, &[3]), s),
+            (SHADOWY_PILLAR, 5) => (
+                Beat {
+                    keeps: Some(Keeps::Is(1)),
+                    ..ev(100, &[1])
+                },
+                6,
+            ),
+            (SHADOWY_PILLAR, 6) => (ev(100, &[2]), 6),
+            (FLAME_OF_FATE, 5) => (ev(101, &[4]), 5),
+            (FLAME_OF_FATE, 6) => (
+                swap(
+                    ev(101, &[2]),
+                    Some(GAUNTLET_CHALLENGE_KUPON),
+                    FESTIVAL_SOUVENIR_KUPON,
+                ),
+                7,
+            ),
+            (FLAME_OF_FATE, 7) => (ev(101, &[3]), 7),
+            (OMINOUS_PILLAR, 7) => {
+                if self.marker_set != 0 {
+                    return Some(ev(100, &[2, i32::from(self.marker_set) - 1]));
+                }
+                self.marker_set = 1 + (roll % 4) as u8;
+                (
+                    Beat {
+                        keeps: Some(Keeps::IsNot(0)),
+                        ..ev(100, &[1, i32::from(self.marker_set) - 1])
+                    },
+                    7,
+                )
+            }
+            (a, 7) if CRAGGY_PILLARS.contains(&a) => {
+                let i = CRAGGY_PILLARS.iter().position(|c| *c == a)?;
+                if self.marker_set == 0 {
+                    return Some(Beat::text(zone, text::NOTHING));
+                }
+                let wanted = i32::from(self.marker_set) - 1;
+                let found = COHORTS[i] == wanted;
+                let beat = ev(
+                    101 + i as u16,
+                    &[if found { 1 } else { 2 }, COHORTS[i], 1, i as i32, wanted],
+                );
+                if !found {
+                    return Some(beat);
+                }
+                self.marker_set = 0;
+                (
+                    swap(beat, Some(FESTIVAL_SOUVENIR_KUPON), MEGA_BONANZA_KUPON),
+                    8,
+                )
+            }
+            (THRONE_ROOM_GATE, 8) => {
+                let done = self.complete();
+                return Some(ev(4, &[THRONE_ROOM.into()]).with(done));
+            }
+            _ => return None,
+        };
+        self.status = next;
+        Some(beat)
     }
 }
 
@@ -1131,10 +1435,29 @@ pub fn journal(r: Record, keys: &Ledger) -> Option<(String, String)> {
         (RESCUE, _) => format!(
             "Search the ??? of Quicksand Caves for the nine stones ({stones} of 9)."
         ),
-        _ => format!(
-            "{} is not in this world yet: the line stops here.",
-            MISSIONS[usize::from(STOP)]
-        ),
+        (ROAR, _) => "Examine the Shimmering Circle in the Chamber of Oracles again.".to_owned(),
+        (RELIEF, _) => "Return to the Inconspicuous Door in Upper Jeuno.".to_owned(),
+        (JOY, _) => "Go to the Mog Festival in Castle Zvahl Baileys.".to_owned(),
+        (CHALLENGE, 0) => "Examine the Lonely Evergreen in Beaucedine Glacier.".to_owned(),
+        (CHALLENGE, 1) => "Speak to the Goblin Grenadier in Beaucedine Glacier.".to_owned(),
+        (CHALLENGE, 2) => "Open the Goblin Grenadier's chest in Beaucedine Glacier.".to_owned(),
+        (CHALLENGE, 3) => {
+            "Bring the Pocket Mogbomb to the Lonely Evergreen in Beaucedine Glacier.".to_owned()
+        }
+        (CHALLENGE, 4) => {
+            "Examine Option One, Option Two or Option Three in Xarcabard.".to_owned()
+        }
+        (CHALLENGE, 5) => "Examine the Shadowy Pillar in Castle Zvahl Baileys.".to_owned(),
+        (CHALLENGE, 6) => "Reach the Flame of Fate in Castle Zvahl Baileys.".to_owned(),
+        (CHALLENGE, 7) if r.marker_set == 0 => {
+            "Examine the Ominous Pillar in Castle Zvahl Keep.".to_owned()
+        }
+        (CHALLENGE, 7) => {
+            "Find the missing moogle at one of the Craggy Pillars of Castle Zvahl Keep.".to_owned()
+        }
+        (CHALLENGE, _) => "Take the Mega Bonanza Kupon to the Throne Room.".to_owned(),
+        (SMASH, _) => "Examine the gate of the Throne Room again.".to_owned(),
+        _ => "Every mission is done.".to_owned(),
     };
     body.push_str(&task);
     Some((LINE.to_owned(), body))
@@ -1164,6 +1487,25 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
         (SEA_SERPENT_GROTTO, 22, [0; 8]),
         (QUICKSAND_CAVES, 100, [0; 8]),
         (CHAMBER_OF_ORACLES, 5, [0; 8]),
+        (CHAMBER_OF_ORACLES, 6, [0; 8]),
+        (UPPER_JEUNO, 10185, [0; 8]),
+        (ZVAHL_BAILEYS, 88, [0; 8]),
+        (ZVAHL_BAILEYS, 100, [3, 0, 0, 0, 0, 0, 0, 0]),
+        (ZVAHL_BAILEYS, 101, [2, 0, 0, 0, 0, 0, 0, 0]),
+        (BEAUCEDINE_GLACIER, 501, [0; 8]),
+        (BEAUCEDINE_GLACIER, 502, [0; 8]),
+        (BEAUCEDINE_GLACIER, 503, [0; 8]),
+        (BEAUCEDINE_GLACIER, 504, [0; 8]),
+        (BEAUCEDINE_GLACIER, 507, [2, 0, 0, 0, 0, 0, 0, 0]),
+        (BEAUCEDINE_GLACIER, 508, [0; 8]),
+        (XARCABARD, 200, [4, 0, 1, 2, 1, 1, 0, 0]),
+        (ZVAHL_KEEP, 100, [2, 0, 0, 0, 0, 0, 0, 0]),
+        (ZVAHL_KEEP, 101, [1, 1, 1, 0, 1, 0, 0, 0]),
+        (ZVAHL_KEEP, 102, [1, 3, 1, 1, 3, 0, 0, 0]),
+        (ZVAHL_KEEP, 103, [1, 2, 1, 2, 2, 0, 0, 0]),
+        (ZVAHL_KEEP, 104, [1, 0, 1, 3, 0, 0, 0, 0]),
+        (THRONE_ROOM, 4, [165, 0, 0, 0, 0, 0, 0, 0]),
+        (THRONE_ROOM, 5, [0; 8]),
     ];
     out[16].2[0] = 176;
     out
@@ -1171,13 +1513,18 @@ pub fn scenes() -> Vec<(u16, u16, [i32; 8])> {
 
 /// The zones of the line's events; a package bakes them into its events
 /// cache (`scripts/game-recipe/events.zones`).
-pub const ZONES: [u16; 6] = [
+pub const ZONES: [u16; 11] = [
     UPPER_JEUNO,
     WINDURST_WALLS,
     OUTER_HORUTOTO_RUINS,
     SEA_SERPENT_GROTTO,
     QUICKSAND_CAVES,
     CHAMBER_OF_ORACLES,
+    BEAUCEDINE_GLACIER,
+    XARCABARD,
+    ZVAHL_BAILEYS,
+    ZVAHL_KEEP,
+    THRONE_ROOM,
 ];
 
 #[cfg(test)]
@@ -1283,10 +1630,62 @@ mod tests {
         assert!(k.has_key(NAVARATNA_TALISMAN) && !k.has_key(STONE_OF_SURYA));
         let b = r.shimmering_circle(&k).unwrap();
         assert_eq!((b.zone, b.event), (CHAMBER_OF_ORACLES, 5));
-        assert_eq!(r.mission(), STOP);
-        // The stop: nothing answers.
+        assert_eq!(r.mission(), ROAR);
+        // A save of the builds whose line stopped here goes on.
+        let mut old = r.encode();
+        old[4..12].copy_from_slice(&old_identity().to_le_bytes());
+        assert_eq!(Record::decode(&old).unwrap(), r);
+        old[12] = ROAR + 1;
+        assert!(Record::decode(&old).is_err());
         assert!(r.door(&mut k, 0).is_none() && r.shady_sconce().is_none());
-        assert!(r.shimmering_circle(&k).is_none());
+        assert_eq!(r.shimmering_circle(&k).unwrap().event, 6);
+        assert_eq!(r.door(&mut k, 0).unwrap().event, 10185);
+        assert!(r.arrive(ZVAHL_KEEP).is_none());
+        assert_eq!(r.arrive(ZVAHL_BAILEYS).unwrap().event, 88);
+        // The festival.
+        let mut ask = |r: &mut Record, zone, actor, events: &[u16]| {
+            for e in events {
+                let b = r.festival(&mut k, zone, actor, 2).unwrap();
+                assert_eq!((b.zone, b.event), (zone, *e), "{:?}", r);
+                assert_eq!(Record::decode(&r.encode()).unwrap(), *r);
+            }
+        };
+        ask(&mut r, ZVAHL_BAILEYS, SHADOWY_PILLAR, &[100]);
+        ask(&mut r, BEAUCEDINE_GLACIER, LONELY_EVERGREEN, &[504, 503]);
+        ask(&mut r, BEAUCEDINE_GLACIER, GOBLIN_GRENADIER, &[508]);
+        ask(&mut r, BEAUCEDINE_GLACIER, LONELY_EVERGREEN, &[503]);
+        ask(&mut r, BEAUCEDINE_GLACIER, GOBLIN_GRENADIER, &[507, 0]);
+        ask(&mut r, BEAUCEDINE_GLACIER, LONELY_EVERGREEN, &[502, 501]);
+        ask(&mut r, XARCABARD, OPTIONS[1], &[200]);
+        ask(&mut r, ZVAHL_BAILEYS, SHADOWY_PILLAR, &[100, 100]);
+        ask(&mut r, ZVAHL_BAILEYS, FLAME_OF_FATE, &[101, 101]);
+        // Before the Ominous Pillar names a moogle the others say nothing.
+        ask(&mut r, ZVAHL_KEEP, CRAGGY_PILLARS[0], &[0]);
+        ask(&mut r, ZVAHL_KEEP, OMINOUS_PILLAR, &[100, 100]);
+        ask(&mut r, ZVAHL_KEEP, CRAGGY_PILLARS[0], &[101]);
+        ask(&mut r, ZVAHL_KEEP, CRAGGY_PILLARS[1], &[102]);
+        assert_eq!(r.status(), 7);
+        ask(&mut r, ZVAHL_KEEP, CRAGGY_PILLARS[2], &[103]);
+        ask(&mut r, THRONE_ROOM, THRONE_ROOM_GATE, &[4, 5]);
+        assert!(k.has_key(MEGA_BONANZA_KUPON));
+        for spent in [
+            POCKET_MOGBOMB,
+            TRIVIA_CHALLENGE_KUPON,
+            GAUNTLET_CHALLENGE_KUPON,
+            FESTIVAL_SOUVENIR_KUPON,
+        ] {
+            assert!(!k.has_key(spent));
+        }
+        assert_eq!(r.mission(), STOP);
+        // The end: nothing answers.
+        assert!(r.door(&mut k, 0).is_none() && r.shimmering_circle(&k).is_none());
+        assert!(r
+            .festival(&mut k, THRONE_ROOM, THRONE_ROOM_GATE, 0)
+            .is_none());
+        assert!(journal(r, &k)
+            .unwrap()
+            .1
+            .ends_with("Every mission is done."));
         r.validate().unwrap();
     }
 

@@ -443,6 +443,23 @@ pub const NUNYUNUWI_BATTLEFIELD: usize = 25;
 /// arena; the host then carries the player through
 /// `promathia_zones::ParadoxPassage`.
 pub const PARADOX_BATTLEFIELD: usize = 26;
+
+/// The experience a won battlefield of `battlefield::PROMATHIA` gives
+/// (LandSandBoat's value for each of its scripts; none for The Warrior's
+/// Path and for the fights it has in the open field).
+pub fn win_experience(index: usize) -> u32 {
+    match index {
+        0..=2 | SAVAGE_BATTLEFIELD | DESIRES_BATTLEFIELD | FEARED_BATTLEFIELD => 1_500,
+        ANCIENT_VOWS_BATTLEFIELD
+        | DARKNESS_NAMED_BATTLEFIELD
+        | CENTURY_BATTLEFIELD
+        | HEAD_WIND_BATTLEFIELD
+        | FLAMES_BATTLEFIELD
+        | IXZDEI_BATTLEFIELD => 1_000,
+        DAWN_BATTLEFIELD | PARADOX_BATTLEFIELD => 2_000,
+        _ => 0,
+    }
+}
 /// Cid's last 7-3 line where Bibiki Bay is in the catalog (27L); without it
 /// he keeps the 27I line that nobody can reach the Sea Monk.
 pub const CID_BIBIKI_LINE: &str = "\"Three things want doing first: a monster in a Storage Compartment on Misareaux Coast, the Tonberries hiding by the water in Carpenters' Landing, and a Sea Monk called Dalham in Bibiki Bay. The way there runs south through Buburimu Peninsula.\"";
@@ -1599,6 +1616,16 @@ pub fn stage(step: u8) -> Option<&'static Stage> {
 /// The first stage this speaker speaks for, if any.
 pub fn for_actor(scene: u64, actor: u32) -> Option<&'static Stage> {
     STAGES.iter().find(|s| s.scene == scene && s.actor == actor)
+}
+/// Whether `actor` is one of the line's speakers (and no way into a fight and
+/// no teleporter).
+pub fn speaks(scene: u64, actor: u32) -> bool {
+    teleport_passage(scene, actor).is_none()
+        && entrance_battlefield(scene, actor).is_none()
+        && (for_actor(scene, actor).is_some()
+            || PATH_STAGES
+                .iter()
+                .any(|s| s.scene == scene && s.actor == actor))
 }
 /// The stage a speaker with several stages (from 27I: Cid, the Walnut Door,
 /// the Marble Bridge door) speaks for now, among those the catalog

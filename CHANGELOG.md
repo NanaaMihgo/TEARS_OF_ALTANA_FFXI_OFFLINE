@@ -102,6 +102,24 @@ game data.
   - Nine places where a mission could not go on are fixed, such as people and
     "???" spots that stood where nobody could reach them.
   - The battles at Full Moon Fountain begin at the Moon Spiral.
+- Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan follow
+  the original's steps, places and scenes: each mission asks for its talks,
+  arrivals, points and fights in order. A mission under way goes on.
+- The Stellar Fulcrum is entered from the teleporter on the twelfth floor of
+  Upper Delkfutt's Tower, beside the home point, and no longer from the
+  elevator on the tenth.
+- Battlefields of Chains of Promathia give experience points, and those of it
+  and of Rise of the Zilart give their titles.
+- Wings of the Goddess: characters of Bastok can get past missions 15 and 38,
+  and everyone past 41.
+- A Moogle Kupo d'Etat can be finished, without its two battles. A Shantotto
+  Ascension goes on to mission 5.
+- Joachim hands out Traverser Stones, one for each Vana'diel day, and Megadrile
+  Menace can be finished.
+- Rhapsodies of Vana'diel 2-1 and 2-10 no longer wait for someone who is away.
+- Seekers of Adoulin scenes that were skipped play.
+- A save in which one of these missions was played may not open in an older
+  build. Keep a copy before you switch back.
 - What a mission or quest gives you as you enter an area stays with you. The
   reward was lost when the last step was to arrive somewhere.
 - "???" spots, doors, levers and quest places no longer show a floating book:

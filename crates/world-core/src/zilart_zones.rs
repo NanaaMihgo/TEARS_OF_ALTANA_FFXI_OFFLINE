@@ -49,7 +49,7 @@
 //! five Ark Angels; Bahamut), hidden until their battlefield is open; an
 //! arena without them is refused, since its fight could never be won. An
 //! arena is reached only through its battlefield: entering the battlefield at
-//! its existing entrance (Upper Delkfutt's Elevator, or one of Hall of the
+//! its existing entrance (Upper Delkfutt's teleporter, or one of Hall of the
 //! Gods' Shimmering Circles) makes the host take the typed [`ArenaPassage`]
 //! into the arena ([`battlefield_transfer`]); once that battlefield closes
 //! (won, lost or timed out) the host takes the passage back. Walking across
@@ -1506,8 +1506,9 @@ impl LaterPassage {
 
 /// The typed passages between each battlefield arena ([`ARENA_ZONES`]) and
 /// the zone holding its existing entrance, both directions: Upper Delkfutt's
-/// Tower (the Elevator) ↔ The Stellar Fulcrum, and Hall of the Gods (its two
-/// Shimmering Circles) ↔ La'Loff Amphitheater and ↔ Riverne - Site #B01.
+/// Tower (the twelfth floor's teleporter pad) ↔ The Stellar Fulcrum, and Hall
+/// of the Gods (its two Shimmering Circles) ↔ La'Loff Amphitheater and ↔
+/// Riverne - Site #B01.
 /// Like [`Passage`] they are walking-exit rows whose planes and arrival poses
 /// were chosen from collision-supported samples of the baked landscapes, not
 /// decoded retail zone lines; they also give each arena its outward and return
@@ -1588,31 +1589,30 @@ impl ArenaPassage {
     }
     pub fn exit(self) -> Exit {
         match self {
-            // The Elevator's ledge (floor y=144) north of the Elevator, walking
-            // +Z. Arrival on the Fulcrum's chamber floor, facing Kam'lanaut
-            // (+Z).
+            // The middle of the twelfth floor's teleporter pad (floor
+            // y=177.9), walking -Z. Arrival on the Fulcrum's chamber floor, facing Kam'lanaut (+Z): the entrance
+            // hall, where the client's own pad arrives, is not joined to it.
             Self::DelkfuttToFulcrum => Exit {
                 axis: Axis::Z,
-                plane: 24.,
-                outward: 1.,
-                lateral: [-309., -305.],
-                height: [143., 145.],
+                plane: -46.,
+                outward: -1.,
+                lateral: [-369., -365.],
+                height: [175., 179.],
                 arrival: Vec3::new(0., -2.5, 30.),
                 heading: 0.,
                 yaw: std::f32::consts::PI,
             },
             // The entry walkway south of the chamber (floor y=0), walking -Z.
-            // Arrival in the tower corridor south of the Elevator, facing
-            // away from it (re730: south-south-west, down the corridor).
+            // Arrival beside the tower's teleporter pad, facing away from it.
             Self::FulcrumToDelkfutt => Exit {
                 axis: Axis::Z,
                 plane: 12.,
                 outward: -1.,
                 lateral: [-2., 2.],
                 height: [-1., 1.],
-                arrival: Vec3::new(-312., 144.027, 12.),
-                heading: -2.8797932,
-                yaw: 0.2617994,
+                arrival: Vec3::new(-370., 175.852, -40.),
+                heading: 0.,
+                yaw: std::f32::consts::PI,
             },
             // West edge of the Hall's upper platform beside the first circle
             // (floor y=18.65), walking -X. Arrival on the ring above the
@@ -1712,7 +1712,9 @@ pub fn arena_passage_blocker(
     let p = ArenaPassage::ALL
         .into_iter()
         .find(|p| p.source_scene() == source && p.destination_scene() == destination)?;
-    if p.inward() {
+    if p == ArenaPassage::DelkfuttToFulcrum {
+        Some("The teleporter does not respond. It leads to the Stellar Fulcrum for the mission Return to Delkfutt's Tower.")
+    } else if p.inward() {
         Some("This battlefield opens only through its entrance; examine it to enter.")
     } else if fields.active().and_then(|(b, _)| b.arena) == Some(p.arena()) {
         Some("The battlefield holds you until it is won or lost.")

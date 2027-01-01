@@ -288,8 +288,9 @@ fn nunyunuwi_needs_the_extended_psoxja_the_policy_and_agreeing_records() {
         refused(fixture(false, false), cp, Place::Psoxja);
         assert_eq!(cold(cp, Place::Psoxja).checkpoint(), *cp);
     }
-    // Tampered: Nunyunuwi won with 5-1 still open, or before it, is refused
-    // even in r17.
+    // Nunyunuwi won with 5-1 still open is a mission that asks for more
+    // after its fight (`crate::story_beats`); won before it is refused even
+    // in r17.
     let mut early = {
         let mut h = at_tumult();
         place(&mut h, Place::Psoxja);
@@ -297,7 +298,7 @@ fn nunyunuwi_needs_the_extended_psoxja_the_policy_and_agreeing_records() {
     };
     early.cop_battlefields = won.cop_battlefields;
     assert_eq!(early.cop.completed(), ENDURING_TUMULT);
-    refused(r17(fixture(true, true)), &early, Place::Psoxja);
+    assert_eq!(cold(&early, Place::Psoxja).checkpoint(), early);
     let mut before = {
         let mut h = r17(fixture(true, true));
         place(&mut h, Place::Psoxja);

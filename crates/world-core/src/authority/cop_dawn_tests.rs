@@ -413,12 +413,14 @@ fn the_dawn_capability_adds_the_portal_on_supported_floor_only() {
             .with_cop_chapters_six_seven(true)
             .unwrap()
     };
-    // Without chapter 8 the Dawn capability is refused; off, no portal.
+    // Without chapter 8 the Dawn capability is refused; off, the portal says
+    // nothing.
     assert!(build(0.)
         .with_cop_dawn(true)
         .is_err_and(|e| e.contains("chapters 1 to 8")));
     let off = build(0.).with_cop_chapter_eight(true).unwrap();
-    assert!(off.state.npcs.iter().all(|n| n.id != PORTAL));
+    let silent = |n: &super::Npc| n.id != PORTAL || n.pages.is_empty();
+    assert!(off.state.npcs.iter().all(silent));
     // On: the Cermet Portal joins the loaded Ru'Hmet on its floor, drawn as
     // an object session actor; without floor there it is refused.
     let on = build(0.)
@@ -427,7 +429,12 @@ fn the_dawn_capability_adds_the_portal_on_supported_floor_only() {
         .with_cop_dawn(true)
         .unwrap();
     let portal = on.state.npcs.iter().find(|n| n.id == PORTAL).unwrap();
-    assert_eq!(portal.position, DAWN_ENTRANCE.home);
+    // It stands where the mission's fight has it (`crate::story_beats`).
+    let area = on.state.area.as_ref().unwrap().binding().area_ordinal;
+    let (_, _, at) = crate::story_beats::actors(area)
+        .find(|a| a.0 == PORTAL)
+        .unwrap();
+    assert_eq!(portal.position, at.with_y(DAWN_ENTRANCE.home.y));
     assert_eq!(
         crate::session_actors::presentation_kind(on.state.area.as_deref(), PORTAL),
         Some(crate::session_actors::SessionKind::Object)

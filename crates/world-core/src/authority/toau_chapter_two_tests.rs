@@ -562,8 +562,7 @@ fn chapter_two_needs_its_capability_and_refuses_its_records_elsewhere() {
             assert_eq!(refuse.checkpoint(), untouched);
         }
     }
-    // Tampering: the acid at the wrong step, the coin before the win, a win
-    // with the step still open.
+    // Tampering: the acid at the wrong step, the coin before the win.
     let mut early_acid = r3_stop.clone();
     assert!(early_acid.key_items.grant(KeyItem::JodysAcid));
     assert!(cold(&early_acid, tm::WHITEGATE_SCENE, true)
@@ -579,7 +578,9 @@ fn chapter_two_needs_its_capability_and_refuses_its_records_elsewhere() {
     assert!(l.enter(0));
     l.resolve(crate::battlefield::Outcome::Won);
     won_open.aht_battlefields = l;
-    assert!(cold(&won_open, tm::CAEDARVA_SCENE, true).is_err());
+    // The step in progress may hold its win: the mission may ask for more
+    // after its fight (`crate::story_beats`).
+    assert!(cold(&won_open, tm::CAEDARVA_SCENE, true).is_ok());
     // Progress beyond the r4 stop cannot exist.
     let mut beyond = open;
     // 28E: The Black Coffin is won at the Cutter (index 1).
