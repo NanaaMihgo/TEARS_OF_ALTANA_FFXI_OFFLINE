@@ -460,6 +460,14 @@ pub enum Kind {
     WingsPetition(u8),
     /// re796: a Geomancer or Rune Fencer action (session-only state).
     Expansion(crate::expansion_runtime::Event),
+    /// A mission of an expansion line completed by its last beat
+    /// (`crate::story_beats`).
+    StoryMission {
+        line: crate::story_beats::Line,
+        step: u8,
+    },
+    /// A key item one of those beats hands over.
+    StoryKeyItem(crate::key_items::KeyItem),
     /// A Rise of the Zilart text stage completed its mission step.
     ZilartMission(u8),
     /// re797: a Wings of the Goddess mission completed (its mission id).
@@ -1241,6 +1249,12 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
                 let log = crate::cop_missions::PATH_STAGES.iter().find(|s| s.bit == bit).map_or("", |s| s.log);
                 format!("Chains of Promathia: Three Paths. {log}")
             }
+            Self::StoryMission { line, step } => {
+                let step = line.steps().get(usize::from(step));
+                let keys = step.map_or_else(String::new, |s| s.grants.iter().map(|k| format!(" Key item obtained: {}.", k.label())).collect());
+                format!("{}: {} complete.{keys}", line.name(), step.map_or("a mission", |s| s.name))
+            }
+            Self::StoryKeyItem(key) => format!("Key item obtained: {}.", key.label()),
             Self::ZilartMission(step) => {
                 let name = crate::mission_line::ZILART.get(usize::from(step)).map_or("Rise of the Zilart", |s| s.name);
                 let log = crate::zilart_missions::stage(step).map_or("", |s| s.log);

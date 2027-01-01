@@ -1062,18 +1062,42 @@ Assignment desks' greeting, explanation, question, rows and replies are
 the install's own lines, read by number from the events cache as the
 warp menus' are (each desk greets in its coalition's own words), and so
 are the assignments' labels and objective lines.
-Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan
-play the original cutscene on some steps only, where the engine plays
-the step in the zone the original plays it in; the other steps stay in
-the engine's own text. Chains of Promathia: sixteen steps play the
-original event when their speaker completes them, five battlefields when
-they are entered and ten when they are won (not the Promyvions and
-Spires, the visits to the three nations, Three Paths, Darkness Named or
-Dawn). Treasures of Aht Urhgan: thirty-one steps, four battlefields on
-entry and two on the win, Naja Salaheem's scenes included (they are in
-Whitegate's second event table, which the events cache now bakes); not
-the fights in Periqia, Talacca Cove and on Nyzul Isle, nor seven
-Whitegate and Alzadaal scenes that do not end on the default answers. Some nation
+Rise of the Zilart, Chains of Promathia and Treasures of Aht Urhgan are
+played at the original's own places when the whole game is loaded
+(`world_core::story_beats`, `content/lsb/story-beats.tsv`): each mission
+asks for its talks, arrivals, points to examine, spots to walk to and fights
+one after the other, with the original events, and the save holds which of
+them are done. A save from before goes on with the mission it was in. The
+ways inside an area that the client's events and zone lines take are open
+too (`story-passages.tsv`: Ru'Aun Gardens' teleporters, the Hall of the
+Gods' circles, Pso'Xja's towers, Phomiuna's ladders, the Grand Palace of
+Hu'Xzoi and the Garden of Ru'Hmet). The Stellar Fulcrum is entered from the
+teleporter on the twelfth floor of Upper Delkfutt's Tower, which asks as the
+client's event does; the connections of an older build, which had the way in
+at the Elevator, are read as the teleporter's. ENGINE: the fight's arrival
+is beside Kam'lanaut, as the Fulcrum's entrance hall is not joined to his
+chamber; waits for the next Vana'diel day are left out, as are guardian
+monsters whose kind the build does not hold (the headstones' guardians, the
+Ancient Vessel, the Minotaur and others: the point answers without the
+fight), the Metal Chips and the Gold Key, the race of the Garden's Ebon
+Panel (the first one serves everybody) and the brands its lift asks for.
+Bibiki Bay's Warmachine is left out (nobody can sail to Purgonorgo Isle),
+and the Cradle of Rebirth, Pso'Xja's lower Stone Door and its two Avatar
+Gates, the Quicksand Caves' ??? (the Western Altepa Desert's ways into the
+caves are not open) and the Hall of the Gods' lower circle stand on the
+nearest floor that can be walked to. Monberaux stands before the Infirmary,
+whose doorway the collision closes, and Gilgamesh stays on Norg's dock.
+Where a fight's monsters stand away from its entrance, the character is
+carried to them, and back out of an arena without a way out. The scenes in
+Behemoth's Dominion, the Shrine of Ru'Avitau, the Promyvions, Attohwa Chasm,
+Pso'Xja and Upper Delkfutt's Tower play in a game whose events step was
+built with them in `events.zones`; in an older build those points answer
+without their scene. Treasures of Aht Urhgan 36 (Gaze of the Saboteur) and
+46 to 48 keep the engine's own speakers, and six Whitegate scenes and one of
+the Alzadaal ruins that do not end on the default answers stay out. The
+mission battlefields give LandSandBoat's titles, and Promathia's its
+experience points. None of it has been played in a window.
+Some nation
 mission objectives still use a stand-in place or opponent: a monster the
 player would lure out is not placed (any monster of the Gusgen Mines or
 Ifrit's Cauldron stands for it). Windurst's first mission (The
@@ -1142,20 +1166,22 @@ Scars of Abyssea and Heroes of Abyssea begin at Joachim. An area quest
 ends with its notorious monster's defeat (Briareus, Kukulkan, Glavoid,
 Sedna, Cirein-croin, Itzpapalotl, Bennu, Resheph, Amphitrite), called
 at its ??? with key items other notorious monsters give
-(`world_core::abyssea_nms`, below). Five area quests can be completed
+(`world_core::abyssea_nms`, below). Six area quests can be completed
 from the placed monsters: A Goldstruck Gigas (Briareus), To Paste a
 Peiste (Kukulkan), A Fluttery Fiend (Itzpapalotl), A Beaked Blusterer
-(Bennu) and An Ulcerous Uragnite (Amphitrite). Megadrile Menace
-(Glavoid) waits on Muscaliet, whose Resilient Mane drops from the
-Hieracosphinx, which the engine's LandSandBoat spawn extract does not
-hold. The Beast of Bastore (Sedna), A Delectable Demon (Cirein-croin)
+(Bennu), An Ulcerous Uragnite (Amphitrite) and Megadrile Menace
+(Glavoid; the Resilient Mane that calls Muscaliet comes from the Vermes
+Carnium beside his ???, ENGINE, as the Hieracosphinx is not placed). The Beast of Bastore (Sedna), A Delectable Demon (Cirein-croin)
 and A Man-eating Mite (Resheph) wait on their areas' ???: LandSandBoat's
 scripts for Abyssea - Vunkerl, Misareaux and Uleguerand are stubs with
-no pop data. So Dawn of Death (three area quests), First Contact, An
-Officer and a Pirate, Heart of Madness (five) and Tenuous Existence can
-be completed; The Forbidden Frontier, Scars of Abyssea and Heroes of
-Abyssea (each its region's three), Champions of Abyssea (seven) and the
-quests after it wait.
+no pop data. So Dawn of Death (three area quests), The Forbidden Frontier, First
+Contact, An Officer and a Pirate, Heart of Madness (five) and Tenuous
+Existence can be completed; Scars of Abyssea and Heroes of Abyssea (each
+its region's three), Champions of Abyssea (seven) and the quests after
+it wait.
+Once The Truth Beckons is done, Joachim's stone menu hands over Traverser
+Stones, up to three held: one gathers every Vana'diel day (ENGINE, in
+place of LandSandBoat's 20 real hours).
 Once an area quest ends, it pays the key item its count earns (the
 second Lunar Abyssite, which gives an atma slot, then six Ivory
 Abyssites, the third Lunar Abyssite and two more Ivory ones). The ???

@@ -776,7 +776,9 @@ pub fn talk_reach(id: u32, position: Vec3) -> f32 {
     // re842: a story instance's door (`gate_passages`, an undrawn marker at
     // its retail spot; the Garlaige Citadel [S] crates stand on a ledge).
     let passage = || crate::gate_passages::passage(((id >> 12) & 0xfff) as u16, id).is_some();
-    if heading_at(id, position).is_some() || maw() || marker() || counter() || passage() {
+    // An expansion mission's door, point or circle (`story_beats`).
+    let beat = || row(id).is_none() && crate::story_beats::is_actor(id);
+    if heading_at(id, position).is_some() || maw() || marker() || counter() || passage() || beat() {
         TALK_REACH
     } else {
         2.5

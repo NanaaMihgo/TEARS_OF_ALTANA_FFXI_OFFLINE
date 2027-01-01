@@ -46,6 +46,9 @@ pub fn set_in_wall(id: u32) -> bool {
         // Perih Vashai (Windurst Woods, the Ranger quests): a post of the
         // area's collision stands on her very spot.
         || id == PERIH_VASHAI
+        // The expansion missions' doors, gates and circles: most are the
+        // object itself, and their spot is inside it.
+        || crate::story_beats::is_actor(id)
         || crate::gate_passages::is_marker(id)
         // re906: the WotG and Crystal War examine spots set in their own
         // object (a monument, a gate, a rally banner, a portal, a block,

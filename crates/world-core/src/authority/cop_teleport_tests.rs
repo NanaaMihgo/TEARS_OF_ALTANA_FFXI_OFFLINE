@@ -207,20 +207,30 @@ fn the_teleports_keep_the_walking_gates_and_refuse_the_walk() {
         assert_eq!(opened, expected, "{p:?}");
         // On foot every direction is refused with the teleports, and never
         // by them without (the r15 shape keeps its walking links).
-        assert!(
-            pz::chapter_eight_teleport_blocker(p.source_scene(), p.destination_scene(), true)
-                .is_some()
-        );
-        assert!(
-            pz::chapter_eight_teleport_blocker(p.source_scene(), p.destination_scene(), false)
-                .is_none()
-        );
+        assert!(pz::chapter_eight_teleport_blocker(
+            p.source_scene(),
+            p.destination_scene(),
+            true,
+            false
+        )
+        .is_some());
+        assert!(pz::chapter_eight_teleport_blocker(
+            p.source_scene(),
+            p.destination_scene(),
+            false,
+            false
+        )
+        .is_none());
     }
     // Only chapter 8 passages are refused.
     let b = pz::BibikiPassage::ALL[0];
-    assert!(
-        pz::chapter_eight_teleport_blocker(b.source_scene(), b.destination_scene(), true).is_none()
-    );
+    assert!(pz::chapter_eight_teleport_blocker(
+        b.source_scene(),
+        b.destination_scene(),
+        true,
+        false
+    )
+    .is_none());
     // The device rows: one per passage, owned identity ranges, apart from
     // every actor and walking plane.
     cm::validate_teleports().unwrap();

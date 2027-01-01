@@ -4990,6 +4990,15 @@ impl ChapterEightPassage {
             Self::DenToAltaieu | Self::AltaieuToPalace | Self::PalaceToGarden
         )
     }
+    /// The client has a zone line of its own here, walked where the missions'
+    /// beats are played (the way between Al'Taieu and the palace is also the
+    /// Crystalline Field's).
+    pub fn walked(self) -> bool {
+        matches!(
+            self,
+            Self::PalaceToAltaieu | Self::PalaceToGarden | Self::GardenToPalace
+        )
+    }
     /// Passages touching `scene` at either end.
     pub fn touching(scene: u64) -> impl Iterator<Item = Self> {
         Self::ALL
@@ -5120,10 +5129,14 @@ pub fn chapter_eight_passage_blocker(
 /// device is examined (`cop_missions::TELEPORT_DEVICES`), and walking across
 /// it is refused. Without them (`cop-working-r15`) this never refuses, and
 /// [`chapter_eight_passage_blocker`] keeps the 27J walking gates.
+///
+/// `on_foot` ([`crate::authority::State::sea_on_foot`]): the client's own zone
+/// lines into and out of the palace are walked, within the same gates.
 pub fn chapter_eight_teleport_blocker(
     source: u64,
     destination: u64,
     teleports: bool,
+    on_foot: bool,
 ) -> Option<&'static str> {
     if !teleports {
         return None;
@@ -5131,6 +5144,9 @@ pub fn chapter_eight_teleport_blocker(
     let p = ChapterEightPassage::ALL
         .into_iter()
         .find(|p| p.source_scene() == source && p.destination_scene() == destination)?;
+    if on_foot && (p.walked() || p == ChapterEightPassage::AltaieuToPalace) {
+        return None;
+    }
     Some(match p {
         ChapterEightPassage::DenToAltaieu => {
             "No path leads from the airship to Al'Taieu. Speak to Sueleen."

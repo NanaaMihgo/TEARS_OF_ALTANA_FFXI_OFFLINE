@@ -4990,10 +4990,10 @@ step	256	Merleg	2522	-	any
 # quests of Her Memories (scripts/quests/crystalWar, same commit). ENGINE-AUTHORED: the day waits, the
 # registered maws and the nation of allegiance asked for are left out; The Truth Lies Hid's four imps are spoken to
 # in one order; Face of the Future's battle in Everbloom Hollow, which LandSandBoat has no script for, is one Orcish
-# Hexspinner; Bonds of Mythril's battle in the Throne Room is left out and its ring is given with Gentle
+# Hexspinner, and its Griffon Ring, which the engine does not have, is not given; Bonds of Mythril's battle in the Throne Room is left out and its ring is given with Gentle
 # Tiger's last scene; Her Memories: Homecoming Queen ends once the three quests it sends the character to are done,
 # and either of the two Footfalls quests may be done.
-quest	7	60	Chasing Shadows	0	-	-	0	-	0	-	-	-
+quest	7	60	Chasing Shadows	0	-	-	0	-	0	-	664	-
 wings	1	52
 step	80	Rongelouts_N_Distaud	165	-	any
 arrive	137	30
@@ -5007,7 +5007,7 @@ step	84	Fresh_Snowmelt	116	-	any
 hunt	84	Menechme	17122047
 step	84	Fresh_Snowmelt	117	-	any
 carry	shadows-end
-quest	7	61	Face of the Future	0	-	7:60	0	-	0	-	-	-
+quest	7	61	Face of the Future	0	-	7:60	0	-	0	629	-	-
 arrive	104	44
 step	104	Metallic_Hodgepodge	45	-	any
 arrive	140	57

@@ -493,8 +493,9 @@ pub(super) fn area_tick(state: &mut State) {
 }
 
 /// re842: a quest's experience points to the main job (as a victory's,
-/// through the Settings experience rate; nothing without a job).
-fn award_exp(state: &mut State, amount: u32, line: &'static str) {
+/// through the Settings experience rate; nothing without a job). A won
+/// Promathia battlefield's comes the same way (`cop_actions`).
+pub(super) fn award_exp(state: &mut State, amount: u32, line: &'static str) {
     let Ok(rules) = crate::job_content::rules_for(state.career) else {
         return;
     };
@@ -790,16 +791,20 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     }
     state.soa = record;
     if let Some(step) = step {
-        // re861: a step without an event (2-7-1's Antiquated Sluice Gate).
-        if step.event != 0 {
+        // re861: a step without an event (2-7-1's Antiquated Sluice Gate);
+        // Yeggha Dolashi's scene is event number 0.
+        if step.event != 0 || actor == soa::YEGGHA_DOLASHI {
             play(state, zone, step);
         } else if let Some(npc) = state.npcs.iter_mut().find(|n| n.id == actor) {
-            // 3-6-3's Hollowed Pathway (its own page) or 2-7-1's gate.
-            npc.pages = vec![if actor == soa::chapter_three_late::HOLLOWED_PATHWAY {
-                soa::chapter_three_late::STONEWALL_PASSAGE.into()
-            } else {
-                soa::text::SLUICE_OPENS.into()
-            }];
+            // 3-6-3's Hollowed Pathway, 4-3's crevice or 2-7-1's gate.
+            npc.pages = vec![match actor {
+                soa::chapter_three_late::HOLLOWED_PATHWAY => {
+                    soa::chapter_three_late::STONEWALL_PASSAGE
+                }
+                soa::chapter_four::DARKENED_CREVICE => soa::chapter_four::GATES_PASSAGE,
+                _ => soa::text::SLUICE_OPENS,
+            }
+            .into()];
         }
         // re835: an offer whose answer is read back (re828); its lines
         // wait for the answer.

@@ -175,6 +175,47 @@ fn the_truth_beckons_advances_in_abyssea_and_completes_at_joachim() {
     assert_eq!(params.unwrap()[2], i32::from(ab::STONE_CAP));
 }
 
+/// Every Vana'diel day a Traverser Stone waits with Joachim; his menu's
+/// answer takes as many as can be held, and a save keeps the count.
+#[test]
+fn joachim_hands_over_the_stones_that_gathered() {
+    const DAY: u64 = crate::clock::TICKS_PER_MINUTE * 1440;
+    let joachim = crate::lsb_npcs::row(ab::JOACHIM).unwrap().position;
+    let mut h = area(ab::PORT_JEUNO, joachim + glam::Vec3::new(3., 0., 0.));
+    let s = h.state.as_mut();
+    assert!(s.abyssea.journey_arrived() && s.abyssea.journey_done());
+    let day = (s.clock.ticks() / DAY) as u16;
+    s.abyssea.stones_from(day);
+    assert!(s.abyssea.truth_entered() && s.abyssea.truth_done());
+    assert!(s.abyssea.spend_stones(1));
+    let mut ask = |days: u16, ready: i32, option: i32, held: u8| {
+        s.abyssea.stones_from(day.saturating_sub(days));
+        assert!(abyssea_actions::examine(s, ab::JOACHIM));
+        let (zone, event, _, params) = s.maw_event.unwrap();
+        assert_eq!((zone, event), (ab::PORT_JEUNO, ab::STONES_EVENT));
+        assert_eq!(params.unwrap()[1], ready);
+        super::event_answer_actions::answer(s, zone, event, true, option, 0);
+        assert_eq!(s.abyssea.stones(), held);
+        let kept = ab::Record::decode(&s.abyssea.encode()).unwrap();
+        assert_eq!(kept, s.abyssea);
+        kept
+    };
+    ask(0, 0, 0, 0);
+    if day >= 1 {
+        ask(1, 1, 0, 0);
+        ask(1, 1, ab::STONES_TAKEN, 1);
+    }
+    // Five days later: room for what can be held, the rest waits.
+    let mut r = h.state.abyssea;
+    r.stones_from(0);
+    let before = r.stones();
+    assert_eq!(r.stones_ready(5), 5);
+    assert_eq!(r.take_stones(5), ab::STONE_CAP - before);
+    assert_eq!(r.stones(), ab::STONE_CAP);
+    assert_eq!(r.stones_ready(5), 5 - u16::from(ab::STONE_CAP - before));
+    assert_eq!(r.take_stones(5), 0);
+}
+
 // re810: atma and lights.
 use crate::abyssea_atma as atma;
 

@@ -1,0 +1,304 @@
+# Tears of Altana Offline: what each expansion mission asks for, one row for each talk,
+# arrival, spot walked to and fight (world_core::story_beats).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): the people, places, event
+# numbers, event parameters, key items and order that scripts/missions/rotz, cop and
+# toau, scripts/quests/jeuno (Storms of Fate, Shadows of the Departed, Apocalypse
+# Nigh) and the zones' trigger areas name, and sql/npc_list.sql (names, places).
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: places are in the engine's frame (y up). The actor column is the owned
+# client's entity row that bears the shown name, where its number differs from
+# LandSandBoat's. The bit, track, order and text columns and the arguments are
+# ENGINE-AUTHORED.
+# ENGINE: talks that only repeat what to do are left out, as are the waits for the
+# next Vana'diel day. Where the engine keeps its own way into a fight (an arena in
+# another area), the fight is entered there. A point whose guardian monster the
+# engine does not hold answers without it.
+# ENGINE: a place nobody can walk to here stands on the nearest floor that can be
+# reached.
+#
+# bit: what a save holds while the mission is in progress. Append new rows with a new
+# bit; never renumber one.
+# track: a..y side by side, z after them. order: the place in the track; equal ones in
+# any order. A kind with "?" is shown but not waited for.
+# args: give/take/need=key item, item/gift=item number, gil, rank, branch=bits of the
+# line, nation (the event is told it), last=event of the last one of its place, field=
+# battlefield of the line, radius (of a spot, or of the teleporter pad a fight is
+# entered from, which asks with the event), carried (to the monsters), sealed (and back),
+# after=x,y,z (where the character is set down after the fight).
+# Columns: line mission bit track order kind zone actor name x y z event parameters args text
+zilart	0	0	z	1	arrive	252	-	-	0	0	0	1	252,0,838927106,1,0,4457218,292556943,0	rank=6	Reach rank 6 in your nation, then go to Norg.
+zilart	1	0	z	1	talk	252	010fc032	Oaken Door	101.969	8.554	-12	2	-	-	Knock at the Oaken Door in Norg.
+zilart	2	0	z	1	talk	250	010fa008	Jakoh Wahcondalo	101.702	15.023	-115.841	114	-	-	Speak with Jakoh Wahcondalo in Kazham.
+zilart	3	0	z	1	fight	160	010a01ea	Drop Gate	-195.002	-13.592	-99.965	-	-	field=0 carried	Open the Drop Gate in the Den of Rancor with the Sacrificial Chamber Key, and win the fight behind it.
+zilart	4	0	z	1	talk	127	0107f055	Cermet Headstone	-74.614	5.299	-89.704	200	243	give=LightningFragment	Examine the Cermet Headstone in Behemoth's Dominion.
+zilart	4	1	z	1	talk	113	010711b1	Cermet Headstone	-109.584	8.841	453.989	200	242	give=WindFragment	Examine the Cermet Headstone in Cape Teriggan.
+zilart	4	2	z	1	talk	203	010cb053	Cermet Headstone	567.917	1.23	608.01	200	244	give=IceFragment	Examine the Cermet Headstone in the Cloister of Frost.
+zilart	4	3	z	1	talk	102	01066286	Cermet Headstone	-172.689	-37.876	-508.278	200	240	give=WaterFragment	Examine the Cermet Headstone in La Theine Plateau.
+zilart	4	4	z	1	talk	121	0107922d	Cermet Headstone	232.307	1.098	279.952	200	245	give=LightFragment	Examine the Cermet Headstone in the Sanctuary of Zi'Tah.
+zilart	4	5	z	1	talk	125	0107d228	Cermet Headstone	-112.269	-9.983	-220.492	200	241	give=EarthFragment	Examine the Cermet Headstone in the Western Altepa Desert.
+zilart	4	6	z	1	talk	123	0107b258	Cermet Headstone	493.915	-19.658	303.495	200	239	give=FireFragment	Examine the Cermet Headstone in Yuhtunga Jungle.
+zilart	5	0	z	1	fight	168	010a80b3	Shimmering Circle	-220.147	1.882	22.995	-	-	field=1 sealed after=200,0.25,-30	Examine the Shimmering Circle in the Chamber of Oracles, beyond the Quicksand Caves, and win the fight.
+zilart	6	0	z	1	talk	168	010a80c8	Pedestal of Fire	188.737	3.6	41.976	-	-	need=FireFragment last=1	Set the fragments on the eight pedestals of the Chamber of Oracles. The Shimmering Circle leads to them.
+zilart	6	1	z	1	talk	168	010a80c9	Pedestal of Earth	208.407	3.6	47.631	-	-	need=EarthFragment last=1	Set the fragments on the eight pedestals of the Chamber of Oracles. The Shimmering Circle leads to them.
+zilart	6	2	z	1	talk	168	010a80ca	Pedestal of Ice	211.134	3.6	41.922	-	-	need=IceFragment last=1	Set the fragments on the eight pedestals of the Chamber of Oracles. The Shimmering Circle leads to them.
+zilart	6	3	z	1	talk	168	010a80cb	Pedestal of Wind	191.562	3.6	47.551	-	-	need=WindFragment last=1	Set the fragments on the eight pedestals of the Chamber of Oracles. The Shimmering Circle leads to them.
+zilart	6	4	z	1	talk	168	010a80cc	Pedestal of Water	210.187	3.6	44.911	-	-	need=WaterFragment last=1	Set the fragments on the eight pedestals of the Chamber of Oracles. The Shimmering Circle leads to them.
+zilart	6	5	z	1	talk	168	010a80cd	Pedestal of Lightning	189.781	3.6	44.886	-	-	need=LightningFragment last=1	Set the fragments on the eight pedestals of the Chamber of Oracles. The Shimmering Circle leads to them.
+zilart	6	6	z	1	talk	168	010a80ce	Pedestal of Light	193.916	3.6	49.643	-	-	need=LightFragment last=1	Set the fragments on the eight pedestals of the Chamber of Oracles. The Shimmering Circle leads to them.
+zilart	6	7	z	1	talk	168	010a80cf	Pedestal of Darkness	206.005	3.6	49.553	-	-	need=DarkFragment last=1	Set the fragments on the eight pedestals of the Chamber of Oracles. The Shimmering Circle leads to them.
+zilart	7	0	z	1	arrive?	184	-	-	0	0	0	15	-	-	Return to Delkfutt's Tower.
+zilart	7	1	z	1	talk?	245	010f5007	Aldo	21.049	-3.899	-61.53	104	-	-	Speak with Aldo in Lower Jeuno.
+zilart	7	2	z	1	fight	158	0109e0b2	Teleporter	-367	177.88	-46	1	-	field=2 radius=2.5	Stand on the teleporter on the twelfth floor of Upper Delkfutt's Tower, beside the home point, with the Prismatic Fragment, and win the fight in the Stellar Fulcrum.
+zilart	8	0	z	1	talk?	245	010f5007	Aldo	21.049	-3.899	-61.53	84	-	-	Speak with Aldo in Lower Jeuno.
+zilart	8	1	z	1	talk	252	010fc032	Oaken Door	101.969	8.554	-12	3	-	-	Knock at the Oaken Door in Norg.
+zilart	9	0	z	1	talk	251	010fb006	Cermet Grate	0	14.302	50.201	1	-	-	Examine the Cermet Grate in the Hall of the Gods, beyond Ro'Maeve.
+zilart	10	0	z	1	talk	252	010fc032	Oaken Door	101.969	8.554	-12	169	-	-	Knock at the Oaken Door in Norg.
+zilart	11	0	z	1	talk	247	010f7003	Maryoh Comyujah	-0.774	-8.039	75.177	81	247,1,0,708,5,1,279,0	-	Speak with Maryoh Comyujah in Rabao.
+zilart	11	1	z	2	talk	208	010d0235	???	-774.7	-0.2	-279.9	13	-	-	Examine the ??? in the Quicksand Caves that Maryoh Comyujah spoke of, east of the home point near the Chamber of Oracles.
+zilart	11	2	z	3	talk	247	010f7003	Maryoh Comyujah	-0.774	-8.039	75.177	83	-	give=CeruleanCrystal	Take what you found back to Maryoh Comyujah in Rabao.
+zilart	11	3	z	4	talk	251	010fb007	Shimmering Circle	-4	18.901	140	3	-	-	Take the Cerulean Crystal to the Shimmering Circle in the Hall of the Gods.
+zilart	12	0	z	1	arrive	130	-	-	0	0	0	51	-	-	Take the Shimmering Circle in the Hall of the Gods and go on to Ru'Aun Gardens.
+zilart	13	0	z	1	talk	178	010b2200	???	-40.033	1.648	-148.199	53	917,1408,1550	-	Go to the heart of the Shrine of Ru'Avitau, beyond Ru'Aun Gardens.
+zilart	13	1	z	2	fight	251	010fb007	Shimmering Circle	-4	18.901	140	-	-	field=3	Examine the Shimmering Circle in the Hall of the Gods, and defeat the five Ark Angels in La'Loff Amphitheater.
+zilart	14	0	z	1	talk	252	010fc032	Oaken Door	101.969	8.554	-12	172	-	-	Knock at the Oaken Door in Norg.
+zilart	14	1	z	2	arrive	178	-	-	0	0	0	51	-	-	Go back to the Shrine of Ru'Avitau.
+zilart	15	0	z	1	fight	181	010b5063	Celestial Gate	-86	18.94	-8	-	-	field=4	Go to the Celestial Nexus, beyond Ru'Aun Gardens, and defeat Eald'narche.
+zilart	16	0	z	1	arrive	252	-	-	0	0	0	176	-	-	Return to Norg.
+zilart	16	1	z	2	talk	245	010f5060	Door:"Neptune's Spire"	38.066	1.647	-16.593	20	-	-	Examine the door of Neptune's Spire in Lower Jeuno.
+zilart	17	0	z	1	walk	243	-	the palace stairs	0	3	59	142	-	radius=16	Go to the stairs of the palace in Ru'Lude Gardens.
+zilart	17	1	z	2	talk	25	01019141	Dilapidated Gate	-260	32.68	280	559	-	-	Examine the Dilapidated Gate on Misareaux Coast that leads to Riverne.
+zilart	17	2	z	3	fight	251	010fb007	Shimmering Circle	-4	18.901	140	-	-	field=5	Examine the Shimmering Circle in the Hall of the Gods, and defeat Bahamut in Riverne - Site #B01.
+zilart	17	3	z	4	walk	243	-	the palace stairs	0	3	59	143	-	radius=16	Return to the stairs of the palace in Ru'Lude Gardens.
+zilart	18	0	z	1	walk	243	-	the palace stairs	0	3	59	161	-	radius=16	Go to the stairs of the palace in Ru'Lude Gardens.
+zilart	18	1	z	2	talk	16	01010137	Memory Flux	100.005	3.028	-140.005	-	-	give=HollaSliver	Examine the Memory Flux at the end of Promyvion - Holla.
+zilart	18	2	z	2	talk	18	01012151	Memory Flux	220	2.5	340	-	-	give=DemSliver	Examine the Memory Flux at the end of Promyvion - Dem.
+zilart	18	3	z	2	talk	20	01014146	Memory Flux	260	2.5	180	-	-	give=MeaSliver	Examine the Memory Flux at the end of Promyvion - Mea.
+zilart	18	4	z	3	walk	243	-	the palace stairs	0	3	59	162	-	radius=16	Take the three slivers to the stairs of the palace in Ru'Lude Gardens.
+zilart	19	0	z	1	walk	243	-	the palace stairs	0	3	59	123	-	radius=16	Go to the stairs of the palace in Ru'Lude Gardens.
+zilart	19	1	z	2	arrive	32	-	-	0	0	0	29	-	-	Go to Sealion's Den.
+zilart	19	2	z	3	talk	34	0102215b	Gate of the Gods	-20	2.25	-280.187	4	-	-	Examine the Gate of the Gods in the Grand Palace of Hu'Xzoi.
+zilart	19	3	z	4	fight	130	0108214f	Pincerstone	6	45.013	-118	-	-	field=7	Examine the Pincerstone in Ru'Aun Gardens once Chains of Promathia's Dawn is behind you, and win the fight in the Empyreal Paradox.
+zilart	20	0	z	1	talk	245	010f5007	Aldo	21.049	-3.899	-61.53	10057	-	-	Speak with Aldo in Lower Jeuno.
+zilart	20	1	z	2	talk	252	010fc032	Oaken Door	101.969	8.554	-12	235	-	-	Knock at the Oaken Door in Norg.
+zilart	20	2	z	3	talk	252	010fc003	Gilgamesh	122.452	8.009	-12.052	232	252,6	-	Speak with Gilgamesh in Norg.
+cop	0	0	z	1	arrive	184	-	-	0	0	0	22	-	-	Go to Lower Delkfutt's Tower, beyond Qufim Island.
+cop	0	1	z	2	arrive	244	-	-	0	0	0	2	-	-	Go to Upper Jeuno.
+cop	0	2	z	3	talk	244	010f4001	Monberaux	-61.5	0	8	10	-	-	Speak with Monberaux at the Infirmary in Upper Jeuno.
+cop	1	0	z	1	talk	243	010f300f	Pherimociel	-31.627	-2.002	67.956	24	-	-	Speak with Pherimociel in Ru'Lude Gardens.
+cop	2	0	z	1	arrive?	16	-	-	0	0	0	50	-	-	Enter Promyvion - Holla from La Theine Plateau.
+cop	2	1	z	1	arrive?	18	-	-	0	0	0	51	-	-	Enter Promyvion - Dem from the Konschtat Highlands.
+cop	2	2	z	1	arrive?	20	-	-	0	0	0	52	-	-	Enter Promyvion - Mea from Tahrongi Canyon.
+cop	2	3	z	1	fight	16	01010136	Memory Flux	-118	0	-36	-	-	field=0 give=LightOfHolla	Examine the Memory Flux in Promyvion - Holla, beyond La Theine Plateau, and win the fight in the Spire.
+cop	2	4	z	1	fight	18	0101214f	Memory Flux	16	0	92	-	-	field=1 give=LightOfDem	Examine the Memory Flux in Promyvion - Dem, beyond the Konschtat Highlands, and win the fight in the Spire.
+cop	2	5	z	1	fight	20	01014146	Memory Flux	-54	0	20	-	-	field=2 give=LightOfMea	Examine the Memory Flux in Promyvion - Mea, beyond Tahrongi Canyon, and win the fight in the Spire.
+cop	3	0	z	1	arrive	24	-	-	0	0	0	110	-	take=MysteriousAmulet	Go on to Lufaise Meadows.
+cop	3	1	z	2	arrive	26	-	-	0	0	0	101	-	-	Go to the Tavnazian Safehold.
+cop	4	0	z	1	talk	26	0101a009	Despachiaire	111.209	40.015	-85.481	102	-	-	Speak with Despachiaire in the Tavnazian Safehold.
+cop	4	1	z	2	talk	26	0101a013	Sewer Entrance	28	13.85	45.924	103	-	-	Examine the Sewer Entrance on the lowest floor of the Tavnazian Safehold.
+cop	5	0	z	1	talk	27	0101b100	Ornate Gate	-99	25.5	60	36	-	-	Examine the Ornate Gate in the Phomiuna Aqueducts.
+cop	5	1	z	2	talk	26	0101a00a	Justinius	78.676	34	70.51	113	-	-	Return to Justinius in the Tavnazian Safehold.
+cop	6	0	z	1	talk	26	0101a01c	Walnut Door	117.029	42.799	41.997	104	-	give=MysteriousAmulet	Examine the Walnut Door on the top floor of the Tavnazian Safehold.
+cop	6	1	z	2	talk	25	0101913f	Dilapidated Gate	260	-7.319	-440.001	5	-	-	Examine the Dilapidated Gate in the south of Misareaux Coast.
+cop	6	2	z	3	walk	26	-	the Safehold square	0	22.5	22.5	105	-	radius=8	Return to the middle of the Tavnazian Safehold.
+cop	7	0	z	1	talk	25	01019141	Dilapidated Gate	-260	32.68	280	6	-	-	Examine the Dilapidated Gate in the west of Misareaux Coast.
+cop	7	1	z	2	fight	30	0101e0ee	Spatial Displacement	116	-8	368	-	-	field=3	Go on to Riverne - Site #A01, and win the fight beyond its Spatial Displacement.
+cop	8	0	z	1	arrive	107	-	-	0	0	0	906	-	-	Go to South Gustaberg.
+cop	8	1	z	2	walk	236	-	the Port Bastok bridge	-104	0	-10	305	-	radius=9	Go into Port Bastok from Gustaberg.
+cop	8	2	z	3	talk	237	010ed02b	Cid	-12.598	10.988	2.43	845	-	-	Speak with Cid in the Metalworks.
+cop	9	0	z	1	talk	245	010f5060	Door:"Neptune's Spire"	38.066	1.647	-16.593	86	-	-	Examine the door of Neptune's Spire in Lower Jeuno.
+cop	9	1	z	2	walk	243	-	the palace stairs	0	3	59	65	-	radius=16 nation	Go to the stairs of the palace in Ru'Lude Gardens.
+cop	10	0	s	1	arrive	231	-	-	0	0	0	14	-	-	Go to Northern San d'Oria.
+cop	10	1	s	2	talk	231	010e700e	Arnau	149.892	0.601	141.873	51	-	-	Speak with Arnau in the cathedral of Northern San d'Oria.
+cop	10	2	s	3	talk	231	010e7018	Chasalvige	96.432	0.52	134.046	38	-	-	Speak with Chasalvige in Northern San d'Oria.
+cop	10	3	s	4	fight	2	01002154	Guilloud	-123.77	5.654	-469.062	-	-	field=4 carried	Speak with Guilloud in Carpenters' Landing, and defeat what he wakes.
+cop	10	4	s	5	talk	230	010e605f	Hinaree	-301.535	9.199	97.698	23	-	-	Speak with Hinaree in Southern San d'Oria.
+cop	10	5	w	1	arrive	238	-	-	0	0	0	871	-	-	Go to Windurst Waters.
+cop	10	6	w	2	talk	238	010ee02d	Ohbiru-Dohbiru	22.704	5.377	-195.018	872	-	-	Speak with Ohbiru-Dohbiru in Windurst Waters.
+cop	10	7	w	3	talk	239	010ef01c	Yoran-Oran	-109.987	13	203.338	469	-	-	Speak with Yoran-Oran in Windurst Walls.
+cop	10	8	w	4	talk	238	010ee053	Kyume-Romeh	-54.47	4.5	23.245	873	-	-	Speak with Kyume-Romeh in Windurst Waters.
+cop	10	9	w	5	talk	238	010ee05c	Honoi-Gomoi	-194.13	10.399	-122.941	874	-	-	Speak with Honoi-Gomoi in Windurst Waters.
+cop	10	10	w	6	talk	239	010ef01c	Yoran-Oran	-109.987	13	203.338	470	-	-	Take the mirror to Yoran-Oran in Windurst Walls.
+cop	10	11	w	7	fight	7	010071d7	Loose Sand	478.863	-19.999	41.674	-	-	field=5 carried	Examine the Loose Sand in Attohwa Chasm, and defeat Lioumere.
+cop	10	12	w	8	talk	7	010071d5	Cradle of Rebirth	379	0.6	-26.8	2	-	-	Examine the Cradle of Rebirth at the foot of Parradamo Tor in Attohwa Chasm.
+cop	10	13	w	9	talk	239	010ef01c	Yoran-Oran	-109.987	13	203.338	471	-	-	Take the feather to Yoran-Oran in Windurst Walls.
+cop	10	14	w	10	talk	240	010f006d	Yujuju	201.523	4.785	138.978	592	-	-	Speak with Yujuju in Port Windurst.
+cop	10	15	w	11	talk	238	010ee010	Tosuka-Porika	-28.663	5.25	104.426	875	-	-	Speak with Tosuka-Porika in Windurst Waters.
+cop	10	16	w	12	talk	239	010ef01c	Yoran-Oran	-109.987	13	203.338	472	-	-	Return to Yoran-Oran in Windurst Walls.
+cop	10	17	z	1	talk	237	010ed02b	Cid	-12.598	10.988	2.43	847	-	-	Report to Cid in the Metalworks.
+cop	11	0	z	1	arrive	245	-	-	0	0	0	70	-	-	Go to Lower Jeuno.
+cop	11	1	z	2	talk	245	010f5060	Door:"Neptune's Spire"	38.066	1.647	-16.593	22	-	-	Examine the door of Neptune's Spire in Lower Jeuno.
+cop	12	0	z	1	talk	244	010f4001	Monberaux	-61.5	0	8	82	-	-	Speak with Monberaux in Upper Jeuno.
+cop	12	1	z	2	talk	245	010f5006	Ghebi Damomohe	15.535	0.111	-7.603	54	-	-	Speak with Ghebi Damomohe in Lower Jeuno.
+cop	12	2	z	3	talk	245	010f5006	Ghebi Damomohe	15.535	0.111	-7.603	52	-	gil=500	Speak with Ghebi Damomohe again.
+cop	12	3	z	4	fight	117	01075288	???	-36	8	-38	-	-	field=6	Examine the ??? in Tahrongi Canyon, and win the fight in the Shrouded Maw.
+cop	12	4	z	5	talk	244	010f4001	Monberaux	-61.5	0	8	75	-	-	Return to Monberaux in Upper Jeuno.
+cop	13	0	z	1	arrive	26	-	-	0	0	0	107	-	-	Return to the Tavnazian Safehold.
+cop	13	1	z	2	talk	26	0101a009	Despachiaire	111.209	40.015	-85.481	108	-	-	Speak with Despachiaire in the Tavnazian Safehold.
+cop	13	2	z	3	talk?	26	0101a00a	Justinius	78.676	34	70.51	109	-	-	Speak with Justinius in the Tavnazian Safehold.
+cop	13	3	z	3	talk	25	0101913f	Dilapidated Gate	260	-7.319	-440.001	7	-	-	Examine the Dilapidated Gate in the south of Misareaux Coast.
+cop	14	0	z	1	talk	25	01019141	Dilapidated Gate	-260	32.68	280	8	-	-	Examine the Dilapidated Gate in the west of Misareaux Coast.
+cop	14	1	z	2	fight	25	01019141	Dilapidated Gate	-260	32.68	280	-	-	field=7	Examine the same gate again, and win the fight in Monarch Linn.
+cop	14	2	z	3	talk	26	0101a00a	Justinius	78.676	34	70.51	110	-	-	Report to Justinius in the Tavnazian Safehold.
+cop	15	0	z	1	talk	26	0101a01c	Walnut Door	117.029	42.799	41.997	111	-	-	Examine the Walnut Door on the top floor of the Tavnazian Safehold.
+cop	15	1	z	2	talk	25	0101913d	Iron Gate	56.5	25.5	740	9	-	-	Examine the Iron Gate in the north of Misareaux Coast.
+cop	15	2	z	3	talk	28	0101c0e8	Wooden Gate	45.5	1.5	10	6	-	-	Examine the Wooden Gate of the large chamber in the Sacrarium.
+cop	15	3	z	4	fight	28	0101c0fd	???	22.669	3.111	127.279	-	-	field=8 carried	Examine the ??? on the professors' desks in the Sacrarium, and defeat Old Professor Mariselle.
+cop	16	0	z	1	walk	26	-	the Safehold stair	108.5	40	-82.5	112	-	radius=8	Go to Despachiaire's corner of the Tavnazian Safehold.
+cop	16	1	z	2	talk	32	01020083	Iron Gate	612	-130.895	770.033	13	-	-	Examine the Iron Gate in Sealion's Den.
+cop	17	0	z	1	arrive	236	-	-	0	0	0	306	-	-	Go to Port Bastok.
+cop	17	1	z	2	talk	237	010ed02b	Cid	-12.598	10.988	2.43	849	-	-	Speak with Cid in the Metalworks.
+cop	17	2	z	3	arrive	9	-	-	0	0	0	1	-	-	Go to Pso'Xja from Beaucedine Glacier.
+cop	17	3	z	4	fight	9	010091b2	Stone Door	-330	1.925	318.4	-	-	field=25 carried after=-330,-0.2,310	Examine the Stone Door in the north-western tower of Pso'Xja, and defeat Nunyunuwi.
+cop	17	4	z	5	talk	9	010091b3	Stone Door	-377.5	-32	330.5	2	-	-	Go down to the other Stone Door of the north-western tower of Pso'Xja, and examine it.
+cop	17	5	z	6	arrive	22	-	-	0	0	0	50	-	give=LightOfVahzl	Examine that lower Stone Door once more, and go on to Promyvion - Vahzl.
+cop	18	0	z	1	talk	22	0101617c	Memory Flux	-340	2.5	140	51	-	-	Examine the Memory Flux in the west of Promyvion - Vahzl.
+cop	18	1	z	2	talk	22	0101617c	Memory Flux	-340	2.5	140	52	-	-	Examine the same Memory Flux again.
+cop	18	2	z	3	talk	22	0101617c	Memory Flux	-340	2.5	140	53	-	-	Examine the same Memory Flux once more.
+cop	18	3	z	4	fight	22	0101617c	Memory Flux	36	0	-4	-	-	field=9	Examine the Memory Flux that leads to the Spire of Vahzl, and win the fight there.
+cop	18	4	z	5	arrive	111	-	-	0	0	0	206	-	-	Go back to Beaucedine Glacier.
+cop	18	5	z	6	talk	237	010ed02b	Cid	-12.598	10.988	2.43	850	-	-	Report to Cid in the Metalworks.
+cop	19	0	l	1	talk	26	0101a009	Despachiaire	111.209	40.015	-85.481	118	-	-	Louverance's path: speak with Despachiaire in the Tavnazian Safehold.
+cop	19	1	l	2	talk	241	010f1076	Perih Vashai	117.5	3.7	90.453	686	-	branch=1	Louverance's path: speak with Perih Vashai in Windurst Woods.
+cop	19	2	l	4	arrive	11	-	-	0	0	0	1	-	branch=2	Louverance's path: go to Oldton Movalpolos.
+cop	19	3	l	5	fight	11	0100b0cd	Rusty Lever	-340	8	360	-	-	field=10	Louverance's path: pull the Rusty Lever in Oldton Movalpolos, and win the fight in Mine Shaft #2716.
+cop	19	4	l	6	talk	237	010ed02b	Cid	-12.598	10.988	2.43	852	-	-	Louverance's path: report to Cid in the Metalworks.
+cop	19	5	l	7	talk	13	0100d07a	Shaft Entrance	-54.5	121.716	-579.972	3	-	-	Louverance's path: examine the Shaft Entrance in Newton Movalpolos.
+cop	19	6	l	8	talk	237	010ed02b	Cid	-12.598	10.988	2.43	853	-	branch=4	Louverance's path: report to Cid in the Metalworks.
+cop	19	7	t	1	talk	102	01066284	???	-179.693	-8.845	254.327	203	-	branch=8	Tenzen's path: examine the ??? in the north of La Theine Plateau.
+cop	19	8	t	2	talk	9	010091ba	Avatar Gate	307	0	-72.5	3	-	branch=16	Tenzen's path: examine the Avatar Gate in Pso'Xja, at the bottom of the north-eastern tower.
+cop	19	9	t	3	talk	244	010f4001	Monberaux	-61.5	0	8	74	-	branch=512	Tenzen's path: speak with Monberaux in Upper Jeuno.
+cop	19	10	t	4	talk	243	010f300f	Pherimociel	-31.627	-2.002	67.956	58	-	branch=1024	Tenzen's path: speak with Pherimociel in Ru'Lude Gardens.
+cop	19	11	t	5	talk	105	0106920b	???	426.315	-8.563	-163.337	0	-	-	Tenzen's path: examine the ??? in the east of Batallia Downs.
+cop	19	12	t	6	talk	105	0106920b	???	426.315	-8.563	-163.337	1	-	branch=2048	Tenzen's path: examine the ??? in Batallia Downs again.
+cop	19	13	t	7	talk	184	010b8117	Cermet Door	460	2.488	125.77	25	-	branch=4096	Tenzen's path: examine the Cermet Door in the basement of Lower Delkfutt's Tower.
+cop	19	14	t	8	arrive	9	-	-	0	0	0	4	-	-	Tenzen's path: go to Pso'Xja.
+cop	19	15	t	9	talk	9	010091bb	Avatar Gate	149	-16	-301.5	5	-	-	Tenzen's path: examine the other Avatar Gate in Pso'Xja.
+cop	19	16	t	10	talk	237	010ed02b	Cid	-12.598	10.988	2.43	854	-	branch=32	Tenzen's path: report to Cid in the Metalworks.
+cop	19	17	u	1	talk	230	010e605f	Hinaree	-301.535	9.199	97.698	22	-	branch=64	Ulmia's path: speak with Hinaree in Southern San d'Oria.
+cop	19	18	u	2	arrive	232	-	-	0	0	0	4	-	-	Ulmia's path: go to Port San d'Oria.
+cop	19	19	u	3	talk	231	010e7018	Chasalvige	96.432	0.52	134.046	762	-	branch=128	Ulmia's path: speak with Chasalvige in Northern San d'Oria.
+cop	19	20	u	4	talk	238	010ee02f	Kerutoto	13.048	4.711	-157.394	876	-	-	Ulmia's path: speak with Kerutoto in Windurst Waters.
+cop	19	21	u	5	talk	239	010ef01c	Yoran-Oran	-109.987	13	203.338	473	-	branch=16384	Ulmia's path: speak with Yoran-Oran in Windurst Walls.
+cop	19	22	u	6	fight	8	010080de	Dark Miasma	-619.425	1.522	505.673	-	-	field=11 sealed	Ulmia's path: examine the Dark Miasma in Boneyard Gully, beyond Attohwa Chasm, and win the fight.
+cop	19	23	u	7	fight	6	01006060	Wind Pillar	-720.003	-8.028	-439.999	-	-	field=12 sealed	Ulmia's path: examine the Wind Pillar in Bearclaw Pinnacle, beyond Uleguerand Range, and win the fight.
+cop	19	24	u	8	talk	237	010ed02b	Cid	-12.598	10.988	2.43	855	-	branch=256	Ulmia's path: report to Cid in the Metalworks.
+cop	20	0	z	1	talk	243	010f300f	Pherimociel	-31.627	-2.002	67.956	10046	-	-	Speak with Pherimociel in Ru'Lude Gardens.
+cop	20	1	z	2	talk	244	010f4063	Door:"Marble Bridge"	-97.836	1.749	90.838	10011	-	-	Examine the door of the "Marble Bridge" in Upper Jeuno.
+cop	20	2	z	3	arrive	243	-	-	0	0	0	10047	-	-	Return to Ru'Lude Gardens.
+cop	21	0	z	1	walk	243	-	the palace stairs	0	3	59	10048	-	radius=16	Go to the stairs of the palace in Ru'Lude Gardens.
+cop	21	1	z	2	fight	25	0101913f	Dilapidated Gate	260	-7.319	-440.001	-	-	field=13 carried	Examine the Dilapidated Gate in the south of Misareaux Coast, and defeat the three warders.
+cop	22	0	z	1	talk	243	010f300f	Pherimociel	-31.627	-2.002	67.956	10049	-	-	Speak with Pherimociel in Ru'Lude Gardens.
+cop	22	1	z	2	talk	243	010f3092	Door:Audience Chamber	0	6.748	71.001	10050	-	-	Examine the door of the Audience Chamber in Ru'Lude Gardens.
+cop	22	2	z	3	talk	248	010f801b	Mathilde	12.578	7.287	-7.576	10005	-	-	Speak with Mathilde in Selbina.
+cop	23	0	z	1	talk	237	010ed02b	Cid	-12.598	10.988	2.43	856	-	-	Speak with Cid in the Metalworks.
+cop	23	1	z	2	arrive	32	-	-	0	0	0	15	-	-	Go to Sealion's Den.
+cop	23	2	z	3	fight	32	01020083	Iron Gate	612	-130.895	770.033	-	-	field=14 sealed	Examine the Iron Gate in Sealion's Den, and win the fight on the airship.
+cop	24	0	a	1	arrive	24	-	-	0	0	0	111	-	-	Go to Lufaise Meadows.
+cop	24	1	z	1	arrive	26	-	-	0	0	0	114	-	-	Return to the Tavnazian Safehold.
+cop	24	2	z	2	talk	26	0101a01c	Walnut Door	117.029	42.799	41.997	115	-	-	Examine the Walnut Door on the top floor of the Tavnazian Safehold.
+cop	24	3	z	2	talk	26	0101a013	Sewer Entrance	28	13.85	45.924	116	-	-	Examine the Sewer Entrance on the lowest floor of the Tavnazian Safehold.
+cop	24	4	z	2	arrive	32	-	-	0	0	0	14	-	-	Go to Sealion's Den.
+cop	25	0	z	1	talk	25	01019141	Dilapidated Gate	-260	32.68	280	12	-	-	Examine the Dilapidated Gate in the west of Misareaux Coast.
+cop	25	1	z	2	talk	32	010200a8	Sueleen	615.968	-132.811	772.875	16	-	-	Speak with Sueleen in Sealion's Den.
+cop	25	2	z	3	walk	243	-	the palace stairs	0	3	59	10051	-	radius=16	Go to the stairs of the palace in Ru'Lude Gardens.
+cop	25	3	z	4	talk	244	010f4063	Door:"Marble Bridge"	-97.836	1.749	90.838	10012	-	-	Examine the door of the "Marble Bridge" in Upper Jeuno.
+cop	26	0	z	1	talk	13	0100d07a	Shaft Entrance	-54.5	121.716	-579.972	4	-	-	Examine the Shaft Entrance in Newton Movalpolos.
+cop	26	1	z	2	talk	237	010ed02b	Cid	-12.598	10.988	2.43	857	-	-	Report to Cid in the Metalworks.
+cop	26	2	z	3	talk	237	010ed02b	Cid	-12.598	10.988	2.43	890	-	-	Speak with Cid in the Metalworks again.
+cop	27	0	a	1	fight	25	01019143	Storage Compartment	-312.52	34.233	187.217	-	-	field=15 carried	Examine the Storage Compartment on Misareaux Coast, and defeat Boggelmann.
+cop	27	1	b	1	fight	2	01002157	???	120.615	5.457	-390.133	-	-	field=16 carried	Examine the ??? in the south of Carpenters' Landing, and defeat the cryptonberries.
+cop	27	2	c	1	fight	4	01004157	???	100.221	44.691	940.547	-	-	field=24 carried	Examine the ??? in the north of Bibiki Bay, and defeat Dalham.
+cop	27	3	z	1	talk	237	010ed02b	Cid	-12.598	10.988	2.43	892	-	-	Report to Cid in the Metalworks.
+cop	27	4	z	2	talk	32	010200a8	Sueleen	615.968	-132.811	772.875	17	-	-	Speak with Sueleen in Sealion's Den.
+cop	28	0	z	1	fight	32	01020083	Iron Gate	612	-130.895	770.033	-	-	field=17 sealed	Examine the Iron Gate in Sealion's Den, and defeat Tenzen.
+cop	29	0	z	1	arrive	33	-	-	0	0	0	1	-	-	Speak with Sueleen in Sealion's Den, who sends you to Al'Taieu.
+cop	29	1	z	2	talk	33	01021202	Crystalline Field	0	12.5	-460	164	-	-	Examine the Crystalline Field in the middle of Al'Taieu.
+cop	29	2	z	3	fight	33	01021203	Rubious Crystal	0	6.25	-738.912	-	-	field=19 carried after=0,10,-464.8	Examine the three Rubious Crystals of Al'Taieu, and defeat the Ru'aern at each.
+cop	29	3	z	3	fight	33	01021204	Rubious Crystal	-683.709	6.25	-222.142	-	-	field=18 carried after=0,10,-464.8	Examine the three Rubious Crystals of Al'Taieu, and defeat the Ru'aern at each.
+cop	29	4	z	3	fight	33	01021205	Rubious Crystal	683.718	6.25	-222.167	-	-	field=20 carried after=0,10,-464.8	Examine the three Rubious Crystals of Al'Taieu, and defeat the Ru'aern at each.
+cop	29	5	z	4	talk	33	01021202	Crystalline Field	0	12.5	-460	100	-	-	Examine the Crystalline Field in the middle of Al'Taieu again.
+cop	29	6	z	5	talk	34	0102215b	Gate of the Gods	-20	2.25	-280.187	1	-	-	Go on into the Grand Palace of Hu'Xzoi, and examine the Gate of the Gods.
+cop	29	7	z	6	talk	34	0102215c	Particle Gate	5	1.45	-320	2	-	-	Examine the Particle Gate in the Grand Palace of Hu'Xzoi.
+cop	30	0	z	1	fight	34	01022199	Cermet Portal	420	1.85	400	-	-	field=21 carried	Examine the Cermet Portal in the north-east of the Grand Palace of Hu'Xzoi, and defeat Ix'ghrah.
+cop	31	0	z	1	arrive	35	-	-	0	0	0	201	-	give=MysteriousAmulet	Go through the Gate of the Gods to the Garden of Ru'Hmet.
+cop	31	1	z	2	talk	35	010231f4	Ebon Panel	422.351	5.18	-100	202	-	-	Examine the Ebon Panel in the middle of the Garden of Ru'Hmet.
+cop	31	2	z	3	fight	35	01023208	Particle Gate	420	2.05	400	-	-	field=22 carried after=420,0,508	Examine the Particle Gate at the top of the Garden of Ru'Hmet, and defeat the Ix'zdei.
+cop	31	3	z	4	talk	35	010231cd	Luminous Convergence	420	2.65	520	204	-	-	Examine the Luminous Convergence behind it.
+cop	31	4	z	5	arrive	33	-	-	0	0	0	165	-	-	Go back to Al'Taieu.
+cop	32	0	z	1	fight	35	010231ec	Cermet Portal	-420	2	360	-	-	field=26	Examine the Cermet Portal beyond the Garden of Ru'Hmet's heart, and defeat Promathia in the Empyreal Paradox.
+cop	32	1	z	2	talk	230	010e605f	Hinaree	-301.535	9.199	97.698	757	-	-	Speak with Hinaree in Southern San d'Oria.
+cop	32	2	z	2	talk	240	010f0035	Chipmy-Popmy	-183.02	2.835	73.905	619	-	-	Speak with Chipmy-Popmy in Port Windurst.
+cop	32	3	z	2	arrive	249	-	-	0	0	0	322	-	-	Go to Mhaura.
+cop	32	4	z	2	arrive	11	-	-	0	0	0	57	-	-	Go to Oldton Movalpolos.
+cop	32	5	z	2	talk	237	010ed02b	Cid	-12.598	10.988	2.43	897	-	-	Speak with Cid in the Metalworks.
+cop	32	6	z	3	arrive	5	-	-	0	0	0	17	-	-	Go to Uleguerand Range.
+cop	32	7	z	4	walk	230	-	the gate of the Count's Manor	-275	8	97.5	758	-	radius=18	Return to the Count's Manor in Southern San d'Oria.
+cop	32	8	z	5	walk	243	-	the palace stairs	0	3	59	122	-	radius=16	Go to the stairs of the palace in Ru'Lude Gardens.
+cop	32	9	z	6	talk	244	010f4063	Door:"Marble Bridge"	-97.836	1.749	90.838	129	-	-	Examine the door of the "Marble Bridge" in Upper Jeuno.
+cop	32	10	z	7	talk	26	0101a01c	Walnut Door	117.029	42.799	41.997	543	-	-	Examine the Walnut Door on the top floor of the Tavnazian Safehold.
+cop	32	11	z	8	walk	24	-	the cape of Lufaise Meadows	199	22	337	116	-	radius=20	Go to the cape in the north-east of Lufaise Meadows.
+toau	0	0	z	1	walk	50	-	the gallery of Salaheem's Sentinels	35	6.5	-56	3000	-	radius=6 second	Go up to the gallery of Salaheem's Sentinels in Aht Urhgan Whitegate.
+toau	1	0	z	1	talk	52	0103418b	Daswil	-208.72	11.889	-779.713	5	-	need=SuppliesPackage	Take the supplies to Daswil at the Mamool Ja Staging Point in Bhaflau Thickets.
+toau	1	1	z	2	talk	50	0103208c	Naja Salaheem	22.7	7.804	-45.591	3002	-	second	Report to Naja Salaheem in Aht Urhgan Whitegate.
+toau	2	0	z	1	talk	50	0103208c	Naja Salaheem	22.7	7.804	-45.591	3020	-	second	Speak with Naja Salaheem in Aht Urhgan Whitegate.
+toau	3	0	z	1	talk	50	010320ec	Cacaroon	-72.026	-0	-82.337	3022	-	second pay=1000	Speak with Cacaroon in Aht Urhgan Whitegate. He asks for 1000 gil.
+toau	3	1	z	2	walk	50	-	Walahra Temple	79.5	0	41.5	3024	-	radius=12 second	Go to Walahra Temple in Aht Urhgan Whitegate.
+toau	3	2	z	3	walk	50	-	the Shararat Teahouse	79.5	6	-130	-	-	radius=12	Go to the Shararat Teahouse in Aht Urhgan Whitegate.
+toau	4	0	z	1	talk	233	010e9007	Halver	2.42	-0	1.966	564	-	need=RaillefalsLetter	Take Raillefal's letter to Halver in Chateau d'Oraguille.
+toau	5	0	z	1	walk	243	-	the palace stairs	0	3	59	10094	-	radius=16	Go to the stairs of the palace in Ru'Lude Gardens.
+toau	6	0	z	1	walk	50	-	the Shararat Teahouse	79.5	6	-130	3027	-	radius=12 second give=RaillefalsNote	Go to the Shararat Teahouse in Aht Urhgan Whitegate.
+toau	6	1	z	2	talk	50	0103208c	Naja Salaheem	22.7	7.804	-45.591	3028	1,1	second	Take the note to Naja Salaheem in Aht Urhgan Whitegate.
+toau	7	0	z	1	walk	50	-	the gallery of Salaheem's Sentinels	35	6.5	-56	-	-	radius=6	Go up to the gallery of Salaheem's Sentinels in Aht Urhgan Whitegate.
+toau	8	0	z	1	walk	72	-	the sealed gate of the ruins	440	0	-580	-	-	radius=45	Explore the Alzadaal Undersea Ruins.
+toau	9	0	z	1	talk	50	0103208c	Naja Salaheem	22.7	7.804	-45.591	-	-	-	Speak with Naja Salaheem in Aht Urhgan Whitegate.
+toau	10	0	z	1	walk	50	-	the gallery of Salaheem's Sentinels	35	6.5	-56	3070	-	radius=6 second	Go up to the gallery of Salaheem's Sentinels in Aht Urhgan Whitegate.
+toau	11	0	z	1	talk	53	01035044	Pyopyoroon	22.112	-0	24.682	277	-	-	Speak with Pyopyoroon in Nashmau.
+toau	11	1	z	2	talk	53	01035044	Pyopyoroon	22.112	-0	24.682	279	-	item=2307 give=JodysAcid	Bring a vial of Jody's acid to Pyopyoroon in Nashmau. The Great Ameretats of Aydeewa Subterrane carry it.
+toau	12	0	z	1	fight	79	0104f1ef	Jazaraat's Headstone	-389.67	-6.691	-570.019	-	-	field=0 carried	Examine Jazaraat's Headstone in Caedarva Mire, and defeat Jazaraat.
+toau	13	0	z	1	talk	50	0103208c	Naja Salaheem	22.7	7.804	-45.591	3072	1,1	second	Speak with Naja Salaheem in Aht Urhgan Whitegate.
+toau	14	0	z	1	fight	54	01036285	Cutter	-458.5	2.5	-413	-	-	field=1 carried	Examine the Cutter at the pirates' pier in the west of Arrapago Reef, and win the fight.
+toau	14	1	z	2	arrive	53	-	-	0	0	0	281	-	-	Go to Nashmau.
+toau	15	0	z	1	talk	50	0103208c	Naja Salaheem	22.7	7.804	-45.591	-	-	-	Speak with Naja Salaheem in Aht Urhgan Whitegate.
+toau	16	0	z	1	talk	50	0103208c	Naja Salaheem	22.7	7.804	-45.591	3076	1,0,0,0,0,0,0,1	second	Speak with Naja Salaheem in Aht Urhgan Whitegate.
+toau	16	1	z	2	talk	50	01032041	Imperial Whitegate	154.296	4.199	0.03	3078	0,1,0,0,0,0,0,1	second	Examine the Imperial Whitegate in the west of Aht Urhgan Whitegate.
+toau	17	0	z	1	walk	50	-	the gallery of Salaheem's Sentinels	35	6.5	-56	3090	-	radius=6 second	Go up to the gallery of Salaheem's Sentinels in Aht Urhgan Whitegate.
+toau	18	0	z	1	walk	50	-	the Shararat Teahouse	79.5	6	-130	3092	1,1	radius=12	Go to the Shararat Teahouse in Aht Urhgan Whitegate.
+toau	19	0	z	1	arrive	68	-	-	0	0	0	10	-	-	Go to the Aydeewa Subterrane.
+toau	19	1	z	2	talk	68	010442a4	???	-299.891	-36.977	-39.022	11	-	-	Search the old ruins in the west of the Aydeewa Subterrane.
+toau	20	0	z	1	walk	50	-	the gallery of Salaheem's Sentinels	35	6.5	-56	3093	1,1	radius=6	Go up to the gallery of Salaheem's Sentinels in Aht Urhgan Whitegate.
+toau	21	0	z	1	arrive	64	-	-	0	0	0	1	-	-	Go to the Navukgo Execution Chamber, beyond Mount Zhayolm.
+toau	21	1	z	2	fight	64	01040042	Decorative Bronze Gate	-600	-8	-100	-	-	field=2 sealed	Examine the Decorative Bronze Gate in the Navukgo Execution Chamber, and win the fight.
+toau	22	0	z	1	walk	50	-	the gallery of Salaheem's Sentinels	35	6.5	-56	3095	0,1,0,0,0,0,0,4	radius=6	Go up to the gallery of Salaheem's Sentinels in Aht Urhgan Whitegate.
+toau	23	0	z	1	walk	50	-	the gallery of Salaheem's Sentinels	35	6.5	-56	3097	-	radius=6 second	Go up to the gallery of Salaheem's Sentinels in Aht Urhgan Whitegate.
+toau	24	0	z	1	talk	50	0103208c	Naja Salaheem	22.7	7.804	-45.591	-	-	-	Speak with Naja Salaheem in Aht Urhgan Whitegate.
+toau	25	0	z	1	talk	50	01032041	Imperial Whitegate	154.296	4.199	0.03	3111	0,1,1,0,0,0,0,128	-	Examine the Imperial Whitegate in the west of Aht Urhgan Whitegate.
+toau	26	0	z	1	talk	68	010442a4	???	-299.891	-36.977	-39.022	12	0,4	-	Search the old ruins in the west of the Aydeewa Subterrane.
+toau	27	0	z	1	walk	50	-	Walahra Temple	79.5	0	41.5	-	-	radius=12	Go to Walahra Temple in Aht Urhgan Whitegate.
+toau	28	0	z	1	fight	67	010430af	Ornamental Door	300	2.517	-199.999	-	-	field=3 sealed	Examine the Ornamental Door in the Jade Sepulcher, beyond Bhaflau Thickets, and defeat Lancelord Gaheel Ja.
+toau	29	0	z	1	arrive	54	-	-	0	0	0	13	-	-	Go to Arrapago Reef.
+toau	29	1	z	2	walk	54	-	the pirates' pier	-458.5	2.5	-406	14	0,4	radius=14	Go to the pirates' pier in the west of Arrapago Reef.
+toau	30	0	z	1	talk	79	0104f203	Nahshib	-274.334	8.287	-64.255	22	-	give=PeriqiaPermit	Speak with Nahshib at the staging point in Caedarva Mire.
+toau	30	1	z	2	fight	56	01038118	Iron Gate	-380	17.43	160	-	-	field=4 carried	Go on to Periqia, examine the Iron Gate, and defeat the three Lamiae.
+toau	30	2	z	3	arrive	79	-	-	0	0	0	21	-	-	Return to Caedarva Mire.
+toau	31	0	z	1	talk	50	0103208c	Naja Salaheem	22.7	7.804	-45.591	3113	1,1	second	Speak with Naja Salaheem in Aht Urhgan Whitegate.
+toau	32	0	z	1	talk	50	0103208c	Naja Salaheem	22.7	7.804	-45.591	3130	1,1,0,0,0,0,0,2	second	Speak with Naja Salaheem in Aht Urhgan Whitegate.
+toau	33	0	z	1	walk	54	-	the pirates' pier	-458.5	2.5	-406	15	-	radius=14 need=EphramadianGoldCoin	Take the Ephramadian gold coin to the pirates' pier in the west of Arrapago Reef.
+toau	33	1	z	2	arrive	57	-	-	0	0	0	106	-	-	Go to Talacca Cove.
+toau	34	0	z	1	fight	57	010390b9	Rock Slab	-100	9.399	-87	-	-	field=5 carried	Examine the Rock Slab in Talacca Cove, and win the fight.
+toau	36	0	z	1	walk	50	-	the gallery of Salaheem's Sentinels	35	6.5	-56	3131	0,1	radius=6 second	Go up to the gallery of Salaheem's Sentinels in Aht Urhgan Whitegate.
+toau	36	1	z	2	arrive	50	-	-	0	0	0	3220	-	-	Leave Aht Urhgan Whitegate, and come back.
+toau	37	0	z	1	walk	50	-	the Shararat Teahouse	79.5	6	-130	3136	-	radius=12 second	Go to the Shararat Teahouse in Aht Urhgan Whitegate.
+toau	38	0	z	1	walk	243	-	the palace stairs	0	3	59	10097	-	radius=16	Take the summons to the stairs of the palace in Ru'Lude Gardens.
+toau	39	0	z	1	talk	243	010f300f	Pherimociel	-31.627	-2.002	67.956	10098	-	-	Speak with Pherimociel in Ru'Lude Gardens.
+toau	39	1	z	2	arrive	51	-	-	0	0	0	22	-	-	Go to Wajaom Woodlands.
+toau	40	0	z	1	talk	50	01032079	Rodin-Comidin	17.205	5.999	51.161	3137	-	second	Speak with Rodin-Comidin in Aht Urhgan Whitegate.
+toau	41	0	z	1	walk	50	-	the gallery of Salaheem's Sentinels	35	6.5	-56	3143	0,1	radius=6 second	Go up to the gallery of Salaheem's Sentinels in Aht Urhgan Whitegate.
+toau	41	1	z	2	fight	77	0104d360	???	-450	4	420	-	-	field=6	Go to Nyzul Isle from the Alzadaal Undersea Ruins, and win the fight there.
+toau	41	2	z	3	arrive	72	-	-	0	0	0	7	-	-	Return to the Alzadaal Undersea Ruins.
+toau	42	0	z	1	walk	50	-	the gallery of Salaheem's Sentinels	35	6.5	-56	3138	1,1	radius=6 second	Go up to the gallery of Salaheem's Sentinels in Aht Urhgan Whitegate.
+toau	43	0	z	1	talk	50	0103208c	Naja Salaheem	22.7	7.804	-45.591	3156	1,1	second give=MythrilMirror	Speak with Naja Salaheem in Aht Urhgan Whitegate.
+toau	43	1	z	2	fight	77	0104d360	???	-450	4	420	-	-	field=7	Go back to Nyzul Isle from the Alzadaal Undersea Ruins, and win the last fight.
+toau	43	2	z	3	arrive	72	-	-	0	0	0	10	-	-	Return to the Alzadaal Undersea Ruins.
+toau	44	0	z	1	walk	50	-	the gallery of Salaheem's Sentinels	35	6.5	-56	3139	0,1	radius=6 second	Go up to the gallery of Salaheem's Sentinels in Aht Urhgan Whitegate.

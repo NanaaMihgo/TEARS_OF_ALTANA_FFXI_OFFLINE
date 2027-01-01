@@ -371,9 +371,9 @@
 156	0109c053	_4c1	Throne Room	-115.849	-6.100	0.000	LandSandBoat 0109c054, at the floor
 98	010622c0	Bulwark_Gate	Bulwark Gate	-447.174	-1.831	342.417	LandSandBoat 010622c1
 88	01058326	Barricade	Barricade	-514.960	37.979	583.287	LandSandBoat 01058327
-81	0105131f	qm3	???	312.821	-30.495	-67.150	LandSandBoat 0105131f
-81	01051320	qm4	???	541.425	-49.830	178.563	LandSandBoat 01051320
-81	01051321	qm5	New-turned Earth	380.015	-26.500	-22.525	LandSandBoat 01051321
+81	0105131e	qm3	???	312.821	-30.495	-67.150	LandSandBoat 0105131f
+81	0105131f	qm4	???	541.425	-49.830	178.563	LandSandBoat 01051320
+81	01051320	qm5	New-turned Earth	380.015	-26.500	-22.525	LandSandBoat 01051321
 # The points of the last quests of 0.142.0-rc21.
 262	01106235	Castoff_Point_4	Castoff Point	220.000	0.800	146.000	LandSandBoat 01106236
 262	01106236	Castoff_Point_5	Castoff Point	380.000	0.800	-145.000	LandSandBoat 01106237

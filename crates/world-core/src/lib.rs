@@ -105,6 +105,7 @@ pub mod side_systems;
 pub mod sky;
 pub mod status_icons;
 pub mod stoneskin;
+pub mod story_beats;
 pub mod teleport;
 /// Temporary items: the bag that belongs to one piece of content.
 pub mod temporary_items;

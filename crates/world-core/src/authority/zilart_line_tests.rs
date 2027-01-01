@@ -42,8 +42,8 @@ fn name(scene: u64, id: u32) -> &'static str {
                 .find(|o| o.id == id)
                 .map(|o| o.name)
         })
-        .unwrap_or(if id == zm::DELKFUTT_ELEVATOR {
-            "Elevator"
+        .unwrap_or(if id == zm::DELKFUTT_PAD {
+            "Teleporter"
         } else {
             "Dheo Nbolo"
         })
@@ -886,7 +886,7 @@ fn revisit(
 
 #[test]
 fn zilart_arena_battlefields_are_won_only_in_their_arenas_and_return_the_player() {
-    // The Stellar Fulcrum: Kam'lanaut is nowhere at the Elevator; a victory
+    // The Stellar Fulcrum: Kam'lanaut is nowhere in the tower; a victory
     // reported before entry, or the entrance examined again, never wins.
     let kam = battlefield::ZILART[2].opponents[0].id;
     let mut h = through(7);
@@ -923,7 +923,7 @@ fn zilart_arena_battlefields_are_won_only_in_their_arenas_and_return_the_player(
         Some(crate::zilart_zones::ArenaPassage::FulcrumToDelkfutt)
     );
     leave_arena(&mut h, 7);
-    assert_eq!(pages(&h, zm::DELKFUTT_ELEVATOR), STAGES[7].dialogue);
+    assert_eq!(pages(&h, zm::DELKFUTT_PAD), STAGES[7].dialogue);
     assert!(field_logs(&h).ends_with(&[(2, Event::Entered), (2, Event::Won)]));
 
     // The Ark Angels: two down, then a knockout loses with no grants; the

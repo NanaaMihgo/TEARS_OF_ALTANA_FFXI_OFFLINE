@@ -112,14 +112,28 @@ pub const ZILART: [Step; 21] = [
 pub const RECORD_SIZE: usize = 16;
 const MAGIC: &[u8; 8] = b"FFXIZIL1";
 
-/// Steps completed on the Zilart line (0..=21); append-only.
+/// Steps completed on the Zilart line (0..=21); append-only. `beats` holds
+/// the beats done in the step in progress (`crate::story_beats`), which a
+/// record written before them reads as none; the step's completion clears
+/// them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Progress {
     completed: u8,
+    beats: u32,
 }
 impl Progress {
     pub fn used(&self) -> bool {
-        self.completed != 0
+        self.completed != 0 || self.beats != 0
+    }
+    /// The beats done in the step in progress, one bit each.
+    pub fn beats(&self) -> u32 {
+        self.beats
+    }
+    /// Mark beat `bit` of the step in progress done.
+    pub fn mark_beat(&mut self, bit: u8) {
+        if !self.finished() && bit < 32 {
+            self.beats |= 1 << bit;
+        }
     }
     pub fn completed(&self) -> u8 {
         self.completed
@@ -177,10 +191,11 @@ impl Progress {
         }
         *keys = next;
         self.completed += 1;
+        self.beats = 0;
         Ok(true)
     }
     pub fn validate(&self) -> Result<(), String> {
-        if usize::from(self.completed) > ZILART.len() {
+        if usize::from(self.completed) > ZILART.len() || self.finished() && self.beats != 0 {
             return Err("Invalid Zilart mission progress".into());
         }
         Ok(())
@@ -191,6 +206,7 @@ impl Progress {
         if self.used() {
             b[..8].copy_from_slice(MAGIC);
             b[8] = self.completed;
+            b[9..13].copy_from_slice(&self.beats.to_le_bytes());
         }
         Ok(b)
     }
@@ -204,7 +220,10 @@ impl Progress {
         if &b[..8] != MAGIC {
             return Err("Invalid mission record header".into());
         }
-        let out = Self { completed: b[8] };
+        let out = Self {
+            completed: b[8],
+            beats: u32::from_le_bytes([b[9], b[10], b[11], b[12]]),
+        };
         if out.encode()? != b {
             return Err("Noncanonical mission record".into());
         }
@@ -674,17 +693,29 @@ impl Line for AhtUrhgan {
 pub type AhtUrhganProgress = Track<AhtUrhgan>;
 
 /// Append-only progress on a [`Line`]: completed steps plus branch bits.
-/// Record: magic, completed (u8), branches (u16 LE), zero padding; all zero
-/// until the first step.
+/// Record: magic, completed (u8), branches (u16 LE), the beats done in the
+/// step in progress (u32 LE, `crate::story_beats`; zero in a record written
+/// before them), zero padding; all zero until the first step.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Track<L: Line> {
     completed: u8,
     branches: u16,
+    beats: u32,
     line: std::marker::PhantomData<L>,
 }
 impl<L: Line> Track<L> {
     pub fn used(&self) -> bool {
-        self.completed != 0 || self.branches != 0
+        self.completed != 0 || self.branches != 0 || self.beats != 0
+    }
+    /// The beats done in the step in progress, one bit each.
+    pub fn beats(&self) -> u32 {
+        self.beats
+    }
+    /// Mark beat `bit` of the step in progress done.
+    pub fn mark_beat(&mut self, bit: u8) {
+        if !self.finished() && bit < 32 {
+            self.beats |= 1 << bit;
+        }
     }
     pub fn completed(&self) -> u8 {
         self.completed
@@ -758,6 +789,7 @@ impl<L: Line> Track<L> {
         }
         *keys = next;
         self.completed += 1;
+        self.beats = 0;
         Ok(true)
     }
     /// Branch bits exist only from their held step on (a line's earliest
@@ -767,6 +799,7 @@ impl<L: Line> Track<L> {
         let first_held = L::HELD.iter().map(|(s, _)| *s).min();
         if usize::from(self.completed) > L::STEPS.len()
             || self.branches & !L::BRANCHES != 0
+            || self.finished() && self.beats != 0
             || (self.branches != 0 && first_held.is_none_or(|s| self.completed < s))
             || L::HELD
                 .iter()
@@ -783,6 +816,7 @@ impl<L: Line> Track<L> {
             b[..8].copy_from_slice(&L::MAGIC);
             b[8] = self.completed;
             b[9..11].copy_from_slice(&self.branches.to_le_bytes());
+            b[11..15].copy_from_slice(&self.beats.to_le_bytes());
         }
         Ok(b)
     }
@@ -799,6 +833,7 @@ impl<L: Line> Track<L> {
         let out = Self {
             completed: b[8],
             branches: u16::from_le_bytes([b[9], b[10]]),
+            beats: u32::from_le_bytes([b[11], b[12], b[13], b[14]]),
             line: std::marker::PhantomData,
         };
         if out.encode()? != b {
@@ -850,7 +885,12 @@ mod tests {
         let before = (p, keys);
         assert!(!p.complete(&mut keys, &fields).unwrap());
         assert_eq!((p, keys), before);
-        let mut bad = Progress { completed: 3 }.encode().unwrap();
+        let mut bad = Progress {
+            completed: 3,
+            ..Default::default()
+        }
+        .encode()
+        .unwrap();
         bad[8] = 22;
         assert!(Progress::decode(&bad).is_err());
     }
@@ -1038,7 +1078,7 @@ mod tests {
         assert!(both
             .waive(24)
             .consistent_with(CALM_BEFORE_THE_STORM)
-            .is_err());
+            .is_ok());
         assert_eq!(at_calm.blocker(&k, &both.waive(24)), None);
         assert!(k.has(K::LightOfAltaieu));
         assert!(!late.narrow(), "wins 16 and 17 are wide");
@@ -1103,7 +1143,12 @@ mod tests {
         pad[15] = 1;
         assert!(PromathiaProgress::decode(&pad).is_err());
         // A Zilart record is not a Promathia one.
-        let z = Progress { completed: 2 }.encode().unwrap();
+        let z = Progress {
+            completed: 2,
+            ..Default::default()
+        }
+        .encode()
+        .unwrap();
         assert!(PromathiaProgress::decode(&z).is_err());
     }
     #[test]
@@ -1148,8 +1193,10 @@ mod tests {
         let mut won = crate::battlefield::Ledger::<AhtUrhgan>::default();
         assert!(won.enter(0));
         won.resolve(crate::battlefield::Outcome::Won);
-        // The win completes the step at once, so it never rests beside it.
-        assert!(won.consistent_with(LOST_KINGDOM).is_err());
+        // The win may rest beside the step while more is asked
+        // (`crate::story_beats`), never beside an earlier one.
+        assert!(won.consistent_with(LOST_KINGDOM).is_ok());
+        assert!(won.consistent_with(LOST_KINGDOM - 1).is_err());
         assert!(q.complete(&mut k, &won).unwrap());
         assert!(k.has(K::EphramadianGoldCoin) && k.has(K::VialOfSpectralScent));
         assert!(won.consistent_with(THE_DOLPHIN_CREST).is_ok());
@@ -1162,7 +1209,8 @@ mod tests {
         assert!(!q.complete(&mut k, &won).unwrap());
         assert!(won.enter(1));
         won.resolve(crate::battlefield::Outcome::Won);
-        assert!(won.consistent_with(THE_BLACK_COFFIN).is_err());
+        assert!(won.consistent_with(THE_BLACK_COFFIN).is_ok());
+        assert!(won.consistent_with(THE_BLACK_COFFIN - 1).is_err());
         assert!(q.complete(&mut k, &won).unwrap());
         assert!(k.has(K::EphramadianGoldCoin));
         assert!(won.consistent_with(GHOSTS_OF_THE_PAST).is_ok());
@@ -1175,7 +1223,8 @@ mod tests {
         assert!(!q.complete(&mut k, &won).unwrap());
         assert!(won.enter(2));
         won.resolve(crate::battlefield::Outcome::Won);
-        assert!(won.consistent_with(SHIELD_OF_DIPLOMACY).is_err());
+        assert!(won.consistent_with(SHIELD_OF_DIPLOMACY).is_ok());
+        assert!(won.consistent_with(SHIELD_OF_DIPLOMACY - 1).is_err());
         assert!(q.complete(&mut k, &won).unwrap());
         assert!(won.consistent_with(SOCIAL_GRACES).is_ok());
         while q.completed() < PUPPET_IN_PERIL {
@@ -1199,7 +1248,8 @@ mod tests {
             }
             assert!(won.enter(index));
             won.resolve(crate::battlefield::Outcome::Won);
-            assert!(won.consistent_with(step).is_err());
+            assert!(won.consistent_with(step).is_ok());
+            assert!(won.consistent_with(step - 1).is_err());
             assert!(q.complete(&mut k, &won).unwrap());
         }
         assert!(!k.has(K::PeriqiaPermit) && k.has(K::PercipientEye));
@@ -1225,7 +1275,8 @@ mod tests {
             }
             assert!(won.enter(index));
             won.resolve(crate::battlefield::Outcome::Won);
-            assert!(won.consistent_with(step).is_err());
+            assert!(won.consistent_with(step).is_ok());
+            assert!(won.consistent_with(step - 1).is_err());
             assert!(q.complete(&mut k, &won).unwrap());
         }
         assert!(!k.has(K::NyzulIsleRoute) && k.has(K::MythrilMirror));

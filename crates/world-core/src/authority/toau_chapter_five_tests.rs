@@ -750,7 +750,7 @@ fn chapter_five_needs_its_capability_and_refuses_its_records_elsewhere() {
     for (cp, scene) in saves {
         assert_eq!(cold(&cp, scene, true).unwrap().checkpoint(), cp);
     }
-    // Tampering: a Puppet in Peril win with the step still due; the permit
+    // A Puppet in Peril win with the step still due. Tampering: the permit
     // held before Prevalence of Pirates; progress beyond the r8 stop.
     let mut won_open = open.clone();
     let mut l = Ledger::<AhtUrhgan>::default();
@@ -759,7 +759,9 @@ fn chapter_five_needs_its_capability_and_refuses_its_records_elsewhere() {
         l.resolve(crate::battlefield::Outcome::Won);
     }
     won_open.aht_battlefields = l;
-    assert!(cold(&won_open, tm::JADE_SCENE, true).is_err());
+    // The step in progress may hold its win: the mission may ask for more
+    // after its fight (`crate::story_beats`).
+    assert!(cold(&won_open, tm::JADE_SCENE, true).is_ok());
     let mut early = open.clone();
     early.aht_battlefields = Ledger::default();
     for i in 0..3 {

@@ -583,7 +583,7 @@ fn chapter_four_needs_its_capability_and_refuses_its_records_elsewhere() {
     for cp in [open.clone(), past] {
         assert_eq!(cold(&cp, tm::NAVUKGO_SCENE, true).unwrap().checkpoint(), cp);
     }
-    // Tampering: a Shield of Diplomacy win with the step still due, and
+    // A Shield of Diplomacy win with the step still due, and (tampering)
     // progress beyond the r7 stop.
     let mut won_open = open.clone();
     let mut l = Ledger::<AhtUrhgan>::default();
@@ -592,7 +592,9 @@ fn chapter_four_needs_its_capability_and_refuses_its_records_elsewhere() {
         l.resolve(crate::battlefield::Outcome::Won);
     }
     won_open.aht_battlefields = l;
-    assert!(cold(&won_open, tm::NAVUKGO_SCENE, true).is_err());
+    // The step in progress may hold its win: the mission may ask for more
+    // after its fight (`crate::story_beats`).
+    assert!(cold(&won_open, tm::NAVUKGO_SCENE, true).is_ok());
     // 28G: the line now runs on past Puppet in Peril, through its three
     // later fights.
     let mut beyond = open;

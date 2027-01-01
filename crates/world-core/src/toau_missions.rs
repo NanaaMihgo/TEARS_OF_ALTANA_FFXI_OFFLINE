@@ -1141,6 +1141,10 @@ pub fn due(
     let done = progress.completed();
     stage(done).filter(|s| done < stop(shape) && s.scene == scene && s.actor == actor)
 }
+/// Whether `actor` is one of the line's speakers.
+pub fn speaks(scene: u64, actor: u32) -> bool {
+    STAGES.iter().any(|s| s.scene == scene && s.actor == actor)
+}
 /// Whether the line waits at its stop (a finished line never waits).
 pub fn waiting(progress: AhtUrhganProgress, shape: impl Into<Shape>) -> bool {
     !progress.finished() && progress.completed() == stop(shape)

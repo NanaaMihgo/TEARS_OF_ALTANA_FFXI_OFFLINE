@@ -321,16 +321,22 @@ impl Record {
     /// committed together), and only the current step's battlefield may be
     /// open.
     pub fn consistent_with(&self, completed: u8) -> Result<(), String> {
+        // The step in progress may hold its win: `crate::story_beats` may ask
+        // for more after the fight.
         for (i, b) in ZILART.iter().enumerate() {
-            if !ZILART_LATE.contains(&i) && self.won(i) != (completed > b.step) {
+            if !ZILART_LATE.contains(&i)
+                && self.won(i) != (completed > b.step)
+                && !(completed == b.step && self.won(i))
+            {
                 return Err("Battlefield wins disagree with Zilart progress".into());
             }
         }
         // Step 19 (27R): exactly one of its two wins once it is complete,
-        // none before. For every record without index 7 this is the old
-        // rule for index 6.
+        // at most one while it is in progress, none before. For every record
+        // without index 7 this is the old rule for index 6.
         let late = ZILART_LATE.iter().filter(|i| self.won(**i)).count();
-        if late != usize::from(completed > ZILART[ZILART_LATE[0]].step) {
+        let last = ZILART[ZILART_LATE[0]].step;
+        if late != usize::from(completed > last) && !(completed == last && late == 1) {
             return Err("Battlefield wins disagree with Zilart progress".into());
         }
         if self
@@ -929,22 +935,17 @@ impl<L: crate::mission_line::Line> Ledger<L> {
             .enumerate()
             .all(|(i, b)| b.step != step || self.won(i))
     }
-    /// Wins only for completed steps, except that a step gated by several
-    /// battlefields may hold some (never all) of their wins while it is
-    /// current, since the last win completes it. Only an unwon battlefield of
-    /// the current step may be open.
-    ///
-    /// A step the line holds open beyond its battlefields
-    /// (`Line::HELD`, 5-3 Three Paths) may hold all of its wins while it is
-    /// current: the step completes only once its paths are walked.
+    /// Wins only for completed steps and the step in progress, which may hold
+    /// any of its own: a step may ask for more after its fights
+    /// (`Line::HELD`, 5-3 Three Paths; `crate::story_beats`). Only an unwon
+    /// battlefield of the current step may be open.
     ///
     /// A late battlefield (`Line::LATE`, 27L) of a step already completed
     /// may be won or not: the step was completable without it before it was
     /// appended.
     pub fn consistent_with(&self, completed: u8) -> Result<(), String> {
-        let held = L::HELD.iter().any(|(step, _)| *step == completed);
         for (i, b) in L::BATTLEFIELDS.iter().enumerate() {
-            let partial = b.step == completed && (held || !self.step_won(completed));
+            let partial = b.step == completed;
             let late = completed > b.step && L::LATE.contains(&i);
             if self.won(i) != (completed > b.step) && !(partial && self.won(i)) && !late {
                 return Err(format!(
@@ -1234,12 +1235,13 @@ mod tests {
         assert_eq!(Cop::decode(&won).unwrap(), r);
         assert!(r.consistent_with(28).is_ok(), "7-4 complete");
         // 27L: 7-4 completed before Dalham existed stays consistent, with or
-        // without his late win (24); at 7-4 itself all three wins never
-        // coexist (the third completes it).
+        // without his late win (24); at 7-4 itself all three may be held
+        // (`crate::story_beats` may ask for more after them).
         let mut dalham = won;
         dalham[11] |= 0x01;
         assert!(Cop::decode(&dalham).unwrap().consistent_with(28).is_ok());
-        assert!(Cop::decode(&dalham).unwrap().consistent_with(27).is_err());
+        assert!(Cop::decode(&dalham).unwrap().consistent_with(27).is_ok());
+        assert!(Cop::decode(&dalham).unwrap().consistent_with(26).is_err());
         // Both 27I wins with 7-4 open is a valid r14 record (Dalham is due).
         assert!(Cop::decode(&won).unwrap().consistent_with(27).is_ok());
         // 27O: 5-1 completed at the Stone Door's authored outcome stays
@@ -1376,7 +1378,8 @@ mod tests {
         assert!(r.consistent_with(3).is_ok() && r.consistent_with(4).is_err());
         assert_eq!(r.resolve(Outcome::Won), Some(0));
         assert!(r.won(0) && r.consistent_with(4).is_ok());
-        assert!(r.consistent_with(3).is_err());
+        assert!(r.consistent_with(3).is_ok(), "won, its step in progress");
+        assert!(r.consistent_with(2).is_err());
         // A real fight: each defeat once, canonical mid-fight, all down resolves.
         assert!(r.enter(1));
         let oracles = ZILART[1].opponents;
@@ -1530,9 +1533,10 @@ mod tests {
         assert!(!r.won(1) && r.consistent_with(2).is_ok());
         assert!(r.enter(1));
         assert_eq!(r.resolve(Outcome::Won), Some(1));
-        // All three won: only consistent once 1-3 has completed.
+        // All three won: 1-3 in progress or complete.
         assert!(r.step_won(2));
-        assert!(r.consistent_with(2).is_err() && r.consistent_with(3).is_ok());
+        assert!(r.consistent_with(1).is_err());
+        assert!(r.consistent_with(2).is_ok() && r.consistent_with(3).is_ok());
         assert_eq!(Cop::decode(&r.encode().unwrap()).unwrap(), r);
         // An open fight on a won Spire, a win bit past the table or a BCF1
         // header are refused.

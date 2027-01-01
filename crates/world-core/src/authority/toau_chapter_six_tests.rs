@@ -759,7 +759,7 @@ fn chapter_six_needs_its_capability_and_refuses_its_records_elsewhere() {
     for (cp, scene) in saves {
         assert_eq!(cold(&cp, scene, true).unwrap().checkpoint(), cp);
     }
-    // Tampering: a Path of Darkness win with the step still due; the route
+    // A Path of Darkness win with the step still due. Tampering: the route
     // held before Light of Judgment; progress beyond the r9 stop.
     let mut won_open = open.clone();
     let mut l = Ledger::<AhtUrhgan>::default();
@@ -768,7 +768,9 @@ fn chapter_six_needs_its_capability_and_refuses_its_records_elsewhere() {
         l.resolve(crate::battlefield::Outcome::Won);
     }
     won_open.aht_battlefields = l;
-    assert!(cold(&won_open, tm::NYZUL_SCENE, true).is_err());
+    // The step in progress may hold its win: the mission may ask for more
+    // after its fight (`crate::story_beats`).
+    assert!(cold(&won_open, tm::NYZUL_SCENE, true).is_ok());
     let mut early = summons.clone();
     early.key_items.grant(KeyItem::NyzulIsleRoute);
     assert!(cold(&early, tm::WHITEGATE_SCENE, true).is_err());

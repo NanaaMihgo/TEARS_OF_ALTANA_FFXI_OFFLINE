@@ -14356,3 +14356,6 @@
 200	Mimic	0	1000	1047:1000
 205	Mimic	0	1000	1053:1000
 208	Mimic	0	1000	1054:1000
+# ENGINE-AUTHORED: the worms beside Muscaliet's ??? in Abyssea - Tahrongi leave his Resilient Mane (2925), at the 10 %
+# of LandSandBoat's Hieracosphinx, whose own spawns the engine does not hold.
+45	Vermes_Carnium	1	100	2925:1000

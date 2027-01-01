@@ -564,7 +564,12 @@ impl Authority {
 fn teleport(state: &mut State, scene: u64, actor: u32) -> Option<bool> {
     let passage =
         crate::cop_missions::teleport_passage(scene, actor).filter(|_| reach(state).teleports())?;
-    if crate::cop_missions::teleport_blocker(passage, state.cop.completed()).is_some() {
+    // The palace and the garden are entered on foot where the client's own
+    // zone lines are walked; their gates are the missions' then.
+    if state.sea_on_foot() && passage.walked() {
+        return None;
+    }
+    if crate::cop_missions::teleport_blocker(passage, state.sea_progress()).is_some() {
         state.teleport = None;
         return Some(false);
     }
@@ -579,7 +584,7 @@ fn teleport(state: &mut State, scene: u64, actor: u32) -> Option<bool> {
 /// the catalog cannot stage Dalham (no Bibiki Bay, 27L) or Nunyunuwi (no
 /// extended Pso'Xja, 27O), a view that waives him, so 7-4 completes on its
 /// 27I wins and 5-1 at the Stone Door's authored outcome. Never persisted.
-fn completion_fields(
+pub(super) fn completion_fields(
     state: &State,
     fields: &crate::battlefield::Ledger<crate::mission_line::Promathia>,
 ) -> crate::battlefield::Ledger<crate::mission_line::Promathia> {
@@ -680,6 +685,13 @@ pub(super) fn talk(state: &mut State, actor: u32) -> Result<bool, String> {
     if let Some(left) = teleport(state, scene, actor) {
         return Ok(left);
     }
+    // The mission's beats are played instead (`story_beat_actions`); a fight
+    // of an authored outcome that a save holds open is still settled here.
+    if story_beat_actions::covers(state, crate::story_beats::Line::Promathia)
+        && state.cop_battlefields.active_index() != Some(crate::cop_missions::DAWN_BATTLEFIELD)
+    {
+        return Ok(false);
+    }
     // An entrance the catalog cannot stage opens nothing; the Stone Door
     // then keeps its 27G stage (27O).
     // 8-4 Dawn's portal opens the Empyreal Paradox fight where the catalog
@@ -757,7 +769,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> Result<bool, String> {
 }
 
 /// What the Promathia events take from the player (`promathia_events::Who`).
-fn who(state: &State) -> crate::promathia_events::Who {
+pub(super) fn who(state: &State) -> crate::promathia_events::Who {
     crate::promathia_events::Who::of(state.career.campaign(), state.nation_mission)
 }
 
@@ -765,7 +777,7 @@ fn who(state: &State) -> crate::promathia_events::Who {
 /// while its step is current, for one not yet won and with nothing open. A
 /// battlefield without an arena (The Road Forks) wakes its opponents in the
 /// entrance's own zone at once; an arena's are woken on arrival.
-fn enter(state: &mut State, index: usize) -> Result<bool, String> {
+pub(super) fn enter(state: &mut State, index: usize) -> Result<bool, String> {
     let Some(b) = crate::battlefield::PROMATHIA.get(index) else {
         return Ok(false);
     };
@@ -936,6 +948,8 @@ pub(super) fn settle_won(state: &mut State) -> Result<(), String> {
     win(state, state.cop_battlefields, index)
 }
 
+const WIN_EXPERIENCE: &str = "The battlefield is won: you gain experience points.";
+
 /// The open battlefield `index` is won (`fields` its record with every
 /// opponent that must fall down): it closes, and its mission step completes
 /// when its wins and paths allow, in one commit.
@@ -950,6 +964,25 @@ fn win(
     let mut keys = state.key_items;
     if progress.completed() != step {
         return Err("Promathia battlefield win outside its mission step; preserve save".into());
+    }
+    let exp = crate::cop_missions::win_experience(index);
+    if exp > 0 {
+        super::soa_actions::award_exp(state, exp, WIN_EXPERIENCE);
+    }
+    // The mission goes on, or ends here (`crate::story_beats`): its paths are
+    // walked by the talks after their fights.
+    if story_beat_actions::covers(state, crate::story_beats::Line::Promathia) {
+        state.cop_battlefields = fields;
+        push_battlefield(state, index, crate::battlefield::Event::Won);
+        story_beat_actions::won(state, crate::story_beats::Line::Promathia, index)?;
+        // The last of a mission's fights shows its closing scene.
+        let last = !(0..crate::battlefield::PROMATHIA.len()).any(|i| {
+            crate::battlefield::PROMATHIA[i].step == step && !state.cop_battlefields.won(i)
+        });
+        if let Some(cue) = crate::promathia_events::won(index, last, who(state)) {
+            sandoria_event_actions::play(state, cue);
+        }
+        return super::monster_pet_actions::settle_closed(state);
     }
     // The A Century of Hardship win walks Louverance's path in the same
     // commit (27H); a step held open by its paths completes only once every

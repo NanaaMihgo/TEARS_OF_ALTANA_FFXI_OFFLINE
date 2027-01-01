@@ -283,8 +283,8 @@ d7aceceaf2bda572	0ee3c4a6239cad0b	Z	-118	1	216	224	-19.5	-17.5	-30	3.69	8	1.5707
 # existing entrance. The host takes them itself for an open battlefield and
 # refuses them on foot. Planes and arrivals are authored on collision-supported
 # ground, not retail zone lines.
-8e6ea40c46459e62	d5898ee7f4098e13	Z	24	1	-309	-305	143	145	0	-2.5	30	0	0
-d5898ee7f4098e13	8e6ea40c46459e62	Z	12	-1	-2	2	-1	1	-312	144.027	12	0	0
+8e6ea40c46459e62	d5898ee7f4098e13	Z	-46	-1	-369	-365	175	179	0	-2.5	30	0	0
+d5898ee7f4098e13	8e6ea40c46459e62	Z	12	-1	-2	2	-1	1	-370	175.852	-40	0	0
 99b1d2af66a426db	88eed02c20ee6738	X	-14	-1	139	147	17.6	19.6	-12	20.164	-4	0	0
 88eed02c20ee6738	99b1d2af66a426db	Z	-62	-1	-4	2	44.5	46.5	-4	18.897	134	0	0
 99b1d2af66a426db	1051cae11c7abead	X	14	1	139	147	17.6	19.6	4	-0.625	-391	3.1415927	3.1415927

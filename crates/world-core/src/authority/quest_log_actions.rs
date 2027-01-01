@@ -771,6 +771,39 @@ pub(super) fn maw_talk(state: &mut State, actor: u32) -> bool {
 
 /// Whether the Wings of the Goddess story lets `chain` begin (its `wings`
 /// row): the mission reached, and the Crystal War's own quest completed.
+/// A step of a Crystal War quest of the quest table that waits for `actor`
+/// now (Mainchelite and Adelbrecht in Her Memories, Gentle Tiger in The Truth
+/// Lies Hid and Bonds of Mythril). It is asked before `crate::crystal_war`,
+/// whose people always have an idle line once their own quests are done.
+pub(super) fn war_talk(state: &mut State, actor: u32) -> bool {
+    const CRYSTAL_WAR: u8 = 7;
+    let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
+        return false;
+    };
+    let name = match ql::point(zone, actor) {
+        Some(point) => point.name.as_str(),
+        None => match crate::lsb_npcs::row(actor).filter(|r| r.zone == zone) {
+            Some(row) => row.name,
+            None => return false,
+        },
+    };
+    let level = crate::melee_skills::career_level(state.career);
+    let waits = ql::chains()
+        .iter()
+        .filter(|c| c.log == CRYSTAL_WAR && c.wings.is_some())
+        .any(|c| {
+            (state.quest_log.status(c.log, c.id) == ql::Status::Accepted || wings_open(state, c))
+                && state.quest_log.next_step(c, level).is_some_and(|s| {
+                    s.zone == zone
+                        && s.target == name
+                        && !s.arrive
+                        && s.monster.is_none()
+                        && s.trade.iter().all(|(i, n)| held(state, *i) >= *n)
+                })
+        });
+    waits && talk(state, actor)
+}
+
 fn wings_open(state: &State, chain: &ql::Chain) -> bool {
     chain.wings.is_none_or(|(mission, quest)| {
         state
@@ -2078,6 +2111,64 @@ mod tests {
             }
         }
         h
+    }
+
+    /// The people of the old Crystal War quests: a step of the quest table
+    /// that waits for one of them comes before his idle line.
+    #[test]
+    fn a_waiting_war_quest_is_answered_before_the_idle_line() {
+        use crate::wotg as w;
+        for (zone, name, mission, quest, event) in [
+            (80, "Mainchelite", 41, 69, 171),
+            (87, "Adelbrecht", 41, 70, 359),
+            (87, "Gentle Tiger", 38, 58, 211),
+        ] {
+            let mut h = host(zone);
+            h.state.career = career(crate::jobs::Job::RedMage, 75);
+            h.state
+                .key_items
+                .grant(crate::key_items::KeyItem::PureWhiteFeather);
+            // The Truth Lies Hid also waits for another war quest.
+            let before = ql::chains()
+                .iter()
+                .find(|c| (c.log, c.id) == (7, quest))
+                .and_then(|c| c.wings?.1);
+            h.state.wotg = w::Progress::epilogue_seed(mission - 1, 0, before);
+            let id = resident(zone, name);
+            h.state.npcs.retain(|n| n.id != id);
+            h.state.npcs.push(super::super::Npc {
+                id,
+                name: name.to_owned(),
+                position: Vec3::new(1., 0., 0.),
+                pages: vec![String::new()],
+            });
+            h.state.player.position = Vec3::ZERO;
+            let asked = |h: &Authority| {
+                ql::chains()
+                    .iter()
+                    .find(|c| (c.log, c.id) == (7, quest))
+                    .and_then(|c| h.state.quest_log.next_step(c, 75))
+                    .is_some_and(|s| !s.arrive && s.target == name)
+            };
+            // The quest's scene on arriving comes first, where it has one.
+            arrive(&mut h.state);
+            arrive(&mut h.state);
+            assert!(asked(&h), "{name}");
+            let sequence = h.next_sequence();
+            assert!(h
+                .request(super::super::Request {
+                    sequence,
+                    command: super::super::Command::Interact,
+                })
+                .unwrap());
+            let shown = h.state.resident_talk.map(|c| c.show);
+            assert!(
+                matches!(shown, Some(Show::Event { event: e, .. }) if e == event),
+                "{name}: {shown:?}"
+            );
+            // Then his own answers are back.
+            assert!(!war_talk(&mut h.state, id), "{name}");
+        }
     }
 
     /// The quests of Wings of the Goddess, of Adoulin and those that ask

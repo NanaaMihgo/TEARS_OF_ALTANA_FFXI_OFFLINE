@@ -89,6 +89,32 @@ impl Default for Graph {
         }
     }
 }
+/// The Stellar Fulcrum's entrance stood at Upper Delkfutt's Tower's Elevator
+/// in the connections of earlier builds. Those two rows are read as the
+/// teleporter pad's, so a build made before the move needs no rebuild.
+fn moved(mut b: Boundary) -> Boundary {
+    use world_core::zilart_zones::ArenaPassage::{DelkfuttToFulcrum, FulcrumToDelkfutt};
+    let is = |p: world_core::zilart_zones::ArenaPassage| {
+        (b.source, b.destination) == (p.source_scene(), p.destination_scene())
+    };
+    if is(DelkfuttToFulcrum) && b.plane == 24. && b.lateral == [-309., -305.] {
+        let pad = DelkfuttToFulcrum.exit();
+        b.axis = match pad.axis {
+            world_core::norg::Axis::X => Axis::X,
+            world_core::norg::Axis::Z => Axis::Z,
+        };
+        (b.plane, b.outward) = (pad.plane, pad.outward);
+        (b.lateral, b.height) = (pad.lateral, pad.height);
+    } else if is(FulcrumToDelkfutt) && b.position == Vec3::new(-312., 144.027, 12.) {
+        let pad = FulcrumToDelkfutt.exit();
+        b.position = pad.arrival;
+        // The unturned graph (`jungle.connections`) keeps its zeros.
+        if b.heading != 0. {
+            (b.heading, b.yaw) = (pad.heading, pad.yaw);
+        }
+    }
+    b
+}
 impl Graph {
     pub fn read(path: &Path) -> Result<Self, String> {
         let mut bytes = Vec::new();
@@ -141,7 +167,7 @@ impl Graph {
                 }
                 Ok(n)
             };
-            let b = Boundary {
+            let b = moved(Boundary {
                 source: zone(0)?,
                 destination: zone(1)?,
                 axis: match fields[2] {
@@ -156,7 +182,7 @@ impl Graph {
                 position: Vec3::new(number(9)?, number(10)?, number(11)?),
                 heading: number(12)?,
                 yaw: number(13)?,
-            };
+            });
             if b.source == 0
                 || b.destination == 0
                 || (b.source == b.destination) != local
@@ -1968,6 +1994,26 @@ mod tests {
             let g =
                 super::Graph::parse(format!("{base}{earlier}\n{partial}\n").as_bytes()).unwrap();
             assert!(g.validate_zilart_passages(&scenes).is_err());
+        }
+        // A build from before the Fulcrum's entrance moved to the teleporter
+        // pad carries the Elevator's rows: they are read as the pad's.
+        let fulcrum = [
+            "8e6ea40c46459e62\td5898ee7f4098e13\tZ\t24\t1\t-309\t-305\t143\t145\t0\t-2.5\t30\t0\t3.1415927",
+            "d5898ee7f4098e13\t8e6ea40c46459e62\tZ\t12\t-1\t-2\t2\t-1\t1\t-312\t144.027\t12\t-2.8797932\t0.2617994",
+        ];
+        let earlier_build = super::Graph::parse(
+            format!(
+                "{base}{earlier}\n{}\n{}\n",
+                fulcrum.join("\n"),
+                rows[2..].join("\n")
+            )
+            .as_bytes(),
+        )
+        .unwrap();
+        earlier_build.validate_zilart_passages(&scenes).unwrap();
+        for p in &rows[..2] {
+            assert_eq!(earlier_build.typed_edge(p), good.typed_edge(p));
+            assert!(earlier_build.typed_edge(p).is_some());
         }
         // A moved arrival is not the authored passage, nor its typed edge.
         let moved = rows[0].replacen("\t30\t", "\t31\t", 1);

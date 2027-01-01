@@ -756,10 +756,10 @@ impl Log {
         true
     }
     /// re847: WotG mission 15's gate (LandSandBoat's `meetsMission15Reqs`):
-    /// Bonds That Never Die complete (Honor Under Fire and The Forbidden
-    /// Path, the other nations' routes, are not served).
+    /// Bonds That Never Die or Honor Under Fire complete (The Forbidden
+    /// Path, Windurst's route, is not served).
     pub fn mission_fifteen_met(self) -> bool {
-        self.completed(BONDS_THAT_NEVER_DIE)
+        self.completed(BONDS_THAT_NEVER_DIE) || self.completed(HONOR_UNDER_FIRE)
     }
     /// re870: WotG mission 26's gate (LandSandBoat's `meetsMission26Reqs`).
     pub fn mission_twenty_six_met(self) -> bool {

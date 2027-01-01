@@ -563,7 +563,7 @@ fn chapter_three_needs_its_capability_and_refuses_its_records_elsewhere() {
             cp
         );
     }
-    // Tampering: a Black Coffin win with the step still due, and progress
+    // A Black Coffin win with the step still due, and (tampering) progress
     // beyond the r6 stop.
     let mut won_open = open.clone();
     let mut l = Ledger::<AhtUrhgan>::default();
@@ -572,7 +572,9 @@ fn chapter_three_needs_its_capability_and_refuses_its_records_elsewhere() {
         l.resolve(crate::battlefield::Outcome::Won);
     }
     won_open.aht_battlefields = l;
-    assert!(cold(&won_open, tm::ARRAPAGO_SCENE, true).is_err());
+    // The step in progress may hold its win: the mission may ask for more
+    // after its fight (`crate::story_beats`).
+    assert!(cold(&won_open, tm::ARRAPAGO_SCENE, true).is_ok());
     // 28F: the line runs on past Shield of Diplomacy (its fight, index 2,
     // won in the tampered ledger).
     let mut beyond = open;
