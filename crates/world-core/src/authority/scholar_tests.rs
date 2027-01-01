@@ -109,6 +109,19 @@ fn penury_arms_in_light_arts_halves_white_magic_and_is_consumed_by_a_cast() {
     assert_eq!(Request::decode(&r.encode().unwrap()).unwrap(), r);
 }
 
+/// A helix on a selected enemy begins the fight, as every other spell does.
+#[test]
+fn a_helix_begins_the_fight() {
+    const ENEMY: u32 = 0x0107c006;
+    let mut h = scholar(40);
+    h.state.magic.mana = crate::resources::caps(h.state.career).mp;
+    assert!(!send(&mut h, Command::CastHelix(3)), "nobody selected");
+    assert!(send(&mut h, Command::SelectTarget(Some(ENEMY))));
+    assert_eq!(h.state.combat_target(), None);
+    assert!(send(&mut h, Command::CastHelix(3)));
+    assert_eq!(h.state.combat_target(), Some(ENEMY));
+}
+
 #[test]
 fn pyrohelix_hits_then_ticks_damage_over_time_and_restores_mid_dot() {
     let mut h = scholar(40);

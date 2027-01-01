@@ -281,7 +281,7 @@ fn ranger_paid_channel_goes_on_through_an_actual_melee_hit() {
             .filter_map(|entry| match entry.kind {
                 Kind::Healed {
                     amount,
-                    source: Source::Real(crate::spellbook::Spell::Drain),
+                    source: Source::Lingering(crate::spellbook::Spell::Drain),
                 } => Some(amount),
                 _ => None,
             })

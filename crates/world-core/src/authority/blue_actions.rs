@@ -92,6 +92,14 @@ pub(super) fn validate_checkpoint(cp: &Checkpoint, available: bool) -> Result<()
     Ok(())
 }
 
+/// Whether the Blue Mage casts it on themselves (or the party).
+fn on_oneself(spell: &crate::blue_catalog::BlueSpell) -> bool {
+    spell.healing
+        || spell.buff().is_some()
+        || shield(spell.name).is_some()
+        || support(spell.name).is_some()
+        || spell.name == "Plasma Charge"
+}
 fn cast_blocked(s: &State) -> bool {
     s.health.hp == 0
         || s.moving
@@ -103,7 +111,16 @@ fn cast_blocked(s: &State) -> bool {
 impl Authority {
     /// Begin a set physical Blue Magic spell on the engaged target. MP and
     /// the slot recast are paid at begin; refusals pay nothing.
-    pub(super) fn cast_blue_magic(&mut self, native: u16) -> bool {
+    pub(super) fn cast_blue_magic(&mut self, native: u16) -> Result<bool, String> {
+        if !self.pay_blue_magic(native) {
+            return Ok(false);
+        }
+        if crate::blue_catalog::by_native(native).is_some_and(|b| !on_oneself(b)) {
+            self.meet_cast_target()?;
+        }
+        Ok(true)
+    }
+    fn pay_blue_magic(&mut self, native: u16) -> bool {
         if self
             .state
             .blue_menu_blocker(Command::CastBlueMagic(native), self.movement != Vec2::ZERO)
@@ -135,12 +152,6 @@ impl Authority {
                 || control(native).is_some())
             || self.movement != Vec2::ZERO
             || cast_blocked(s)
-            || !spell.healing
-                && spell.buff().is_none()
-                && shield(spell.name).is_none()
-                && support(spell.name).is_none()
-                && spell.name != "Plasma Charge"
-                && s.combat_target().is_none()
             || s.magic.mana < spell.mp
             || !s.blue_book.is_set(native)
         {
@@ -1024,11 +1035,13 @@ impl State {
                 if !book.is_set(native) {
                     return Some("Set this Blue Magic first");
                 }
-                let self_target = spell.healing
-                    || spell.buff().is_some()
-                    || shield(spell.name).is_some()
-                    || support(spell.name).is_some()
-                    || spell.name == "Plasma Charge";
+                let self_target = on_oneself(spell);
+                if !self_target {
+                    let reach = if spell.physical { 6. } else { 20. };
+                    if let Some(reason) = self.hostile_cast_blocker(reach) {
+                        return Some(reason);
+                    }
+                }
                 let supported = spell.physical
                     || spell.magical
                     || drain(native).is_some()
@@ -1048,7 +1061,6 @@ impl State {
                     && level >= spell.level
                     && !moving
                     && !cast_blocked(self)
-                    && (self_target || self.combat_target().is_some())
                     && self.magic.mana >= spell.mp
                     && book.begin(native)
             }

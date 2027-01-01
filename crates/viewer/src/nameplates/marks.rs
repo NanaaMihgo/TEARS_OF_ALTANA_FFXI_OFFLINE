@@ -492,7 +492,7 @@ pub fn spawn(kind: &Kind) -> Option<Spawn> {
                 | Source::Combo
                 | Source::WeaponSkill(_)
                 | Source::Shadow(_) => [188, 185][usize::from(landed)],
-                Source::Real(_) | Source::Prototype(_) if landed => 2,
+                Source::Real(_) | Source::Lingering(_) | Source::Prototype(_) if landed => 2,
                 _ => return None,
             };
             Spawn {
@@ -508,7 +508,10 @@ pub fn spawn(kind: &Kind) -> Option<Spawn> {
             }
         }
         Kind::Healed { amount, source } => Spawn {
-            message: if matches!(source, Source::Real(_) | Source::Prototype(_)) {
+            message: if matches!(
+                source,
+                Source::Real(_) | Source::Lingering(_) | Source::Prototype(_)
+            ) {
                 7
             } else {
                 24

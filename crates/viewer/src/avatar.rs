@@ -298,7 +298,7 @@ pub struct OtherCast {
     last: Option<(u16, u16, u64)>,
 }
 impl OtherCast {
-    const DONE: u16 = 20;
+    pub const DONE: u16 = 20;
     /// How long its outcome is told, in ticks.
     const TOLD: u64 = 120;
     /// The phase and retail id to show at tick `now`, with `cast` the

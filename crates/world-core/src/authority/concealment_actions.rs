@@ -85,6 +85,14 @@ fn spell_left(s: &State, actor: u8, spell: Spell) -> u32 {
     .map_or(0, |r| r.remaining)
 }
 
+#[cfg(test)]
+impl State {
+    /// The ticks left of Invisible, Sneak or Deodorize on the player.
+    pub(super) fn concealed_by(&self, spell: Spell) -> u32 {
+        spell_left(self, 0, spell)
+    }
+}
+
 fn end_spell(s: &mut State, actor: u8, spell: Spell) {
     let (actor, slot) = (u32::from(actor), slot(spell));
     let effects = &mut s.real_magic.additional.effects;

@@ -19,12 +19,9 @@
 //! it to the bombs; a bomb cluster's, which its script picks by the bombs
 //! left, is in none of them, so a cluster does not use it.) The
 //! names are LandSandBoat's script names in title case, a family suffix
-//! dropped where the unsuffixed script exists. These moves have no body
-//! clips of their own (`asset_cache::monster_skill_motions` bakes the
-//! authored families') and the game recipe does not bake their effect
-//! files (`action_effects derivedskills` does; the result is too large for
-//! the viewer's action caches), so they show in the log and in their
-//! results only.
+//! dropped where the unsuffixed script exists. The game recipe bakes their
+//! effect files (`action_effects derivedskills`) and, for every model drawn
+//! with them, the body clips they ask for (`monster_skill_motions`).
 use super::{Effect, Kind, Move, NameSource, Potency, Status};
 use std::collections::BTreeMap;
 
@@ -423,7 +420,11 @@ mod tests {
             }
         }
         assert!(n > 500, "{n}");
-        assert!(t.derived_species() > 3000, "{}", t.derived_species());
+        assert!(
+            t.derived_species().count() > 3000,
+            "{}",
+            t.derived_species().count()
+        );
         // A species with no usable list has none.
         assert_eq!(t.family_of("No Such Monster"), None);
         let pick = super::super::pick(tiger, 7, 0, 99).unwrap();

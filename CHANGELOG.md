@@ -29,7 +29,65 @@ Records of Eminence objectives, chests, the Mog House, sound); 0.142.0-rc20
 activities, usable items, jobs, monster models); 0.142.0-rc22 (two fixes for
 rc21: area changes and clerks behind counters); 0.142.0-rc24 (testers'
 reports on rc21 and rc22); 0.142.0-rc25 (testers' reports on rc24); 0.142.0-rc26 (frame rate indoors); 0.142.0-rc27 (testers' reports on rc25);
-0.142.0-rc28 (saves rc27 could not open).
+0.142.0-rc28 (saves rc27 could not open); 0.142.0-rc29 (testers' reports on
+rc28).
+
+**New in rc29.** Build the game again with the launcher: the spell graphics,
+footsteps, sounds and gates are part of the built game data.
+
+- Every spell shows its own original graphic and sound again, with the
+  original casting light and sound of its kind of magic: black and white
+  magic, songs, ninjutsu, Blue Magic, dark magic, helices, Geomancy and
+  summoning. About 60 spells (Protectra, Sneak, Invisible, Erase, Sleepga, the
+  teleports and others) used to play another spell's graphic, and songs and
+  ninjutsu none.
+- The damage Dia, Bio and poison go on doing no longer replays the spell.
+- Every monster's TP moves show their original graphic and the monster's own
+  motion. Only thirteen families did before; the others' were a line in the log.
+- The monsters nearest the towns and camps (about 470) now do all that their
+  kind does in the rest of the area: they use their TP moves, drop its items,
+  quest items and crystals, count for training regimes and patrols, and can
+  leave a casket.
+- The builder keeps what an earlier build made when one of its steps fails,
+  and the launcher names what a build is missing (footsteps, graphics, ...).
+- Footsteps are heard, by ground and footwear.
+- Interiors, dungeons and the Mog House are a little brighter. Settings >
+  Graphics > Indoor light changes it or turns it off.
+- Invisible, Hide and Camouflage show on your character. Casting, using an
+  ability or item, attacking, or interacting with someone or something ends
+  Invisible.
+- Being hit by an enemy ends Sneak and Invisible; a miss does not.
+- Monsters no longer notice alter egos; only you draw them.
+- Area spells, songs, Blue Magic, area weapon skills and pet moves hit every
+  enemy in range, fighting or not.
+- Fast Cast shortens every kind of cast, and the cast bar ends with the cast.
+- Composure lengthens every enhancing spell you cast on yourself, and the
+  timers show the real time left. Bar-spells, Phalanx, Sneak, Reraise and
+  weakness no longer last too long under Composure, Hasso or Seigan.
+- A bomb's Self-Destruct kills it and deals a third of its current HP as fire
+  damage, which can be resisted, within 10 yalms.
+- The HP number is yellow from 75 % down and white above.
+- Shops buy everything that has a price, whether they stock it or not.
+- Sickles, Hatchets and Pickaxes never break.
+- Ninjutsu, Blue Magic and helices can be cast on an enemy that is not
+  fighting yet, and begin the fight; only a running fight allowed them before.
+- Ninjutsu scrolls can be used from the item list and with /item. Tonko makes
+  you invisible and Monomi silences your steps; they did nothing before.
+- The first scene after changing areas plays: Ayame and Kaede and other
+  quests skipped it.
+- The Crimson Trial: Purpleflash Brukdok appears in Davoi (F-9) while the quest
+  needs him, and comes back if you lose or leave.
+- Bastok 8-1 and 9-2 and Windurst 9-2 can be finished: their opponents were
+  missing from the game. Windurst 8-1 asks for Dirtyhanded Gochakzuk in Davoi,
+  the Orc that carries the Curse Wand.
+- The gates of the Eldieme Necropolis work: switch plates swap the open and
+  the shut ones. Churano-Shurano (Windurst Waters) sells the Magicked
+  Astrolabe for 10,000 gil; it opens a shut gate for 8 seconds.
+- Garlaige Citadel's three Banishing Gates are real gates. The Pouch of
+  Weighted Stones, from a ??? at G-8 on the first map, opens them alone;
+  otherwise bring three companions.
+- Davoi: whoever drops onto the rock under the broken bridge can leave it.
+- Lord of Onzozo drops the Kraken Club (1 %).
 
 **New in rc28** (the baked game data is the same as in rc27).
 

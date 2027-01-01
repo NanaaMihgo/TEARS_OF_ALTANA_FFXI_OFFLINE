@@ -4122,6 +4122,10 @@ impl State {
                 self.use_blocker(item as u16)
             }
             Item::TrainingSalve => self.action_blocker(Action::Salve),
+            _ if crate::ninja_catalog::by_scroll(item).is_some() => self.ninja_menu_blocker(
+                Command::LearnNinjutsu(crate::ninja_catalog::by_scroll(item)?.native),
+                self.moving,
+            ),
             _ if crate::bard_items::song(item).is_some() => {
                 self.bard_scroll_learning_blocker(crate::bard_items::song(item).unwrap())
             }
@@ -14100,7 +14104,7 @@ impl Authority {
             Command::ClaimNinjaArtifact(piece) => self.claim_ninja_artifact(piece)?,
             Command::SetBlueSpell(native) => self.set_blue_spell(native, true)?,
             Command::UnsetBlueSpell(native) => self.set_blue_spell(native, false)?,
-            Command::CastBlueMagic(native) => self.cast_blue_magic(native),
+            Command::CastBlueMagic(native) => self.cast_blue_magic(native)?,
             Command::UseBlueAbility(a) => self.use_blue_ability(a),
             Command::ClaimBlueArtifact(piece) => self.claim_blue_artifact(piece)?,
             Command::ClaimCorsairArtifact(piece) => self.claim_corsair_artifact(piece)?,
@@ -14154,7 +14158,7 @@ impl Authority {
             Command::UseChocoboJig => self.use_jig(),
             Command::UseArts(arts) => self.use_arts(arts),
             Command::UseStratagem(st) => self.use_stratagem(st),
-            Command::CastHelix(index) => self.cast_helix(index),
+            Command::CastHelix(index) => self.cast_helix(index)?,
             Command::LearnBardSong(song) => self.learn_bard_song(song)?,
             Command::CastBardSong { song, target } => self.cast_bard_song(song, target)?,
             Command::UseBardAbility(ability) => self.use_bard_ability(ability)?,
@@ -18587,7 +18591,9 @@ impl Authority {
                             state.clock.ticks(),
                             crate::battle::Kind::Healed {
                                 amount: healing,
-                                source: crate::battle::Source::Real(crate::spellbook::Spell::Drain),
+                                source: crate::battle::Source::Lingering(
+                                    crate::spellbook::Spell::Drain,
+                                ),
                             },
                         );
                     }
@@ -18599,7 +18605,9 @@ impl Authority {
                                 opponent,
                                 outgoing: true,
                                 amount: reflected,
-                                source: crate::battle::Source::Real(crate::spellbook::Spell::Drain),
+                                source: crate::battle::Source::Lingering(
+                                    crate::spellbook::Spell::Drain,
+                                ),
                                 braced: false,
                             },
                         );
@@ -19353,7 +19361,9 @@ impl Authority {
                             state.clock.ticks(),
                             crate::battle::Kind::Healed {
                                 amount: healing,
-                                source: crate::battle::Source::Real(crate::spellbook::Spell::Drain),
+                                source: crate::battle::Source::Lingering(
+                                    crate::spellbook::Spell::Drain,
+                                ),
                             },
                         );
                     }
@@ -20093,7 +20103,11 @@ impl Authority {
                         opponent,
                         outgoing: true,
                         amount,
-                        source: crate::battle::Source::Real(spell),
+                        source: if spell == crate::spellbook::Spell::Drain {
+                            crate::battle::Source::Lingering(spell)
+                        } else {
+                            crate::battle::Source::Real(spell)
+                        },
                         braced: false,
                     },
                 );
@@ -31941,6 +31955,19 @@ fn wake_control_damage_since(
         }
     }
 }
+/// The field spawn monster `id` is, or is one more of in this area
+/// ([`crate::field_spawns::kin`]).
+fn field_kin(state: &State, id: u32) -> Option<&'static crate::field_spawns::Spawn> {
+    let area = state.area.as_ref()?;
+    let zone = area.binding().area_ordinal;
+    match area.actor(id) {
+        Some(a) if a.role == crate::area::Role::Hostile => {
+            crate::field_spawns::kin(zone, id, &a.name)
+        }
+        _ => crate::field_spawns::spawn(id),
+    }
+    .filter(|s| s.zone == zone)
+}
 fn control_position(state: &State, id: u32) -> Option<Vec3> {
     state
         .area_motion
@@ -32486,7 +32513,7 @@ fn tick_control_damage(state: &mut State) -> Result<(), String> {
                 opponent: r.opponent,
                 outgoing: true,
                 amount: n,
-                source: crate::battle::Source::Real(spell),
+                source: crate::battle::Source::Lingering(spell),
                 braced: false,
             },
         );
@@ -60193,6 +60220,7 @@ mod puppetmaster_admission_tests;
 mod puppetmaster_parent_tests;
 
 mod gear_actions;
+pub use gear_actions::OtherMagic;
 #[cfg(test)]
 mod native_aim_acceptance_tests;
 mod native_aim_actions;

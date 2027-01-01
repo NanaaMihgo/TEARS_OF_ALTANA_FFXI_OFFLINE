@@ -23,7 +23,8 @@ use crate::gear_mods::Mod;
 use crate::monster_skills::{self as ms, Effect, Kind, Recipient, Skill};
 
 fn family(state: &State, id: u32) -> Option<&'static str> {
-    let actor = state.area.as_ref()?.actor(id)?;
+    let area = state.area.as_ref()?;
+    let actor = area.actor(id)?;
     if actor.role != crate::area::Role::Hostile {
         return None;
     }
@@ -43,7 +44,7 @@ fn family(state: &State, id: u32) -> Option<&'static str> {
     // monsters and the quest monsters called up into it; a mission's
     // authored battlefield opponents keep their authored behaviour.
     if ms::derived::is(family)
-        && crate::field_spawns::spawn(id).is_none()
+        && crate::field_spawns::kin(area.binding().area_ordinal, id, &actor.name).is_none()
         && crate::quest_spawns::spawn(id).is_none()
     {
         return None;

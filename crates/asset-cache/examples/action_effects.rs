@@ -3,8 +3,8 @@
 //!
 //! `action_effects <NEW out | --plan> <arg>...`. `races:<n,...>` applies to
 //! the groups and bindings named after it (before the first, all eight
-//! bodies), so one bake can hold the player actions for every body and the
-//! monster moves for race 1. `--plan` prints the bindings, one
+//! bodies), so one bake can hold the weapon skills for every body and the
+//! effects every race shares (spells, job abilities, monster moves) for race 1. `--plan` prints the bindings, one
 //! `PLAN category:action:animation race` line each, and bakes nothing.
 use asset_cache::action_effects::{self, Cache};
 use formats::pc_tables::LookRace;
@@ -101,7 +101,7 @@ fn main() -> Result<(), String> {
     // re832: `trustskills` bindings whose result animation the install's
     // file table does not map (3460) are reported and left out.
     let mut unowned_ok = std::collections::BTreeSet::new();
-    // Bindings from a whole set (`spells:`): one the owned file cannot
+    // Bindings from a whole set (`spells`): one the owned file cannot
     // resolve is reported and left out instead of failing the bake.
     let mut tolerated = std::collections::BTreeSet::new();
     // re711: `base:<cache>` starts from an existing cache's entries, kept
@@ -197,21 +197,31 @@ fn main() -> Result<(), String> {
             }
             continue;
         }
-        // re708: `spells:<level>` binds every learnable spell some job
-        // learns by that level to its own effect file (2800 + id).
-        if let Some(level) = arg.strip_prefix("spells:") {
-            let level: u8 = level.parse().map_err(|_| "spell level")?;
-            for spell in world_core::spellbook::Spell::EXTENDED {
-                let definition = spell.definition();
-                if world_core::jobs::Job::ROSTER
-                    .into_iter()
-                    .filter_map(|job| definition.required_level(job))
-                    .any(|l| l <= level)
-                {
-                    bindings.push((4, spell as u16, spell as u16));
-                    tolerated.insert((4u8, spell as u16));
-                }
+        // `spells` binds the effect of everything the engine casts
+        // (`world_core::spell_groups::castable`): key action = animation =
+        // the spell's effect number (file 2800 + n), which is not always its
+        // id; spells that share one are bound once. Bake with `races:1`. A
+        // number without an effect file is reported and left out.
+        if arg == "spells" {
+            let mut effects: Vec<u16> = world_core::spell_groups::castable()
+                .into_iter()
+                .filter_map(world_core::spell_groups::animation)
+                .collect();
+            effects.sort_unstable();
+            effects.dedup();
+            for n in effects {
+                bindings.push((4, n, n));
+                tolerated.insert((4u8, n));
+                unowned_ok.insert((4u8, n));
             }
+            continue;
+        }
+        // `provoke` binds Provoke alone: an effect kept once takes the
+        // attachment points of another race's body from this entry, so the
+        // main cache holds it for every body (bake before `races:1`).
+        if arg == "provoke" {
+            let row = world_core::ability_effects::by_name("Provoke").ok_or("no Provoke row")?;
+            bindings.extend(row.bindings());
             continue;
         }
         // re711: `abilities` binds every job ability of the engine's
@@ -227,14 +237,19 @@ fn main() -> Result<(), String> {
             continue;
         }
         // `classic-abilities`: `abilities` without the `extra` rows and the
-        // rows `expansion` binds (the Geomancer's and Rune Fencer's, which live in the extra
-        // cache `FFXI_ACTION_EFFECTS_EXTRA`), for a one-shot main cache.
-        if arg == "classic-abilities" {
+        // rows `expansion` binds (the Geomancer's and Rune Fencer's, which
+        // live in the extra cache `FFXI_ACTION_EFFECTS_EXTRA`), for a
+        // one-shot main cache: the rows every race shares (bake with
+        // `races:1`). `classic-bodies` binds the others, the per-race body
+        // banks.
+        if arg == "classic-abilities" || arg == "classic-bodies" {
+            let shared = arg == "classic-abilities";
             let clients = expansion_clients();
-            for row in world_core::ability_effects::rows()
-                .iter()
-                .filter(|r| !clients.contains(&r.client) && !r.extra())
-            {
+            for row in world_core::ability_effects::rows().iter().filter(|r| {
+                !clients.contains(&r.client)
+                    && !r.extra()
+                    && shared == action_effects::shared_by_races(r.category)
+            }) {
                 bindings.extend(row.bindings());
             }
             continue;
@@ -270,11 +285,6 @@ fn main() -> Result<(), String> {
             }
             continue;
         }
-        // re796: `geomancy` binds the sixty Indi-/Geo- spells and Foil:
-        // key action = the client spell id (768-827, 840), animation = the
-        // spell's own magic effect file 2800 + n (LandSandBoat's
-        // `spell_list.animation`; 861 `g_ri` ... 890, Foil 903). An Indi-
-        // and a Geo- spell of one effect share their file.
         // re796: `expansion` binds only the Geomancer's and Rune Fencer's
         // presentation rows (their abilities and runes), for a cache baked
         // on its own (no base) that the viewer merges
@@ -303,31 +313,6 @@ fn main() -> Result<(), String> {
             }
             continue;
         }
-        if arg == "geomancy" {
-            for s in world_core::geomancy::spells() {
-                bindings.push((4, s.id, s.animation));
-            }
-            bindings.push((
-                4,
-                world_core::rune_fencer::FOIL_SPELL,
-                world_core::rune_fencer::FOIL_ANIMATION,
-            ));
-            continue;
-        }
-        // re801: the shared spells past the frozen 208 slots
-        // (world_core::expansion_magic): key action = the spell id, animation
-        // = LandSandBoat's (the -ra spells' 891-902, Shell V 52, Crusade 825
-        // ...); Baramnesia/Baramnesra carry none. For a separate extra cache
-        // (FFXI_ACTION_EFFECTS_EXTRA), as re796's.
-        if arg == "expansion-spells" {
-            for row in world_core::expansion_magic::rows() {
-                if row.animation != 0 {
-                    bindings.push((4, row.spell as u16, row.animation));
-                    tolerated.insert((4u8, row.spell as u16));
-                }
-            }
-            continue;
-        }
         // re830/re832: `trustskills` binds every alter ego's TP move (the
         // mob-skill ids of each `skills` row of content/lsb/trusts.tsv) to
         // its mob-skill animation (content/lsb/mob-skills.tsv), category
@@ -347,10 +332,6 @@ fn main() -> Result<(), String> {
         // none the authored table already binds. Bake with `races:1`. An
         // animation without a file in the install, or whose file does not
         // bake, is reported and left out (the move then plays no effect).
-        // Not part of the game recipe: the 790 effects come to about 650
-        // MB, more than the viewer's combined action caches may hold, so a
-        // derived move plays without its effect until the caches load by
-        // need.
         if arg == "derivedskills" {
             let table = world_core::monster_skills::table();
             let mut animations: Vec<u16> =

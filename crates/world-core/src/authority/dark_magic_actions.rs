@@ -524,6 +524,11 @@ mod auxiliary_casting_tests {
                 assert!(send(&mut h, Command::CastDark(Spell::DreadSpikes)));
                 let (_, left, whole) = h.state.other_cast_left().unwrap();
                 assert_eq!(left, whole);
+                let shown = h.state.other_magic().unwrap();
+                assert_eq!(
+                    (shown.spell, shown.left),
+                    (Spell::DreadSpikes.native(), left)
+                );
                 let saved = h.state.dark_magic;
                 assert_eq!(
                     crate::dark_magic::State::decode(&saved.encode()).unwrap(),

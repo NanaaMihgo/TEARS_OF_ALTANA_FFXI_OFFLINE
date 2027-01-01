@@ -229,6 +229,15 @@ fn fast_cast_shortens_a_summoning() {
             assert!(send(&mut h, Command::SummonAvatar(Summon::Ifrit)));
             let (_, left, whole) = h.state.other_cast_left().unwrap();
             let paid = h.state.summoner.summon().unwrap();
+            let shown = h.state.other_magic().unwrap();
+            assert_eq!(
+                (shown.spell, shown.left, shown.target),
+                (
+                    crate::spell_groups::SUMMON,
+                    left,
+                    crate::pets::Target::Friendly(crate::pets::Recipient::Player)
+                )
+            );
             assert_eq!(
                 (left, whole),
                 (paid.remaining, paid.windup - paid.windup / 2)

@@ -1,6 +1,6 @@
 //! re717: bake the monster TP move body clips (`FFXIMSMO`) for every model
-//! the engine's monster model table renders a species of the monster skill
-//! table with. `monster_skill_motions NEW.motions` (FFXI_DATA_DIR = owned
+//! the engine draws a monster with TP moves with: the authored families' and
+//! those LandSandBoat's lists give the others (`monster_skills::derived`). `monster_skill_motions NEW.motions` (FFXI_DATA_DIR = owned
 //! install). Prints each resolved request; a request no resource answers is
 //! reported (the move then plays without a body clip).
 //!
@@ -167,6 +167,77 @@ fn trusts(output: &std::path::Path) -> Result<(), String> {
     );
     Ok(())
 }
+/// One converted rig and the TP moves of every monster drawn with it.
+struct Rig {
+    /// The first species drawn with it, and the owned model.
+    species: &'static str,
+    model: u16,
+    /// An authored family and its skeleton's bones.
+    bones: Option<(&'static str, u16)>,
+    /// The moves' animations, and whether an authored family uses each.
+    animations: std::collections::BTreeMap<u16, bool>,
+}
+/// The rigs of the monsters with TP moves, by converted identity: the
+/// authored table's species, every species of LandSandBoat's lists under its
+/// own row, and each field spawn and called monster under the row it is drawn
+/// by (a species can have several models).
+fn rigs(
+    rows: &[asset_cache::monster_models::Row],
+) -> Result<std::collections::BTreeMap<u64, Rig>, String> {
+    use asset_cache::monster_models as mm;
+    let table = world_core::monster_skills::table();
+    let mut rigs = std::collections::BTreeMap::<u64, Rig>::new();
+    let mut add = |species: &'static str, family: &'static str, row: &mm::Row, own: bool| {
+        // The rig's first model in the table, as `--reactions` takes it (two
+        // models can convert to one rig).
+        let first = rows.iter().filter(|r| r.identity == row.identity);
+        let Some(model) = first.filter_map(|r| r.model).next() else {
+            return;
+        };
+        // A spawn of an authored species can have another model, which need
+        // not have the family's skeleton.
+        let authored = table.families.iter().find(|f| own && f.name == family);
+        let rig = rigs.entry(row.identity).or_insert(Rig {
+            species,
+            model,
+            bones: authored.map(|f| (f.name, f.bones)),
+            animations: Default::default(),
+        });
+        for s in table.skills(family) {
+            *rig.animations
+                .entry(s.definition().animation)
+                .or_insert(false) |= authored.is_some();
+        }
+    };
+    for (species, family) in &table.species {
+        let row = mm::lookup(rows, species).ok_or(format!("{species}: no monster model row"))?;
+        if row.model.is_none() {
+            return Err(format!("{species}: no owned model"));
+        }
+        add(species, family, row, true);
+    }
+    for (species, family) in table.derived_species() {
+        if let Some(row) = mm::lookup(rows, species) {
+            add(species, family, row, false);
+        }
+    }
+    let called = world_core::quest_spawns::table()?
+        .iter()
+        .map(|s| (s.id, s.name.as_str()));
+    for (id, name) in world_core::field_spawns::table()?
+        .iter()
+        .map(|s| (s.id, s.name.as_str()))
+        .chain(called)
+    {
+        if let (Some(family), Some(row)) = (
+            table.family_of_variant(name),
+            mm::lookup_actor(rows, id, name),
+        ) {
+            add(name, family, row, false);
+        }
+    }
+    Ok(rigs)
+}
 fn main() -> Result<(), String> {
     let output = std::path::PathBuf::from(
         std::env::args()
@@ -190,59 +261,61 @@ fn main() -> Result<(), String> {
     )
     .canonicalize()
     .map_err(|e| e.to_string())?;
-    let table = world_core::monster_skills::table();
     let rows = asset_cache::monster_models::table()?;
     let mut set = MonsterSkillMotions::default();
-    let mut seen = std::collections::BTreeSet::new();
-    for (species, family) in &table.species {
-        let row = asset_cache::monster_models::lookup(&rows, species)
-            .ok_or_else(|| format!("{species}: no monster model row"))?;
-        let model = row
-            .model
-            .ok_or_else(|| format!("{species}: no owned model"))?;
-        if !seen.insert(row.identity) {
-            continue;
-        }
-        let animations: Vec<u16> = table
-            .skills(family)
-            .iter()
-            .map(|s| s.definition().animation)
-            .collect();
-        let fam = table
-            .families
-            .iter()
-            .find(|f| f.name == *family)
-            .ok_or("family row")?;
+    let mut moves = msm::MoveFiles::open(&root)?;
+    for (identity, rig) in rigs(&rows)? {
+        let Rig { species, model, .. } = rig;
+        let animations: Vec<u16> = rig.animations.keys().copied().collect();
         // A model a patch changed so that it no longer bakes, or no longer
         // has its family's skeleton, is left out (its moves play without a
-        // body clip), with a compat row; the other species still bake.
-        let baked = msm::bake_model(&root, model, row.identity, &animations, false).and_then(|b| {
-            if usize::from(b.0.bones) == usize::from(fam.bones) {
-                Ok(b)
-            } else {
-                Err(format!(
-                    "model {model} has {} bones, family {family} {}",
-                    b.0.bones, fam.bones
-                ))
-            }
-        });
+        // body clip), with a compat row; the other species still bake. So is
+        // an authored family's move that no longer fits.
+        let baked = moves
+            .bake(model, identity, &animations, false)
+            .and_then(|b| match rig.bones {
+                Some((family, bones)) if b.0.bones != bones => Err(format!(
+                    "model {model} has {} bones, family {family} {bones}",
+                    b.0.bones
+                )),
+                _ => Ok(b),
+            })
+            .and_then(|(motions, report)| {
+                let broken = report
+                    .iter()
+                    .find_map(|(a, r)| rig.animations[a].then(|| r.as_ref().err()).flatten());
+                broken
+                    .map_or(Ok(()), |e| Err(e.clone()))
+                    .map(|()| (motions, report))
+            });
         let (motions, report) = match baked {
             Ok(baked) => baked,
             Err(error) => {
                 println!("SKIP {species} model={model}: {error}");
-                eprintln!(
-                    "{}",
-                    formats::client_profile::compat_line(
-                        "skill-motions",
-                        species,
-                        formats::client_profile::CompatStatus::Off,
-                        &format!("{error}; its TP moves play without a body clip on your install"),
-                    )
-                );
+                if rig.bones.is_some() {
+                    eprintln!(
+                        "{}",
+                        formats::client_profile::compat_line(
+                            "skill-motions",
+                            species,
+                            formats::client_profile::CompatStatus::Off,
+                            &format!(
+                                "{error}; its TP moves play without a body clip on your install"
+                            ),
+                        )
+                    );
+                }
                 continue;
             }
         };
-        for r in report {
+        for (animation, r) in report {
+            let r = match r {
+                Ok(r) => r,
+                Err(error) => {
+                    println!("LEFT OUT {species} model={model} animation={animation}: {error}");
+                    continue;
+                }
+            };
             for (want, tag, own) in &r.clips {
                 println!(
                     "CLIP {species} model={model} file={} request={} clip={} from={}",

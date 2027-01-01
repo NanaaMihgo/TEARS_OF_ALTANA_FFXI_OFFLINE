@@ -596,15 +596,15 @@ impl Table {
     pub fn derived_moves(&self) -> &[Move] {
         &self.derived.moves
     }
+    /// The derived species and their families, by name.
+    pub fn derived_species(&self) -> impl Iterator<Item = (&'static str, &'static str)> + '_ {
+        self.derived.species.iter().map(|(s, f)| (*s, *f))
+    }
     /// The derived families' names.
     pub fn derived_families(&self) -> Vec<&'static str> {
         let mut out: Vec<&'static str> = self.derived.moves.iter().map(|m| m.family).collect();
         out.dedup();
         out
-    }
-    /// How many species take a derived family.
-    pub fn derived_species(&self) -> usize {
-        self.derived.species.len()
     }
 }
 

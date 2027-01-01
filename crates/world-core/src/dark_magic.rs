@@ -150,6 +150,22 @@ impl Spell {
     pub fn label(self) -> &'static str {
         self.definition().label
     }
+    /// The spell's retail id.
+    pub fn native(self) -> u16 {
+        match self {
+            Self::AbsorbStr => 266,
+            Self::AbsorbDex => 267,
+            Self::AbsorbVit => 268,
+            Self::AbsorbAgi => 269,
+            Self::AbsorbInt => 270,
+            Self::AbsorbMnd => 271,
+            Self::AbsorbChr => 272,
+            Self::AbsorbTp => 275,
+            Self::AbsorbAccuracy => 242,
+            Self::DrainII => 246,
+            Self::DreadSpikes => 277,
+        }
+    }
     pub fn scroll_id(self) -> u32 {
         40129 + u32::from(self as u8)
     }

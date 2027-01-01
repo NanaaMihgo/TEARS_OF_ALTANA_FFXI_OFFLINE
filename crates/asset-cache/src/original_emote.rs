@@ -120,7 +120,7 @@ fn candidate_index(candidate: Candidate) -> Result<usize, String> {
 }
 
 fn decode(bytes: &[u8], emote: Emote, bones: usize) -> Result<[Motion; 2], String> {
-    let records = formats::rom::walk_chunks(bytes).map_err(|e| e.to_string())?;
+    let records = formats::rom::walk_chunks_raw_tags(bytes).map_err(|e| e.to_string())?;
     let programs =
         formats::effect::collect_type7_programs(bytes, &records).map_err(|e| e.to_string())?;
     let routines: Vec<_> = programs
@@ -950,7 +950,7 @@ fn decode_routine(
     routine: [u8; 4],
     bones: usize,
 ) -> Result<(crate::original_blend::Command, Vec<Motion>, Vec<Cue>), String> {
-    let records = formats::rom::walk_chunks(bytes).map_err(|e| e.to_string())?;
+    let records = formats::rom::walk_chunks_raw_tags(bytes).map_err(|e| e.to_string())?;
     let programs =
         formats::effect::collect_type7_programs(bytes, &records).map_err(|e| e.to_string())?;
     let routines: Vec<_> = programs.iter().filter(|(_, t, _)| *t == routine).collect();
@@ -1398,7 +1398,7 @@ impl<'a> Scoped<'a> {
             .is_ok_and(|expected| crate::external_decode::sha256(bytes) == expected)
     }
     pub(crate) fn new(bytes: &'a [u8]) -> Result<Self, String> {
-        let records = formats::rom::walk_chunks(bytes).map_err(|e| e.to_string())?;
+        let records = formats::rom::walk_chunks_raw_tags(bytes).map_err(|e| e.to_string())?;
         let programs =
             formats::effect::collect_type7_programs(bytes, &records).map_err(|e| e.to_string())?;
         let mut stack = Vec::new();

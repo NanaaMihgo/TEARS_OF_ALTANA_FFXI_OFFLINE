@@ -10284,7 +10284,7 @@ impl ApplicationHandler for App {
                                 })
                                 .unwrap_or(1);
                             // re887: the sun and moon (Dynamic lighting), not
-                            // in an indoor or underground area.
+                            // in an indoor or underground area or a Mog House.
                             let indoor_light = self.settings.graphics.indoor_light;
                             let indoor_area = weather_sample.is_some_and(|s| {
                                 let area = self
@@ -10295,7 +10295,7 @@ impl ApplicationHandler for App {
                                         state.area.as_ref().map(|a| a.binding().area_ordinal)
                                     });
                                 area.is_some_and(|area| weather::indoor(area, &s))
-                            });
+                            }) || state.room().is_some();
                             // Under a roof of the collision, or, where
                             // nobody rides (towns and dungeons), of the
                             // drawn scene.

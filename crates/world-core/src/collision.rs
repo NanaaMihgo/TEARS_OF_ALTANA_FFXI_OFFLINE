@@ -67,9 +67,11 @@ pub struct Rules {
     /// and a fall that hangs on faces it cannot stand on settles on the
     /// walkable ground beside it ([`Player::settle`]). Off for the
     /// authored rules, whose probes and verified poses stay as they were.
-    /// Original client, with it: a wall holds only from its front
-    /// ([`leaves`]).
     pub footing: bool,
+    /// Original client: a wall holds the player only from its front
+    /// ([`leaves`]). Pets and alter egos, which steer by themselves, are
+    /// held on both sides ([`Rules::FOLLOWER`]).
+    pub one_sided: bool,
 }
 impl Rules {
     /// Original client: an actor's default speed is 5.0 u/s; fall speed
@@ -83,6 +85,12 @@ impl Rules {
         glue: 0.4,
         analog: true,
         footing: true,
+        one_sided: true,
+    };
+    /// A pet's own body: the player's rules, held by a wall on both sides.
+    pub const FOLLOWER: Self = Self {
+        one_sided: false,
+        ..Self::ORIGINAL
     };
     /// Engine-authored rules used before the original's were read.
     pub const AUTHORED: Self = Self {
@@ -92,6 +100,7 @@ impl Rules {
         glue: 1.,
         analog: false,
         footing: false,
+        one_sided: false,
     };
 }
 /// Original client default running speed (units/s).
@@ -1792,8 +1801,8 @@ impl Player {
             Rules::AUTHORED,
         );
     }
-    /// The player's own body: original client movement rules. Status-specific
-    /// walking speed leaves gravity and simulation time unchanged.
+    /// A pet's own body ([`Rules::FOLLOWER`]). Status-specific walking speed
+    /// leaves gravity and simulation time unchanged.
     pub fn tick_with_stride(
         &mut self,
         world: &CollisionWorld,
@@ -1808,7 +1817,7 @@ impl Player {
             view_and_stride,
             dt,
             obstacles,
-            Rules::ORIGINAL,
+            Rules::FOLLOWER,
         );
     }
     pub fn tick_with_rules(
@@ -2195,14 +2204,14 @@ impl Player {
         for _ in 0..steps {
             let before = self.position;
             let down = Vec3::Y * (velocity * dt / steps as f32);
-            let mut candidate = world.slide_body(before, down, rules.footing);
+            let mut candidate = world.slide_body(before, down, rules.one_sided);
             let support = world
                 .ground(candidate.xz(), before.y + 0.01)
                 .filter(|g| g.height >= candidate.y);
             if let Some(ground) = support {
                 candidate.y = ground.height;
             }
-            let fits = if rules.footing {
+            let fits = if rules.one_sided {
                 world.can_step(before, candidate, 0.5)
             } else {
                 world.can_stand(candidate, 0.3)
@@ -2299,7 +2308,7 @@ impl Player {
                 let (sin, cos) = (side * turn as f32 * 10_f32.to_radians()).sin_cos();
                 let way = Vec3::new(step.x * cos + step.z * sin, 0., step.z * cos - step.x * sin);
                 let mut there = *self;
-                (there.try_move_glued(world, way * cos, obstacles, 0.5, rules.glue, true)
+                (there.try_move_glued(world, way * cos, obstacles, 0.5, rules)
                     && footed(there.position))
                 .then_some(there)
             });
@@ -2328,7 +2337,7 @@ impl Player {
             return false;
         }
         if self.motion == Motion::Grounded
-            && self.try_move_glued(world, delta, obstacles, 0.5, glue, rules.footing)
+            && self.try_move_glued(world, delta, obstacles, 0.5, rules)
         {
             return true;
         }
@@ -2373,14 +2382,14 @@ impl Player {
                 return false;
             }
         }
-        let candidate = world.slide_body(self.position, delta, rules.footing);
+        let candidate = world.slide_body(self.position, delta, rules.one_sided);
         // The original client's ground check ([`CollisionWorld::ground_below`])
         // would undo the frame of a step off an edge over nothing; checked
         // here per step as well, so that a step along such an edge slides
         // along it like a wall (the engine's slide) instead of stopping.
         if candidate.y > self.position.y + 1e-5
             || (rules.footing && self.motion == Motion::Grounded && !world.ground_below(candidate))
-            || !(if rules.footing {
+            || !(if rules.one_sided {
                 world.can_step(self.position, candidate, 0.5)
             } else {
                 world.can_stand(candidate, 0.3)
@@ -2454,7 +2463,7 @@ impl Player {
         obstacles: &[BodyObstacle],
         clearance: f32,
     ) -> bool {
-        self.try_move_glued(world, delta, obstacles, clearance, 1., false)
+        self.try_move_glued(world, delta, obstacles, clearance, Rules::AUTHORED)
     }
     fn try_move_glued(
         &mut self,
@@ -2462,9 +2471,9 @@ impl Player {
         delta: Vec3,
         obstacles: &[BodyObstacle],
         clearance: f32,
-        glue: f32,
-        planks: bool,
+        rules: Rules,
     ) -> bool {
+        let (glue, planks) = (rules.glue, rules.footing);
         if delta.length_squared() < 1e-12 {
             return false;
         }
@@ -2496,7 +2505,7 @@ impl Player {
         let candidate = Vec3::new(candidate.x, hit.height, candidate.z);
         let from = self.position;
         let fits = |at: Vec3| {
-            (if planks {
+            (if rules.one_sided {
                 world.can_step(from, at, clearance)
             } else {
                 world.can_stand_with_clearance(at, 0.3, clearance)
@@ -2568,6 +2577,8 @@ mod tests {
                 assert_eq!(out.motion, crate::falling::Motion::Grounded);
             }
             assert!(away(&walk(Vec3::ZERO, yaw, Rules::AUTHORED)) < s);
+            // A pet or an alter ego is held on both sides.
+            assert!(away(&walk(Vec3::ZERO, yaw, Rules::FOLLOWER)) < s);
             // From ten metres out, back toward the middle.
             let from = Vec3::new(10. * yaw.sin(), 0., 10. * yaw.cos());
             let held = walk(from, yaw, Rules::ORIGINAL);

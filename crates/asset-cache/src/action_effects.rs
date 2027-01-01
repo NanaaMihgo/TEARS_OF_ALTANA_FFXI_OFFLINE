@@ -56,6 +56,9 @@ pub struct Key {
     pub action: u16,
     pub race: u8,
 }
+/// Magic: a key's `action` is the spell's effect number
+/// (`world_core::spell_groups::animation`), not its id.
+pub const SPELL_CATEGORY: u8 = 4;
 /// Presentation-only cache namespace, never a host action category.
 pub const CAST_CATEGORY: u8 = 128;
 /// Presentation-only namespace for event-started actor-owned programs (for
@@ -297,15 +300,16 @@ pub struct Cache {
 }
 
 /// Whether an action's effects are the same for every race, so that a cache
-/// may keep race 1's entry for all: monster TP moves and job abilities (one
-/// file), and the dances, wards and effusions, whose per-race files differ
+/// may keep race 1's entry for all: spells, monster TP moves and job abilities
+/// (one file each), and the dances, wards and effusions, whose per-race files differ
 /// in the body clips and weapon trails (and, for an effusion, in a few
 /// timings) and hold the same particles and sounds.
 pub fn shared_by_races(category: u8) -> bool {
     use world_core::ability_effects as abilities;
     matches!(
         category,
-        world_core::monster_skills::CATEGORY
+        SPELL_CATEGORY
+            | world_core::monster_skills::CATEGORY
             | abilities::CATEGORY
             | abilities::DANCE_CATEGORY
             | abilities::WARD_CATEGORY
@@ -476,7 +480,7 @@ pub fn bake_actor(
             names,
             owned_mmb_calibration(&root)?,
         )?;
-    let records = formats::rom::walk_chunks(&bytes).map_err(|e| e.to_string())?;
+    let records = formats::rom::walk_chunks_raw_tags(&bytes).map_err(|e| e.to_string())?;
     let skeleton = records
         .iter()
         .find(|r| r.declared & 0x7f == 0x29)
@@ -685,7 +689,7 @@ fn weapon_trails(
     if named.is_empty() {
         return Ok(Vec::new());
     }
-    let records = formats::rom::walk_chunks(bytes).map_err(|e| e.to_string())?;
+    let records = formats::rom::walk_chunks_raw_tags(bytes).map_err(|e| e.to_string())?;
     let mut trails = std::collections::BTreeMap::new();
     for tag in named {
         let found = records

@@ -957,6 +957,7 @@ impl Owned {
             transfers: Default::default(),
             abilities: Vec::new(),
             held: Vec::new(),
+            other: None,
         };
         for (id, pose, entity, generation) in [
             (source_id, source, 0, source_generation),
@@ -1496,6 +1497,7 @@ mod owned_tests {
             transfers: Default::default(),
             abilities: Vec::new(),
             held: Vec::new(),
+            other: None,
         }
     }
     fn send(host: &mut Authority, command: Command) -> bool {

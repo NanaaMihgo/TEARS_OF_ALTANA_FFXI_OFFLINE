@@ -9,6 +9,9 @@ use crate::field_drops as fd;
 use crate::inventory::Item;
 
 fn area(zone: u16, at: glam::Vec3) -> Authority {
+    area_with(zone, at, vec![])
+}
+fn area_with(zone: u16, at: glam::Vec3, actors: Vec<crate::area::Actor>) -> Authority {
     const H: f32 = 40.;
     let (x, y, z) = (at.x, at.y, at.z);
     let collision = CollisionWorld::new([
@@ -29,7 +32,7 @@ fn area(zone: u16, at: glam::Vec3) -> Authority {
                 entity_source: 91,
                 area_source: 97,
             },
-            vec![],
+            actors,
             at,
         )
         .unwrap(),
@@ -318,4 +321,54 @@ fn a_fished_monster_drops_its_templates_items() {
     assert!(crate::quest_spawns::spawn(pugil).is_some());
     let mut h = area(105, glam::Vec3::ZERO);
     assert!(kill(&mut h, pugil, 500).is_empty());
+}
+
+/// A hare an area plan holds itself drops what the zone's hares do, crystals
+/// under Signet among it; the plan's own drop for it is not paid twice.
+#[test]
+fn a_plans_own_monster_drops_what_its_kind_does() {
+    const OWN: u32 = 0x0106_4006;
+    let hare = spawn(100, "Forest Hare");
+    assert!(fd::source(OWN).is_none());
+    let crystal = crate::inventory::crystal(fd::source(hare.id).unwrap().element).unwrap();
+    let held = |name: &str| {
+        area_with(
+            100,
+            hare.home,
+            vec![crate::area::Actor {
+                id: OWN,
+                source_row: 6,
+                name: name.into(),
+                home: hare.home + glam::Vec3::X * 8.,
+                radius: 0.3,
+                height: 1.2,
+                role: crate::area::Role::Hostile,
+            }],
+        )
+    };
+    let mut h = held("Forest Hare");
+    h.state.as_mut().conquest.bestow(u64::MAX);
+    let got = kill(&mut h, OWN, 1000);
+    let count = |got: &[Item], item| got.iter().filter(|i| **i == item).count();
+    assert!((430..620).contains(&count(&got, crystal)));
+    assert!(count(&got, Item::RabbitHide) > 100);
+    let plan = crate::area_loot::Definition::new(
+        h.state.area.as_ref().unwrap(),
+        vec![crate::area_loot::Drop {
+            actor: OWN,
+            material: crate::area_loot::Material::RabbitHide,
+            count: 1,
+        }],
+    )
+    .unwrap();
+    let state = h.state.as_mut();
+    state.area_loot = crate::area_loot::Binding::new(&plan);
+    state.area_loot_def = Some(std::sync::Arc::new(plan));
+    let got = kill(&mut h, OWN, 300);
+    assert_eq!(count(&got, Item::RabbitHide), 0);
+    assert!(count(&got, crystal) > 100);
+    // A mission's own opponent, whose name no field spawn has, drops nothing.
+    let mut h = held("Fixture opponent");
+    h.state.as_mut().conquest.bestow(u64::MAX);
+    assert!(kill(&mut h, OWN, 200).is_empty());
 }

@@ -484,33 +484,6 @@ pub struct AbilityUse {
     pub target: Option<u32>,
 }
 // Presentation can inspect authority state but cannot mutate it through deref.
-/// A Geomancy spell or Foil being cast at tick `now`: its retail id and the
-/// ticks left.
-fn geomancy_cast(cast: world_core::expansion_runtime::Casting, now: u64) -> Option<(u16, u16)> {
-    use world_core::expansion_runtime::Intent;
-    let id = match cast.intent {
-        Intent::Cast(index) => world_core::geomancy::spell(index)?.id,
-        Intent::Foil => world_core::rune_fencer::FOIL_SPELL,
-        Intent::Ability(_) | Intent::Rune(_) => return None,
-    };
-    let left = cast.ready_at.saturating_sub(now);
-    Some((id, left.min(u64::from(u16::MAX)) as u16))
-}
-#[cfg(test)]
-#[test]
-fn a_geomancy_cast_tells_its_spell_and_time_left() {
-    use world_core::expansion_runtime::{Casting, Intent};
-    let cast = |intent| Casting {
-        intent,
-        ready_at: 100,
-        target: None,
-        mp: 0,
-    };
-    let id = world_core::geomancy::spell(0).unwrap().id;
-    assert_eq!(geomancy_cast(cast(Intent::Cast(0)), 40), Some((id, 60)));
-    assert_eq!(geomancy_cast(cast(Intent::Foil), 120), Some((840, 0)));
-}
-
 impl std::ops::Deref for PlayState {
     type Target = State;
     fn deref(&self) -> &State {
@@ -1189,23 +1162,12 @@ impl PlayState {
         };
         real.or(legacy).unwrap_or(CastPhase::Idle)
     }
-    /// The song, ninjutsu, Blue Magic or Geomancy under way: its retail id
+    /// The cast under way outside the spell book (a song, ninjutsu, Blue
+    /// Magic, Geomancy, a helix, a summoning, dark magic): its retail id
     /// and the ticks left.
     pub fn other_cast(&self) -> Option<(u16, u16)> {
-        if !self.online() {
-            return None;
-        }
-        let song = self
-            .bard_runtime
-            .pending(world_core::bard_music::Source::Player)
-            .map(|p| (p.quote.song.native(), p.remaining));
-        let ninjutsu = || {
-            let cast = self.ninja_runtime.pending()?;
-            Some((cast.quote.native, cast.remaining))
-        };
-        song.or_else(ninjutsu)
-            .or_else(|| self.blue_book.pending())
-            .or_else(|| geomancy_cast(self.expansion.casting?, self.clock.ticks()))
+        let cast = self.online().then(|| self.other_magic()).flatten()?;
+        Some((cast.spell, cast.left))
     }
     /// Stage S4b: the engine-authored cast family of the spell being cast
     /// (or last cast): by the spell's retail id range

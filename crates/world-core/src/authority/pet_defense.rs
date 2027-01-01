@@ -943,7 +943,7 @@ pub(super) fn physical_reactions(
                     state.clock.ticks(),
                     crate::battle::Kind::Healed {
                         amount: healed,
-                        source: crate::battle::Source::Real(crate::spellbook::Spell::Drain),
+                        source: crate::battle::Source::Lingering(crate::spellbook::Spell::Drain),
                     },
                 );
             }

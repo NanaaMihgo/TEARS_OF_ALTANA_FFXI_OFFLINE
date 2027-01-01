@@ -477,6 +477,16 @@ pub fn spawn(id: u32) -> Option<&'static Spawn> {
     index.get(&id).map(|&i| &table[i])
 }
 
+/// The field spawn monster `id` of `zone` is, or is one more of: the area
+/// plans hold some of a zone's ordinary monsters themselves (the camps the
+/// engine had before this table), which are the field spawns of their name
+/// there in everything but their row. `None` for a mission's, quest's or
+/// battlefield's own opponent, whose name no field spawn of the zone has.
+pub fn kin(zone: u16, id: u32, name: &str) -> Option<&'static Spawn> {
+    spawn(id)
+        .or_else(|| zone_spawns(zone).find(|s| s.condition == Condition::Always && s.name == name))
+}
+
 /// Whether field spawn `id` is outside its hour window at `clock` (not
 /// up: neither shown nor engaged; re752), or (re764) a weather spawn whose
 /// element its zone's weather does not bring now. Spawns without a window

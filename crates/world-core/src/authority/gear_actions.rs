@@ -6,6 +6,16 @@ use crate::{
     party::Member,
 };
 
+/// A cast the spell book does not hold ([`State::other_magic`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct OtherMagic {
+    /// The retail spell id.
+    pub spell: u16,
+    /// The ticks left of its casting time.
+    pub left: u16,
+    pub target: crate::pets::Target,
+}
+
 impl State {
     /// The worn kept gear's sum of a modifier, set and latent bonuses
     /// included, and what else gives it (`State::other_bonus`).
@@ -476,6 +486,65 @@ impl State {
     pub(crate) fn song_cast_off(&self) -> u32 {
         let own = self.gear(Mod::SongCast).clamp(0, 50) as u32;
         100 - (100 - own) * (100 - self.fast_cast()) / 100
+    }
+    /// The player's cast outside the spell book, as the presentation needs
+    /// it: its retail spell id, the ticks left and whom it is cast on.
+    pub fn other_magic(&self) -> Option<OtherMagic> {
+        use crate::pets::{Recipient, Target};
+        let own = Target::Friendly(Recipient::Player);
+        let foe = || self.combat_target().map_or(own, Target::Enemy);
+        let of = |spell, left, target| {
+            Some(OtherMagic {
+                spell,
+                left,
+                target,
+            })
+        };
+        if let Some(c) = self.dark_magic.cast() {
+            let target = c.target.map_or(own, Target::Enemy);
+            return of(c.spell.native(), c.remaining, target);
+        }
+        if let Some(p) = self.summoner.summon() {
+            return of(crate::spell_groups::SUMMON, p.remaining, own);
+        }
+        if let Some(p) = self.ninja_runtime.pending() {
+            use crate::ninja_catalog::{by_native, Kind};
+            let hostile = by_native(p.quote.native)
+                .is_some_and(|n| matches!(n.family.kind(), Kind::Elemental | Kind::Enfeebling));
+            let target = if hostile { foe() } else { own };
+            return of(p.quote.native, p.remaining, target);
+        }
+        if let Some((native, left)) = self.blue_book.pending() {
+            const ENEMY: u8 = 32;
+            let hostile =
+                crate::blue_catalog::by_native(native).is_some_and(|b| b.targets & ENEMY != 0);
+            return of(native, left, if hostile { foe() } else { own });
+        }
+        if let Some((index, left)) = self.scholar_state.helix_pending() {
+            return of(crate::scholar::HELIX[usize::from(index)].0, left, foe());
+        }
+        if let Some(p) = self.bard_runtime.pending(crate::bard_music::Source::Player) {
+            use crate::bard_music::Aim;
+            let target = match p.aim {
+                Aim::Hostile(key) | Aim::BeneficialEnemy(key) => key.target,
+                Aim::Friendly(r) => Target::Friendly(r),
+                Aim::Party | Aim::EnemyParty => own,
+            };
+            return of(p.quote.song.native(), p.remaining, target);
+        }
+        let cast = self.expansion.casting?;
+        let left = cast.ready_at.saturating_sub(self.clock.ticks());
+        let left = left.min(u64::from(u16::MAX)) as u16;
+        match cast.intent {
+            crate::expansion_runtime::Intent::Cast(index) => {
+                let spell = crate::geomancy::spell(index)?;
+                let on_foe = spell.kind == crate::geomancy::Kind::Geo && spell.effect.hostile();
+                let target = cast.target.filter(|_| on_foe).map_or(own, Target::Enemy);
+                of(spell.id, left, target)
+            }
+            crate::expansion_runtime::Intent::Foil => of(crate::rune_fencer::FOIL_SPELL, left, own),
+            _ => None,
+        }
     }
     /// The player's cast outside the spell book (ninjutsu, blue and dark
     /// magic, a song, a summoning): its name, the ticks left and the ticks it

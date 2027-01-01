@@ -245,7 +245,7 @@ pub fn bake(root: &Path, cache: &action_effects::Cache) -> Result<(ActionMotions
         for e in cache.entries.iter().filter(|e| {
             e.key.race == 1
                 && race as u8 != 1
-                && e.key.category != world_core::monster_skills::CATEGORY
+                && baked(e.key.category)
                 && action_effects::shared_by_races(e.key.category)
         }) {
             let file = e.motion_file(race as u8);

@@ -19,7 +19,12 @@ pub enum Source {
     Benediction,
     CompanionCure,
     BardSong,
+    /// A cast of the spell.
     Real(crate::spellbook::Spell),
+    /// What a spell still does after its cast: each tick of Dia, Bio, a
+    /// poison or an elemental debuff, and the HP Dread Spikes or a samba
+    /// drains. It is no cast, so its effect is not played.
+    Lingering(crate::spellbook::Spell),
     Prototype(crate::magic::Spell),
     /// re717: a monster TP move (an incoming result).
     MonsterSkill(crate::monster_skills::Skill),
@@ -42,7 +47,7 @@ impl Source {
             Self::Benediction => "Benediction",
             Self::CompanionCure => "Companion Cure",
             Self::BardSong => "Bard song",
-            Self::Real(spell) => spell.definition().label,
+            Self::Real(spell) | Self::Lingering(spell) => spell.definition().label,
             Self::Prototype(spell) => spell.label(),
             Self::MonsterSkill(skill) => skill.name(),
         }

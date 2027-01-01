@@ -204,6 +204,24 @@ fn blue_magic_interrupts_without_refund_and_refuses_without_mp_or_target() {
     assert!(!send(&mut idle, Command::CastBlueMagic(foot)), "no target");
 }
 
+/// Blue Magic on a selected enemy begins the fight, as every other spell
+/// does; a spell on oneself does not.
+#[test]
+fn hostile_blue_magic_begins_the_fight() {
+    for (name, fight) in [("Foot Kick", true), ("Pollen", false)] {
+        let mut h = blue(10);
+        let spell = native(name);
+        h.state.blue_book.learn(spell).unwrap();
+        assert!(send(&mut h, Command::SetBlueSpell(spell)));
+        h.state.magic.mana = crate::resources::caps(h.state.career).mp;
+        h.state.health.hp = 1;
+        assert!(send(&mut h, Command::SelectTarget(Some(ENEMY))));
+        assert_eq!(h.state.combat_target(), None);
+        assert!(send(&mut h, Command::CastBlueMagic(spell)), "{name}");
+        assert_eq!(h.state.combat_target(), fight.then_some(ENEMY), "{name}");
+    }
+}
+
 #[test]
 fn a_set_magical_blue_spell_resolves_through_the_shared_nuke_path() {
     let mut h = blue(10);

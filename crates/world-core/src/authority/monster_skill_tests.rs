@@ -831,3 +831,26 @@ fn a_species_outside_the_authored_table_uses_a_derived_move() {
         }
     }
 }
+
+/// An ordinary monster an area plan holds itself is one of the zone's field
+/// monsters of its name: it uses their TP moves and counts for the zone's
+/// training regime. Entity 0x01064006 is no field spawn's.
+#[test]
+fn a_plans_own_monster_is_one_of_its_zones_kind() {
+    use crate::regimes as rg;
+    assert!(crate::field_spawns::spawn(RABBIT).is_none());
+    let mut h = field("Scarab Beetle");
+    assert!(super::monster_skill_actions::derived_family(&h.state, RABBIT).is_some());
+    h.state.health.hp = h.state.resource_caps().hp;
+    h.state
+        .monster_tp
+        .credit(RABBIT, crate::monster_skills::THRESHOLD);
+    assert!((0..1800).any(|_| {
+        h.advance(1. / 60.).unwrap();
+        h.state.monster_tp.uses(RABBIT) == 1
+    }));
+    // Page 3 of West Ronfaure's book: five Scarab Beetles and a Funguar.
+    h.state.regime = Some(rg::Active::new(rg::page(100, 3).unwrap()));
+    super::regime_actions::defeat(&mut h.state, true, RABBIT);
+    assert_eq!(h.state.regime.unwrap().killed, [1, 0, 0, 0]);
+}

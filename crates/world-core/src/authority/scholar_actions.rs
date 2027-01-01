@@ -161,18 +161,18 @@ impl Authority {
     /// A Helix on the engaged target: the policy, a Scholar at its
     /// level, an able caster, MP and a clear Helix recast; MP and recast are
     /// paid at begin.
-    pub(super) fn cast_helix(&mut self, index: u8) -> bool {
+    pub(super) fn cast_helix(&mut self, index: u8) -> Result<bool, String> {
         if self
             .state
             .scholar_menu_blocker(Command::CastHelix(index), self.movement != Vec2::ZERO)
             .is_some()
         {
-            return false;
+            return Ok(false);
         }
 
         let s = &mut self.state;
         let Some(&(_, level, _)) = crate::scholar::HELIX.get(usize::from(index)) else {
-            return false;
+            return Ok(false);
         };
         let career_level = crate::melee_skills::job_level(s.career, crate::jobs::Job::Scholar);
         let mp = crate::scholar::helix_mp_of(usize::from(index), career_level);
@@ -181,16 +181,16 @@ impl Authority {
             || career_level < level
             || self.movement != Vec2::ZERO
             || helix_blocked(s)
-            || s.combat_target().is_none()
             || s.magic.mana < mp
         {
-            return false;
+            return Ok(false);
         }
         if !s.scholar_state.begin_helix(usize::from(index)) {
-            return false;
+            return Ok(false);
         }
         s.magic.mana -= mp;
-        true
+        self.meet_cast_target()?;
+        Ok(true)
     }
 }
 
@@ -605,12 +605,14 @@ impl State {
                 self.health.hp > 0 && !self.player_action_blocked() && clocks.arm(a, level)
             }
             Command::CastHelix(i) => {
+                if let Some(reason) = self.hostile_cast_blocker(20.) {
+                    return Some(reason);
+                }
                 s::HELIX
                     .get(usize::from(i))
                     .is_some_and(|(_, required, _)| level >= *required)
                     && !moving
                     && !helix_blocked(self)
-                    && self.combat_target().is_some()
                     && self.magic.mana >= s::helix_mp_of(usize::from(i), level)
                     && clocks.begin_helix(usize::from(i))
             }

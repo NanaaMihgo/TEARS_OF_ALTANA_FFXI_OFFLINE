@@ -521,7 +521,10 @@ impl PlayState {
                 item_label(item),
                 match command {
                     Command::EquipWeapon(_) | Command::EquipSlot { .. } => "Equip",
-                    Command::LearnRealScroll(_) | Command::LearnScroll(_) => "Learn",
+                    Command::LearnRealScroll(_)
+                    | Command::LearnScroll(_)
+                    | Command::LearnNinjutsu(_)
+                    | Command::LearnBardSong(_) => "Learn",
                     _ => "Use",
                 }
             )

@@ -34,6 +34,18 @@ each part of its floor is on) from the install's area files;
 of its walkable floor the committed table gives a map and a square, and how
 much of that agrees with the area file.
 
+`action_effects <NEW out | --plan> <group>...` bakes the effects of actions
+(an absolute path for `out`). Its groups are `weaponskills`,
+`classic-bodies` and `body-abilities` (abilities whose effect is a clip file
+of each body), `casts` (the casting routine of each kind of magic),
+`provoke`, `classic-abilities`, `expansion` and `extra-abilities` (the other
+abilities), `spells` (every spell, song, ninjutsu, Blue Magic and Geomancy
+the engine casts, by the number of its effect file, which is not its spell
+id), `monsterskills`, `derivedskills` (the TP moves of every other monster
+family), `trustskills` and `petskills`. `races:1` keeps the
+groups after it once instead of once for each body. `--plan` prints what it
+would bake. The recipe is `scripts/game-recipe/effects.bakes`.
+
 Many bakes also have a `check` mode that validates a cache they wrote.
 
 `fall_survey --out <NEW dir> [--cell M] [--max-cells N] [--threads N]

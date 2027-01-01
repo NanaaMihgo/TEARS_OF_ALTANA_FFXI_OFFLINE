@@ -256,7 +256,9 @@ that reaches an enemy, ends all; so does an enemy's blow, shot, spell or move
 that does damage or whose ailment takes hold, whether Sneak came from the
 spell, Silent Oil or Spectral Jig. ENGINE: a swing that misses ends nothing
 (LandSandBoat ends them for a miss too), and talking to somebody, trading or
-opening something ends Invisible. Poison and the like end nothing. A
+opening something ends Invisible. Poison and the like end nothing. Tonko and
+Monomi hide the ninja the same way (ENGINE: for the five minutes of Invisible
+and Sneak; LandSandBoat gives seven, and ten for Tonko: Ni). A
 companion loses its own by the same rules, without a line in the log.
 
 Monsters and the player walk through each other, as in the original;
@@ -300,7 +302,18 @@ the original client does: a song sings with no instrument (or with a
 ranged item of another kind) and has a pose for each of the two
 instrument classes; geomancy has one for the handbell and one without
 it. A cast motion cache baked before songs and geomancy keeps the generic
-cast for them until it is baked again. The song without an instrument was
+cast for them until it is baked again. The effect of a cast is the
+original's own: the casting routine of its kind of magic (the circle, the
+light and the sound while it is cast; geomancy has none yet) and, as it
+completes, the effect file the spell names (`world_core::spell_groups`,
+from LandSandBoat's spell table), for the spells of the spell book, songs,
+ninjutsu, Blue Magic, dark magic, helices, geomancy and summoning. Both
+need the builder's `effects:ui/actions.effects` step; Fire, Fire II, Firaga,
+Thunder II, Blizzard II, Bio II and Sleepga were looked at in the game, the
+others are checked by tests and by the bake. The heat haze of the fire
+spells is drawn for Fire only. The damage a spell goes on doing (Dia, Bio,
+poison) and what Dread Spikes or a samba gives back show their numbers
+without the spell's effect. The song without an instrument was
 looked at in a window; the others are checked by tests.
 A Trust is called with the summoning cast clips, which the original's
 Trust cast routines play (`docs/research/cast-families.md`), and with
@@ -2453,16 +2466,20 @@ third of the HP it had left as fire damage (ENGINE: the game's own figures;
 LandSandBoat's are higher), lowered by a resist roll, Barfire, fire
 resistance, Shell and magic defence, and the fight pays experience and drops
 as any other. Bomb clusters do not use theirs yet.
-Outside thirteen families, TP moves show in the log and
-in their results but play no animation or effect yet, their strength is
-the engine's estimate from LandSandBoat's data, and a status the engine
-does not have (Doom, Flash, Elegy and others) is left out. Slow, Weight,
+Every family's TP moves play their original effect and the monster's own
+motion (a few models the engine cannot fit a move's motion to, as some of
+the younger Quadav, play the effect alone). Outside thirteen families their
+strength is the engine's estimate from LandSandBoat's data, and a status the
+engine does not have (Doom, Flash, Elegy and others) is left out. Slow, Weight,
 Plague, Curse, Terror, Amnesia, Charm and Max HP Down act on the player
 (`world_core::authority::ailment_actions`): Erase, Viruna, Cursna and Holy
 Water end those LandSandBoat lets them; Charm holds its victim still for at
 most 15 seconds (ENGINE: there is no party to turn on). Only
-field and quest monsters use them; a mission battlefield's opponents
-outside the thirteen families still use none. The Promathia and Aht
+field and quest monsters use them (an area plan's own camp monster is the
+field monster of its name, `world_core::field_spawns::kin`, for its TP
+moves, drops, crystals, training regimes, patrols and caskets; its body
+size and its resistance to elements are still the default ones); a mission battlefield's
+opponents outside the thirteen families still use none. The Promathia and Aht
 Urhgan fields and dungeons, Castle Zvahl, The Sanctuary of Zi'Tah and the
 other mission areas now hold LandSandBoat's field monsters, but not the
 species whose models do not convert (about 440 spawns, among them Aht

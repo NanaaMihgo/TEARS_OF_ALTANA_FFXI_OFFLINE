@@ -342,7 +342,7 @@ pub(super) fn tick(state: &mut State) -> Result<(), String> {
                     opponent: round.opponent,
                     outgoing: true,
                     amount,
-                    source: crate::battle::Source::Real(Spell::decode(effect.spell)?),
+                    source: crate::battle::Source::Lingering(Spell::decode(effect.spell)?),
                     braced: false,
                 },
             );

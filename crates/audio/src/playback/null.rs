@@ -189,7 +189,9 @@ mod tests {
                 let bytes = std::fs::read(file.path()).unwrap();
                 std::fs::remove_file(file.path()).unwrap();
                 let samples = bytes
-                    .chunks_exact(2)
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
                     .map(|b| i16::from_le_bytes([b[0], b[1]]));
                 loudest = loudest.max(samples.max().unwrap_or(0));
             }
