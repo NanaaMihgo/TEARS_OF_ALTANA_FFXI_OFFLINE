@@ -1191,20 +1191,11 @@ impl PlayState {
 
     fn field_cast(&self) -> Option<(String, u16)> {
         let progress = |done: u32, total: u32| (done.min(total) * 1000 / total.max(1)) as u16;
-        if let Some(cast) = self.summoner.summon() {
+        // Every cast outside the spell book, its time as Fast Cast leaves it.
+        if let Some((name, left, whole)) = self.other_cast_left() {
             return Some((
-                cast.summon.label().into(),
-                progress(
-                    u32::from(cast.windup - cast.remaining),
-                    u32::from(cast.windup),
-                ),
-            ));
-        }
-        if let Some(cast) = self.dark_magic.cast() {
-            let total = u32::from(cast.spell.definition().cast_ticks);
-            return Some((
-                cast.spell.label().into(),
-                progress(total.saturating_sub(u32::from(cast.remaining)), total),
+                name.into(),
+                progress(u32::from(whole - left.min(whole)), u32::from(whole)),
             ));
         }
         if self.medicine.busy(0) {

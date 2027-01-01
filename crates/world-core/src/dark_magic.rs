@@ -441,6 +441,19 @@ impl State {
         self.recasts[spell.index()] = spell.definition().recast_ticks;
         true
     }
+    /// Fast Cast: the spell just begun starts as many ticks on as the percent
+    /// takes off, so its clocks stay those of its definition.
+    pub fn hurry(&mut self, percent: u32) {
+        let Some(cast) = self.cast().filter(|_| !self.released) else {
+            return;
+        };
+        let ahead = crate::real_magic::ahead(cast.remaining, percent);
+        let recast = &mut self.recasts[cast.spell.index()];
+        if cast.remaining > ahead && *recast > ahead {
+            self.cast_ticks -= ahead;
+            *recast -= ahead;
+        }
+    }
     pub fn cancel(&mut self) -> bool {
         let changed = self.cast_spell != 0;
         if let Some(cast) = self.cast().filter(|_| !self.released) {

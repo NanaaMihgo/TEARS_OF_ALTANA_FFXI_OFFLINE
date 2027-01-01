@@ -313,9 +313,15 @@ pub struct LightRig {
     /// doubling), with fog mixed in encoded values, and the result is
     /// decoded once. `false` keeps the linear-light rig (creation preview).
     pub display_referred: bool,
+    /// ENGINE: how much a display-referred rig brightens what it lit, 0 (the
+    /// original) to [`Self::MAX_LIFT`]: a dark surface by `1 + lift` times,
+    /// a brighter one by less, a full one not at all. The fog keeps its
+    /// colour. Interiors use it, whose baked shading swallows any light.
+    pub lift: f32,
 }
 
 impl LightRig {
+    pub const MAX_LIFT: f32 = 4.;
     /// The creation preview's camera-relative rig (camera space: x right,
     /// y up, z toward the viewer): three grey key/fill lights and a headlight,
     /// with no ambient term.
@@ -345,6 +351,7 @@ impl LightRig {
             }),
             ambient,
             display_referred: false,
+            lift: 0.,
         }
     }
 
@@ -370,7 +377,8 @@ impl LightRig {
             .lights
             .iter()
             .all(|(d, c)| c.iter().all(|v| *v == 0.) || Vec3::from(*d).length_squared() >= 1e-12);
-        if finite && nonnegative && directed {
+        let lift = (0. ..=Self::MAX_LIFT).contains(&self.lift);
+        if finite && nonnegative && directed && lift {
             Ok(())
         } else {
             Err("invalid light rig".into())
@@ -389,7 +397,12 @@ impl LightRig {
             globals.rig_dirs[i] = [d.x, d.y, d.z, 0.];
             globals.rig_colors[i] = [colour[0], colour[1], colour[2], 0.];
         }
-        let mode = if rig.display_referred { 2. } else { 1. };
+        // Above 2: a display-referred rig's lift.
+        let mode = if rig.display_referred {
+            2. + rig.lift
+        } else {
+            1.
+        };
         globals.rig_ambient = [rig.ambient[0], rig.ambient[1], rig.ambient[2], mode];
     }
 }
@@ -4411,6 +4424,7 @@ mod tests {
             ],
             ambient: [0.2; 3],
             display_referred: false,
+            lift: 0.,
         };
         actor.set_light_rig(Some(single)).unwrap();
         let expected = 0.2 + 0.5 * std::f32::consts::FRAC_1_SQRT_2;
@@ -4426,6 +4440,7 @@ mod tests {
         // of white, not its linear-light encoding; a sum above 2 saturates.
         let display = LightRig {
             display_referred: true,
+            lift: 0.,
             ..single
         };
         actor.set_light_rig(Some(display)).unwrap();

@@ -23,6 +23,8 @@
 #   sql/mob_droplist.sql at LandSandBoat commit 8b86eb22dfce75f4883a133f148a729abe9c16f4
 #   (drop lists 1002 and 1302: Imp Wing 15 % or 24 %, Imp Horn 5 %; the Despoil rows
 #   left out).
+# ENGINE-AUTHORED: Lord of Onzozo's Kraken Club (213, roll 4) and its 1 %; the
+#   commit above gives it none.
 15	Gneiss_Leech	0	100	2903:1000
 15	Gneiss_Leech	1	150	924:1000
 15	Gneiss_Leech_Small	0	100	2903:1000
@@ -14300,6 +14302,7 @@
 213	Lord_of_Onzozo	1	150	4484:1000
 213	Lord_of_Onzozo	2	150	4484:1000
 213	Lord_of_Onzozo	3	50	18852:1000
+213	Lord_of_Onzozo	4	10	17440:1000
 213	Narasimha	0	240	1163:1000
 213	Narasimha	1	1000	1293:1000
 213	Narasimha	2	150	1293:1000

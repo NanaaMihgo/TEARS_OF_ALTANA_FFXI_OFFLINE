@@ -118,6 +118,7 @@ enum Row {
     Occlusion,
     Bloom,
     BloomIntensity,
+    IndoorLight,
     /// How far other actors are drawn.
     DrawDistance,
     Weather,
@@ -273,6 +274,7 @@ fn page_rows(page: Page) -> Vec<Row> {
             Row::Occlusion,
             Row::Bloom,
             Row::BloomIntensity,
+            Row::IndoorLight,
             Row::DrawDistance,
             Row::Weather,
             Row::Sky,
@@ -669,9 +671,11 @@ impl Menu {
                 // The bloom intensity is a fine-tune the presets keep, and
                 // dynamic lighting (re887) has its own switch.
                 let intensity = s.graphics.bloom_intensity;
+                let indoor = s.graphics.indoor_light;
                 let dynamic = s.graphics.dynamic;
                 s.graphics = next.graphics().unwrap();
                 s.graphics.bloom_intensity = intensity;
+                s.graphics.indoor_light = indoor;
                 s.graphics.dynamic = dynamic;
             }
             Row::Rim => s.graphics.rim_lighting = !s.graphics.rim_lighting,
@@ -694,6 +698,9 @@ impl Menu {
             Row::BloomIntensity => {
                 s.graphics.bloom_intensity =
                     step(s.graphics.bloom_intensity, BLOOM_INTENSITY_RANGE, forward)
+            }
+            Row::IndoorLight => {
+                s.graphics.indoor_light = step(s.graphics.indoor_light, INDOOR_LIGHT_RANGE, forward)
             }
             Row::DrawDistance => {
                 s.draw_distance = cycle(&DrawDistance::ALL, s.draw_distance, forward)
@@ -998,6 +1005,7 @@ impl Menu {
             }
             Row::Master
             | Row::BloomIntensity
+            | Row::IndoorLight
             | Row::LightStrength
             | Row::LightRange
             | Row::ShadowStrength
@@ -1083,6 +1091,7 @@ impl Menu {
             Row::Bloom => "Bloom".into(),
             Row::DrawDistance => "Draw distance".into(),
             Row::BloomIntensity => "Bloom intensity".into(),
+            Row::IndoorLight => "Indoor light".into(),
             Row::Weather => "Weather effects".into(),
             Row::Sky => "Sky".into(),
             Row::Clouds => "Modern cloud quality".into(),
@@ -1202,6 +1211,10 @@ impl Menu {
             Row::Occlusion => on(s.graphics.ambient_occlusion),
             Row::Bloom => on(s.graphics.bloom),
             Row::BloomIntensity => format!("{}%", s.graphics.bloom_intensity),
+            Row::IndoorLight => match s.graphics.indoor_light {
+                0 => "Original".into(),
+                n => format!("{n}%"),
+            },
             Row::DrawDistance => s.draw_distance.label().into(),
             Row::Weather => s.atmosphere.weather.label().into(),
             Row::Sky => s.atmosphere.sky.label().into(),
@@ -1379,6 +1392,10 @@ impl Menu {
             }
             Row::BloomIntensity => {
                 "Applies now while Bloom is on. 100% is the default glow, 0% none, 200% twice as strong."
+                    .into()
+            }
+            Row::IndoorLight => {
+                "Applies now. How much brighter than the original caves, dungeons and halls are drawn. Original is the game's own light; 300% is three times the usual lift."
                     .into()
             }
             Row::DrawDistance => {

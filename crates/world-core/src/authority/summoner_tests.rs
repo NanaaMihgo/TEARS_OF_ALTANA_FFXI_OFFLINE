@@ -218,6 +218,28 @@ fn summoner_unearned_and_occupied_summons_are_atomic_and_paid_cast_continue_neve
     assert!(!send(&mut h, Command::SummonAvatar(Summon::Carbuncle)));
     assert_eq!(h.checkpoint(), before);
 }
+/// Fast Cast shortens a summoning, with and without the tempo receipts.
+#[test]
+fn fast_cast_shortens_a_summoning() {
+    use crate::authority::gear_actions::given;
+    for fixture in [fixture, tempo_fixture] {
+        given::during(&[(crate::gear_mods::Mod::FastCast, 50)], || {
+            let mut h = fixture();
+            h.state.summoner_rewards.learn(Summon::Ifrit);
+            assert!(send(&mut h, Command::SummonAvatar(Summon::Ifrit)));
+            let (_, left, whole) = h.state.other_cast_left().unwrap();
+            let paid = h.state.summoner.summon().unwrap();
+            assert_eq!(
+                (left, whole),
+                (paid.remaining, paid.windup - paid.windup / 2)
+            );
+            let saved = h.checkpoint();
+            h.restore(saved).unwrap();
+            step(&mut h, usize::from(whole) + 1);
+            assert!(h.state.pets.player().alive());
+        });
+    }
+}
 #[test]
 fn summoner_damage_interrupt_retains_paid_master_mp_and_spell_clock() {
     let mut h = fixture();

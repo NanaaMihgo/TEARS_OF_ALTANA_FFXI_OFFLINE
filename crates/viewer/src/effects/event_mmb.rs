@@ -280,6 +280,7 @@ mod tests {
                 ([0., 1., 0.], [0.; 3]),
             ],
             display_referred: true,
+            lift: 0.,
         };
         let light = scene_light(&Lighting::default(), Some(&rig));
         assert_eq!(light.ambient, [50. / 255.; 3]);

@@ -116,6 +116,7 @@ fn main() -> Result<(), String> {
             world.set_light_rig(
                 (!plain).then_some(renderer::mesh::LightRig {
                     display_referred: true,
+                    lift: 0.,
                     ambient: Vec3::new(0.36, 0.38, 0.44)
                         .lerp(Vec3::new(0.2, 0.22, 0.3), 1. - daylight)
                         .to_array(),

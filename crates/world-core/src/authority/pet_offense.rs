@@ -1320,6 +1320,7 @@ impl Authority {
             u32::from(spell.definition().recast_ticks),
             spell.definition().spell_id,
         )?;
+        dark_magic_actions::hurry(&mut s, spell)?;
         if let Some(round) = &mut s.practice {
             round.player_swing = None;
         }

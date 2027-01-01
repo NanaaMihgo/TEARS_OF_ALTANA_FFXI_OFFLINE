@@ -3648,6 +3648,20 @@ impl State {
             .filter(|d| d.actor() == actor && self.area_shop == crate::area_shop::Binding::new(d))
             .or_else(|| self.vendor_shops.iter().find(|d| d.actor() == actor))
     }
+    /// What the shop `actor` keeps pays for one `item`: its own price, or the
+    /// item's base price ([`crate::lsb_shops::base_price`]), never more than
+    /// it asks for one. The Auction House buys only what is on its list.
+    pub fn shop_buys(&self, actor: u32, item: crate::inventory::Item) -> Option<u32> {
+        let offer = self.shop_def(actor)?.offer(item);
+        if let Some(own) = offer.filter(|o| o.sell > 0) {
+            return Some(own.sell);
+        }
+        if self.resident_shop_label(actor) == Some("Auction House") {
+            return None;
+        }
+        let base = crate::lsb_shops::base_price(item)?;
+        Some(offer.map_or(base, |o| base.min(o.buy)))
+    }
     /// Explicit nearby supply service readiness, independent of NPC names.
     pub fn shop_open_blocker(&self, actor: u32) -> Option<&'static str> {
         if let Some(reason) = self.lifecycle_blocker(true) {
@@ -3862,9 +3876,16 @@ impl State {
         let mut bag = self.inventory;
         let mut wallet = self.wallet;
         let mut career = self.career;
-        if let Err(reason) =
+        let traded = if sell {
+            self.shop_buys(actor, item)
+                .ok_or("Item cannot be sold here")
+                .and_then(|unit| {
+                    crate::area_shop::sell_to(&mut bag, &mut wallet, item, count, unit)
+                })
+        } else {
             def.trade_character(&mut career, &mut bag, &mut wallet, item, count, sell)
-        {
+        };
+        if let Err(reason) = traded {
             return Some(reason);
         }
         if crate::bard_items::is_bard(item)
@@ -13894,16 +13915,27 @@ impl Authority {
                     false
                 } else {
                     let def = self.state.shop_arc(actor).unwrap().clone();
-                    let changed = def
-                        .trade_character(
-                            &mut self.state.career,
-                            &mut self.state.inventory,
-                            &mut self.state.wallet,
+                    let unit = self.state.shop_buys(actor, item).unwrap_or(0);
+                    let state = self.state.as_mut();
+                    let changed = if sell {
+                        crate::area_shop::sell_to(
+                            &mut state.inventory,
+                            &mut state.wallet,
+                            item,
+                            count,
+                            unit,
+                        )
+                    } else {
+                        def.trade_character(
+                            &mut state.career,
+                            &mut state.inventory,
+                            &mut state.wallet,
                             item,
                             count,
                             sell,
                         )
-                        .is_ok();
+                    }
+                    .is_ok();
                     if changed && !sell && item == crate::inventory::Item::StoneskinScroll {
                         self.state.party_battle.enhancing.adopt();
                     }

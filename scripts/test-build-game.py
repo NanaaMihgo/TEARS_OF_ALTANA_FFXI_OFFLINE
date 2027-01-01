@@ -207,12 +207,13 @@ class Runner(unittest.TestCase):
                                 2, [])
         self.assertEqual(failed, {})
         self.assertFalse((self.ctx.out / 'ui/fishing.sfx').exists())
-        self.assertIn('off    fx:ui/fishing.sfx: fx ui/fishing.sfx', printed.getvalue())
+        self.assertIn('off    fx:ui/fishing.sfx: feature fishing sounds', printed.getvalue())
         done = json.loads(record.read_text(encoding='utf-8'))
         self.assertEqual((done['files'], done['left_out']), ({}, 'fishing body routines'))
         compat = (self.ctx.state / 'compat' / f'{bg.slug("fx:ui/fishing.sfx")}.tsv')
         self.assertEqual(compat.read_text(encoding='utf-8'),
-                         'fx ui/fishing.sfx\tfx:ui/fishing.sfx\toff\tleft out: fishing body routines\n')
+                         'feature\tfishing sounds\toff\t'
+                         'fx:ui/fishing.sfx: left out: fishing body routines\n')
         # Left out under its key: up to date until the key changes.
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(bg.run_step(self.ctx, bg.STEPS['fx:ui/fishing.sfx']), 'up to date')
@@ -227,12 +228,74 @@ class Runner(unittest.TestCase):
         launch = json.loads((stage / 'launch.json').read_text(encoding='utf-8'))
         self.assertIn('FFXI_FISHING_SOUNDS', whole['env'])
         self.assertEqual(set(whole['env']) - set(launch['env']), {'FFXI_FISHING_SOUNDS'})
+        # The game is told what it lacks, in words.
+        self.assertEqual(launch['env'][bg.MISSING], 'fishing sounds')
+        self.assertNotIn(bg.MISSING, whole['env'])
         self.assertNotIn('FFXI_FISHING_SOUNDS', (stage / 'play.sh').read_text(encoding='utf-8'))
         self.assertIn('FFXI_FISHING_MOTIONS', (stage / 'play.sh').read_text(encoding='utf-8'))
         # A path list keeps its other files; one left with none goes.
         cut = bg.without_left_out({'env': {'A': ['{build}/a', '{build}/b'], 'B': ['{build}/b'],
                                            'C': 'literal'}}, {'b'})
-        self.assertEqual(cut['env'], {'A': ['{build}/a'], 'C': 'literal'})
+        self.assertEqual(cut['env'], {'A': ['{build}/a'], 'C': 'literal', bg.MISSING: 'b'})
+        self.assertEqual(bg.without_left_out({'env': {'C': 'x'}}, set())['env'], {'C': 'x'})
+
+    def test_a_soft_step_that_worked_on_this_install_keeps_its_file(self):
+        attempts = []
+
+        def later_broken(ctx, stage):
+            attempts.append(1)
+            if len(attempts) > 1:
+                raise bg.StepFailed(f'tool exited 1: Error: too big for {ctx.out}/ui; see {ctx.logs}/x')
+            (stage / 'ui').mkdir(parents=True, exist_ok=True)
+            (stage / 'ui/foot.steps').write_text('steps')
+        bg.step('fx:ui/foot.steps', 'fx', ['ui/foot.steps'], later_broken, soft='fx ui/foot.steps')
+        self.ctx.install = 'mine'
+        self.assertEqual(self.run_all(['fx:ui/foot.steps']), {})
+        record = self.ctx.state / f'{bg.slug("fx:ui/foot.steps")}.json'
+
+        def newer_tool():
+            done = json.loads(record.read_text(encoding='utf-8'))
+            record.write_text(json.dumps({**done, 'key': 'an older tool'}), encoding='utf-8')
+        newer_tool()
+        self.assertEqual(self.run_all(['fx:ui/foot.steps']), {})
+        self.assertEqual((self.ctx.out / 'ui/foot.steps').read_text(), 'steps')
+        self.assertEqual(bg.left_out_paths(self.ctx), set())
+        compat = self.ctx.state / 'compat' / f'{bg.slug("fx:ui/foot.steps")}.tsv'
+        self.assertEqual(compat.read_text(encoding='utf-8'),
+                         'feature\tfootsteps\tdegraded\tfx:ui/foot.steps: kept from the earlier '
+                         'build: tool exited 1: Error: too big for the build/ui\n')
+        # Kept under the new key: not tried again until the tool changes.
+        self.assertEqual(self.run_all(['fx:ui/foot.steps']), {})
+        self.assertEqual(len(attempts), 2)
+        # The file of another install goes.
+        newer_tool()
+        self.ctx.install = 'another'
+        self.assertEqual(self.run_all(['fx:ui/foot.steps']), {})
+        self.assertFalse((self.ctx.out / 'ui/foot.steps').exists())
+        self.assertEqual(bg.left_out_paths(self.ctx), {'ui/foot.steps'})
+
+    def test_a_passing_error_is_an_interruption_and_a_refusal_says_why(self):
+        s = bg.step('say', 'fx', ['s.txt'], None)
+
+        def fails(words):
+            code = f'import sys; print("GAP one"); print({words!r}, file=sys.stderr); sys.exit(1)'
+            with self.assertRaises(bg.StepFailed) as failed:
+                self.ctx.sh(s, [sys.executable, '-c', code])
+            return failed.exception
+        for words in ('Error: "No space left on device (os error 28)"',
+                      'Error: "There is not enough space on the disk. (os error 112)"',
+                      'Error: "Too many open files (os error 24)"'):
+            self.assertIsInstance(fails(words), bg.StepInterrupted, words)
+        refused = fails('Error: "Action effects cache exceeds 3 GiB"')
+        self.assertNotIsInstance(refused, bg.StepInterrupted)
+        self.assertIn('exited 1: Error: "Action effects cache exceeds 3 GiB"; see ', str(refused))
+
+    def test_every_optional_file_has_words_for_the_player(self):
+        optional = {p for s in self.saved.values() if s.soft for p in s.outputs}
+        self.assertTrue(optional)
+        words = [l.split('\t') for l in bg.recipe_lines('features.tsv')]
+        self.assertEqual({f for f, _ in words}, optional)
+        self.assertEqual(len(words), len(optional))
 
     def test_the_launch_description_follows_the_soft_steps(self):
         launcher = self.saved['launcher']

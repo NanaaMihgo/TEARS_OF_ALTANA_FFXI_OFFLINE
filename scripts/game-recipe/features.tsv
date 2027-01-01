@@ -1,0 +1,34 @@
+# What a player misses when an optional file of a build could not be made: the
+# file (a `?` row of a *.bakes table) and the words the launcher's report and
+# the game's own notice use. scripts/test-build-game.py checks that every
+# optional file has a row.
+ui/actions.effects	graphics and sounds of spells, weapon skills and abilities
+ui/actions-expansion.effects	graphics and sounds of newer abilities, alter egos and pets
+ui/action.motions	body movements of spells and weapon skills
+ui/combat.effects	spikes and counter graphics
+ui/defense.effects	guard, parry and block graphics
+ui/battle.effects	hit graphics and sounds
+ui/ranged.effects	bow and gun graphics and sounds
+ui/species.effects	monsters' own hit graphics
+ui/readies.effects	monsters' readying graphics
+ui/monster.skill.motions	monsters' skill movements
+ui/effect.models	the models some effects use
+ui/luopans.creatures	Geomancers' luopans
+ui/pets.creatures	pets
+ui/zone.lights	lights in areas
+ui/zone.flames	flames in areas
+ui/fishing.motions	fishing movements
+ui/fishing.sfx	fishing sounds
+ui/foot.steps	footsteps
+ui/area.sounds	sounds of places
+ui/room.furniture	Mog House furniture
+ui/body.shows	sitting and riding movements
+ui/show.effects	graphics and sounds of crafting, calling alter egos and using scrolls
+ui/mount.creature	the chocobo you ride
+ui/mount-past.creature	the chocobo you ride in the past
+ui/items.ui	item pictures
+ui/key_items.ui	key item texts
+ui/font.ui	the original font
+ui/merits.ui	merit point texts
+ui/job_points.ui	job point texts
+ui/event.music	cutscene music

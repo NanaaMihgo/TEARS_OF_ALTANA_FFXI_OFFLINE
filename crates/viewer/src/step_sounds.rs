@@ -50,6 +50,10 @@ impl StepSounds {
             }
         }
     }
+    /// The foot points of `body` (its look race's number).
+    pub fn feet(&self, body: u8) -> Option<[asset_cache::footsteps::Foot; 2]> {
+        self.set.feet.get(&body).copied()
+    }
     /// The sound of a step of `body` (its look race's number) wearing feet
     /// model `feet`, at `at` in `area`. A shoe the install has no sound for
     /// sounds as the body's own.
@@ -71,6 +75,7 @@ impl StepSounds {
             self.ground = Some((area, ground));
         }
         let ground = self.ground.as_ref()?.1.at(at).filter(|k| *k != 0)?;
+        log::trace!("step of body {body} in feet {feet} on ground {ground} of area {area}");
         let wave = [feet, 0].into_iter().find_map(|model| {
             let (shoe, size) = *self.set.shoes.get(&(body, model))?;
             self.set.wave(

@@ -149,6 +149,7 @@ impl Authority {
         if !s.blue_book.begin(native) {
             return false;
         }
+        s.blue_book.hurry(s.fast_cast());
         s.magic.mana -= spell.mp;
         true
     }

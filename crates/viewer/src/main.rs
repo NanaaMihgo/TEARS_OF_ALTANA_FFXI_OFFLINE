@@ -1623,6 +1623,17 @@ enum WorldIntent {
     Restore,
 }
 
+/// What the game says at the start of play when the builder had to leave
+/// features out (`FFXI_MISSING_FEATURES`, written by `scripts/build-game.py`):
+/// a tester should not have to guess why spells look wrong.
+fn lacking_line(lacks: Option<String>) -> Option<String> {
+    let lacks = lacks.filter(|l| !l.trim().is_empty())?;
+    Some(format!(
+        "This game build is incomplete. Missing: {lacks}. Build the game again in the launcher; \
+         if it stays, send the launcher's report."
+    ))
+}
+
 /// The message a refused journey shows. A pending destination (an area a
 /// smaller first build has not built yet) shows only its own message: nothing
 /// was spent, and retrying cannot help until the full build is finished and
@@ -1977,6 +1988,8 @@ struct App {
     fishing_motions: Option<Arc<asset_cache::fishing_motions::FishingMotions>>,
     /// re916: the owned fishing sounds (`FFXI_FISHING_SOUNDS`).
     fishing_sounds: Option<Arc<asset_cache::fishing_sounds::FishingSounds>>,
+    /// Whether the notice of what this build lacks was shown.
+    lacks_said: bool,
     /// The player's footsteps (`FFXI_FOOTSTEPS`).
     step_sounds: Option<step_sounds::StepSounds>,
     area_sounds: Option<area_sounds::AreaVoices>,
@@ -2137,6 +2150,8 @@ struct App {
     /// re887: Settings > Graphics > Dynamic lighting > Sun and moon
     /// direction (with `FFXI_GFX_SUN_MOON` overriding).
     sun_moon: bool,
+    /// How far the player is under a roof, 0 to 1, eased (the indoor light).
+    roofed: f32,
     /// re890: Settings > Graphics > Dynamic lighting > Lamp lights (with
     /// `FFXI_GFX_ENGINE_LIGHTS` overriding): the cache's ENGINE lamp lights.
     engine_lights: bool,
@@ -3318,7 +3333,10 @@ impl App {
                     unreachable!()
                 };
                 if let Some((carried, entered)) = carried {
+                    let roof = std::mem::take(&mut state.roof);
                     **state = carried;
+                    // The destination's own, prepared with its scene.
+                    state.roof = roof;
                     **session = entered;
                 }
                 if state.world_selection() != Some(pending.selection) {
@@ -3966,7 +3984,7 @@ impl App {
         let mut creatures = asset_cache::creature_registry::Registry::default();
         let mut puppetmaster_appearances =
             asset_cache::puppetmaster_appearance::Registry::default();
-        let (state, session) = if let Some(paths) = area_paths {
+        let (mut state, session) = if let Some(paths) = area_paths {
             let content = area_scene::Content::read_selected(
                 paths,
                 creature.as_ref(),
@@ -4006,6 +4024,9 @@ impl App {
         }
         if let Some(progress) = progress {
             progress.check()?;
+        }
+        if let Some((mesh, _)) = &visual {
+            state.roof = viewer::dynamic_lighting::Roof::over(mesh);
         }
         Ok(PreparedPlay {
             selection,
@@ -4675,6 +4696,7 @@ impl App {
             other_cast: Default::default(),
             getting_off: None,
             fishing_sounds: None,
+            lacks_said: false,
             step_sounds: None,
             area_sounds: None,
             rank_banner: Default::default(),
@@ -4749,6 +4771,7 @@ impl App {
             atmosphere: graphics_settings::atmosphere_with_env_overrides(Default::default()),
             classic_weather_failed: false,
             sun_moon: graphics_settings::sun_moon_with_env_override(false),
+            roofed: 0.,
             engine_lights: graphics_settings::engine_lights_with_env_override(false),
             zone_lights: None,
             zone_lights_failed: false,
@@ -6187,6 +6210,12 @@ impl App {
                 self.bgm.as_ref(),
             ) {
                 log::warn!("scene effect scope unavailable: {error}");
+            }
+        }
+        if session.playing && !std::mem::replace(&mut self.lacks_said, true) {
+            if let Some(words) = lacking_line(std::env::var("FFXI_MISSING_FEATURES").ok()) {
+                log::warn!("{words}");
+                state.show_notice(words);
             }
         }
         let created_here = session.playing && session.take_created_entry();
@@ -7651,7 +7680,7 @@ impl App {
                 });
                 animation.set_cast_host_age(match other {
                     Some(_) => None,
-                    None => effects::cast_host_age(state.real_magic),
+                    None => effects::cast_age_now(state),
                 });
                 // re882: the owned fishing routine and the rod.
                 animation.install_fishing_motions(self.fishing_motions.as_ref());
@@ -7843,7 +7872,9 @@ impl App {
                 // The feet that came down (the Mog House room has no
                 // ground record of its own: ENGINE, silent).
                 let on_foot = moving && state.room().is_none() && state.ride.is_none();
-                let steps = animation.footfalls(on_foot && self.step_sounds.is_some());
+                let feet =
+                    (self.step_sounds.as_ref()).and_then(|s| s.feet(animation.look_race() as u8));
+                let steps = animation.footfalls(on_foot, feet);
                 let step_area = state.area.as_ref().map(|a| a.binding().area_ordinal);
                 if let (true, Some(bgm), Some(sounds), Some(area)) = (
                     steps > 0,
@@ -7856,11 +7887,10 @@ impl App {
                         .as_ref()
                         .and_then(|w| w.weather_id(area, None, state.clock.ticks()));
                     let body = (animation.look_race() as u8, animation.feet_model());
+                    // ENGINE: the player's own steps are heard in full,
+                    // however far back the camera stands.
                     if let Some(pcm) = sounds.step(area, position, body, weather) {
-                        let aspect = self.ctx.as_ref().map_or(16. / 9., |c| {
-                            c.config.width as f32 / c.config.height.max(1) as f32
-                        });
-                        bgm.play_pcm(&pcm.samples, pcm.rate, state.own_sound_gain(aspect));
+                        bgm.play_pcm(&pcm.samples, pcm.rate, 1.);
                     }
                 }
                 // Stage S3q: the emote routine's sounds (/clap, /praise),
@@ -8085,7 +8115,9 @@ impl App {
                 if let (true, true, Some((at, moving))) = (hears_steps, posed.is_some(), walker) {
                     let near = at.distance_squared(ear) <= step_sounds::RANGE.powi(2);
                     if let Some(body) = npc.animation.walking_body() {
-                        if body.footfalls(moving && active && near) > 0 {
+                        let feet = (self.step_sounds.as_ref())
+                            .and_then(|s| s.feet(body.look_race() as u8));
+                        if body.footfalls(moving && active && near, feet) > 0 {
                             steps.push((at, (body.look_race() as u8, body.feet_model())));
                         }
                     }
@@ -10217,7 +10249,8 @@ impl ApplicationHandler for App {
                                 .unwrap_or(1);
                             // re887: the sun and moon (Dynamic lighting), not
                             // in an indoor or underground area.
-                            let indoor = weather_sample.is_some_and(|s| {
+                            let indoor_light = self.settings.graphics.indoor_light;
+                            let indoor_area = weather_sample.is_some_and(|s| {
                                 let area = self
                                     .cutscene
                                     .as_ref()
@@ -10226,11 +10259,35 @@ impl ApplicationHandler for App {
                                         state.area.as_ref().map(|a| a.binding().area_ordinal)
                                     });
                                 area.is_some_and(|area| weather::indoor(area, &s))
-                            }) || (self.sun_moon
+                            });
+                            // Under a roof of the collision, or, where
+                            // nobody rides (towns and dungeons), of the
+                            // drawn scene.
+                            let zone = state.area.as_ref().map(|a| a.binding().area_ordinal);
+                            let overhead = (self.sun_moon || indoor_light > 0)
                                 && viewer::dynamic_lighting::roofed(
                                     &state.collision,
                                     state.player.position,
-                                ));
+                                );
+                            let ceiling = zone.is_some_and(|z| !world_core::chocobo::rideable(z))
+                                && state.roof.covers(state.player.position);
+                            let indoor = indoor_area || overhead || ceiling;
+                            // ENGINE: interiors are drawn a little brighter
+                            // (Settings > Graphics > Indoor light), coming on
+                            // over about a second under a roof.
+                            self.roofed = if indoor_area {
+                                1.
+                            } else {
+                                let to = if indoor { 1. } else { 0. };
+                                self.roofed + (to - self.roofed).clamp(-dt, dt)
+                            };
+                            // No sun or moon in there; in a town, whose
+                            // light would change at every awning, only under
+                            // a roof of the collision.
+                            let dungeon = zone.is_some_and(world_core::trust::zone_admits);
+                            let indoor =
+                                indoor_area || (self.sun_moon && (overhead || ceiling && dungeon));
+                            let lift = weather::indoor_lift(self.roofed, indoor_light);
                             let celestial_sky = (self.sun_moon && !indoor)
                                 .then(|| viewer::dynamic_lighting::celestial(state.clock, phase));
                             let (mut lighting, light_rig) = weather_sample.map_or_else(
@@ -10253,7 +10310,7 @@ impl ApplicationHandler for App {
                                         daylight,
                                         celestial_sky.as_ref(),
                                     );
-                                    (l, Some(r))
+                                    (l, Some(renderer::mesh::LightRig { lift, ..r }))
                                 },
                             );
                             // re887: the zone's own light sources for this
@@ -10363,6 +10420,7 @@ impl ApplicationHandler for App {
                             }
                             let actor_lights = weather_sample.map(|sample| {
                                 weather::actor_lights_with(sample, phase, celestial_sky.as_ref())
+                                    .lifted(lift)
                             });
                             let world_lit = &*world_lit;
                             let actor_light = |id: u32| {
@@ -15120,6 +15178,13 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn an_incomplete_build_says_what_it_lacks() {
+        assert_eq!(super::lacking_line(None), None);
+        assert_eq!(super::lacking_line(Some(" ".into())), None);
+        let said = super::lacking_line(Some("footsteps; pets".into())).unwrap();
+        assert!(said.contains("Missing: footsteps; pets. Build the game again"));
+    }
     #[test]
     fn target_cycling_keeps_running() {
         assert!(keeps_held_input(KeyCode::Tab, false));

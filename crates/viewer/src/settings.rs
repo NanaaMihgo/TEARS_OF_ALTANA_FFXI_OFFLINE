@@ -586,6 +586,11 @@ pub struct GraphicsSettings {
     /// re740: bloom strength, percent of the (softened) default; used while
     /// `bloom` is on. 0 adds no glow.
     pub bloom_intensity: u16,
+    /// How much brighter than the install's own light caves, dungeons and
+    /// halls are drawn, percent of the engine's lift
+    /// (`weather::indoor_lift`); 0 is the original's light. The presets
+    /// keep it.
+    pub indoor_light: u16,
     /// re887: dynamic lighting (its own switch; the presets keep it).
     pub dynamic: DynamicLighting,
 }
@@ -598,6 +603,7 @@ impl Default for GraphicsSettings {
             ambient_occlusion: false,
             bloom: false,
             bloom_intensity: renderer::DEFAULT_BLOOM_INTENSITY,
+            indoor_light: DEFAULT_INDOOR_LIGHT,
             dynamic: DynamicLighting::default(),
         }
     }
@@ -653,6 +659,7 @@ impl GraphicsSettings {
     fn toggles(&self) -> Self {
         Self {
             bloom_intensity: renderer::DEFAULT_BLOOM_INTENSITY,
+            indoor_light: DEFAULT_INDOOR_LIGHT,
             dynamic: DynamicLighting::default(),
             ..*self
         }
@@ -2237,6 +2244,13 @@ pub const HUD_SCALE_RANGE: (u16, u16, u16) = (75, 150, 5);
 /// re740: bloom intensity percent (100 = the softened default).
 pub const BLOOM_INTENSITY_RANGE: (u16, u16, u16) = (0, renderer::MAX_BLOOM_INTENSITY, 10);
 
+/// Indoor light percent (100 = the engine's lift, 0 = the original).
+pub const INDOOR_LIGHT_RANGE: (u16, u16, u16) = (0, 300, 25);
+pub const DEFAULT_INDOOR_LIGHT: u16 = 100;
+/// The indoor light's line in [graphics], written only when it is not the
+/// default and as a comment, so builds before it read the file.
+pub const INDOOR_LIGHT_DIRECTIVE: &str = "#! indoor_light";
+
 /// What loading found.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Loaded {
@@ -2473,6 +2487,12 @@ pub fn serialize(s: &Settings) -> String {
                 out.push_str(&format!("{DYNAMIC_DIRECTIVE}{key} = {value}\n"));
             }
         }
+    }
+    if s.graphics.indoor_light != DEFAULT_INDOOR_LIGHT {
+        out.push_str(&format!(
+            "# Indoor light, in percent (0: the original's).\n{INDOOR_LIGHT_DIRECTIVE} = {}\n",
+            s.graphics.indoor_light
+        ));
     }
     out.push_str("\n[audio]\n");
     let a = &s.audio;
@@ -2739,6 +2759,20 @@ pub fn parse(text: &str) -> Result<Settings, String> {
                 ) => return Err(bad()),
                 _ => {}
             }
+            continue;
+        }
+        if let Some(rest) = raw.trim().strip_prefix(INDOOR_LIGHT_DIRECTIVE) {
+            let bad = || format!("line {line_no}: {INDOOR_LIGHT_DIRECTIVE}{rest} is not valid");
+            if section != "graphics" {
+                return Err(format!("line {line_no}: indoor_light outside [graphics]"));
+            }
+            let (lo, hi, _) = INDOOR_LIGHT_RANGE;
+            s.graphics.indoor_light = rest
+                .trim()
+                .strip_prefix('=')
+                .and_then(|n| n.trim().parse().ok())
+                .filter(|n| (lo..=hi).contains(n))
+                .ok_or_else(bad)?;
             continue;
         }
         // The target system (Settings > Controls), written as a comment so

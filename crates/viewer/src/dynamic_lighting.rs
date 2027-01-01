@@ -117,6 +117,77 @@ pub fn roofed(collision: &world_core::collision::CollisionWorld, at: glam::Vec3)
         >= 4
 }
 
+/// ENGINE: where an area's drawn scene has something overhead. The collision
+/// of most dungeons ends at the walls, so [`roofed`] finds no ceiling in
+/// them; the drawn ceiling is the one the player sees. The highest drawn
+/// surface over each [`Roof::CELL`] of the ground, walls left out.
+#[derive(Clone, Debug, Default)]
+pub struct Roof {
+    cells: std::collections::HashMap<(i32, i32), f32>,
+}
+impl Roof {
+    const CELL: f32 = 2.;
+    /// Below this a surface overhead is a step or a table, not a roof.
+    const ABOVE: f32 = 2.;
+    /// Above this it is a sky.
+    const REACH: f32 = 80.;
+
+    pub fn over(mesh: &engine::mesh::MeshData) -> Self {
+        let mut cells = std::collections::HashMap::new();
+        let mut mark = |x: i32, z: i32, y: f32| {
+            let top = cells.entry((x, z)).or_insert(y);
+            *top = f32::max(*top, y);
+        };
+        let cell = |v: f32| (v / Self::CELL).floor() as i32;
+        for t in mesh.indices.as_chunks::<3>().0 {
+            let [a, b, c] = t.map(|i| glam::Vec3::from(mesh.vertices[i as usize].position));
+            let n = (b - a).cross(c - a);
+            if !n.is_finite() || n.y.abs() < 0.25 * n.length() || n.y == 0. {
+                continue;
+            }
+            let middle = (a + b + c) / 3.;
+            mark(cell(middle.x), cell(middle.z), middle.y);
+            let (lo, hi) = (a.min(b).min(c), a.max(b).max(c));
+            // A surface this wide is a backdrop.
+            if hi.x - lo.x > 400. || hi.z - lo.z > 400. {
+                continue;
+            }
+            for x in cell(lo.x)..=cell(hi.x) {
+                for z in cell(lo.z)..=cell(hi.z) {
+                    let p = glam::Vec3::new(x as f32 + 0.5, 0., z as f32 + 0.5) * Self::CELL;
+                    let side = |p: glam::Vec3, q: glam::Vec3, r: glam::Vec3| {
+                        (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x)
+                    };
+                    let s = [side(a, b, p), side(b, c, p), side(c, a, p)];
+                    if s.iter().all(|s| *s >= 0.) || s.iter().all(|s| *s <= 0.) {
+                        let y = a.y - ((p.x - a.x) * n.x + (p.z - a.z) * n.z) / n.y;
+                        mark(x, z, y.clamp(lo.y, hi.y));
+                    }
+                }
+            }
+        }
+        Self { cells }
+    }
+
+    /// Whether `at` is indoors: of the 25 places 3 units apart around it, a
+    /// roof over at least four fifths of those that have any ground (beyond a
+    /// dungeon's walls there is none). An arch or a bridge is not a roof.
+    pub fn covers(&self, at: glam::Vec3) -> bool {
+        let (mut over, mut open) = (0, 0);
+        for x in -2..=2 {
+            for z in -2..=2 {
+                let cell = |v: f32, k: i32| ((v + k as f32 * 3.) / Self::CELL).floor() as i32;
+                match self.cells.get(&(cell(at.x, x), cell(at.z, z))) {
+                    Some(top) if (Self::ABOVE..Self::REACH).contains(&(top - at.y)) => over += 1,
+                    Some(_) => open += 1,
+                    None => {}
+                }
+            }
+        }
+        over >= 4 && over >= 4 * open
+    }
+}
+
 /// ENGINE: how strongly the sun and moon shadows darken: fully by day,
 /// by moonlight at half strength times the moon's light, and faintly
 /// (a quarter) on a moonless night lit from opposite the sun.
@@ -255,6 +326,35 @@ mod tests {
             &CollisionWorld::new([floor, ceiling(200.)]),
             glam::Vec3::ZERO
         ));
+    }
+
+    #[test]
+    fn a_drawn_ceiling_is_a_roof_and_solid_rock_beside_it_is_not_open_sky() {
+        let mut mesh = engine::mesh::MeshData::new();
+        let mut plate = |y: f32, x: [f32; 2], z: [f32; 2]| {
+            let first = mesh.vertices.len() as u32;
+            for (x, z) in [(x[0], z[0]), (x[0], z[1]), (x[1], z[1]), (x[1], z[0])] {
+                mesh.vertices.push(engine::mesh::MeshVertex::new(
+                    [x, y, z],
+                    [0., 1., 0.],
+                    [1.; 3],
+                ));
+            }
+            mesh.indices
+                .extend([0, 1, 2, 0, 2, 3].map(|i: u32| first + i));
+        };
+        // A corridor four wide that opens on a yard; an arch in the yard.
+        plate(0., [-2., 2.], [-40., 0.]);
+        plate(5., [-2., 2.], [-40., 0.]);
+        plate(0., [-30., 30.], [0., 40.]);
+        plate(6., [-30., 30.], [20., 21.]);
+        let roof = Roof::over(&mesh);
+        assert!(roof.covers(glam::Vec3::new(0., 0., -20.)));
+        assert!(!roof.covers(glam::Vec3::new(0., 0., 12.)));
+        assert!(!roof.covers(glam::Vec3::new(0., 0., 20.5)), "an arch");
+        // On top of the corridor there is nothing overhead.
+        assert!(!roof.covers(glam::Vec3::new(0., 5., -20.)));
+        assert!(!Roof::default().covers(glam::Vec3::ZERO));
     }
 
     #[test]

@@ -11,10 +11,13 @@
 //!   (`formats::mzb::MzbTerrainBlock::kinds`). Kind 0 is silent.
 //! - The shoe and body size are bytes 1 and 2 of the `info` record in the
 //!   model file of the feet armour worn.
+//! - A step sounds as one of the skeleton's two foot points
+//!   (`formats::skeleton::point::{RIGHT_FOOT, LEFT_FOOT}`) comes down.
 //!
 //! ## Cache
 //! One private file (`foot.steps`): the waves (the owned `.spw` bytes
-//! unchanged), the distinct name sets, the shoes per body and feet model, and
+//! unchanged), the distinct name sets, the foot points per body, the shoes per
+//! body and feet model, and
 //! per area its set and its ground kinds. ENGINE-AUTHORED: the kinds are kept
 //! on a [`CELL`]-metre grid (the owned triangles at each cell's middle), as
 //! runs along x where a column has one kind and as heights where it has more.
@@ -31,13 +34,13 @@ pub const CELL: f32 = 1.5;
 pub const MAX_SOURCE: usize = 2 * 1024 * 1024;
 /// The cache stays below this.
 pub const MAX_BYTES: usize = 256 * 1024 * 1024;
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const MAGIC: &[u8; 8] = b"TOASTEPS";
 /// Heights are kept in quarters of a metre.
 const QUARTER: f32 = 4.;
 
 fn rules() -> u64 {
-    fingerprint(b"owned-footsteps-v1:packed-areas:fses-fser:mzb-word-top-bits:feet-info-1-2:grid1.5:quarter-heights")
+    fingerprint(b"owned-footsteps-v2:packed-areas:fses-fser:mzb-word-top-bits:feet-info-1-2:foot-points-8-9:grid1.5:quarter-heights")
 }
 
 /// What a foot steps with and on.
@@ -204,9 +207,28 @@ impl Ground {
     }
 }
 
+/// A foot point of a body's skeleton: a bone and an offset in its frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Foot {
+    pub bone: u16,
+    pub offset: [f32; 3],
+}
+impl Foot {
+    /// The height of this foot over the body's own feet, in the source's
+    /// units, with the pose's `bones` (the source's Y points down).
+    pub fn height(&self, bones: &[glam::Mat4]) -> Option<f32> {
+        let bone = bones.get(usize::from(self.bone))?;
+        Some(-bone.transform_point3(self.offset.into()).y)
+    }
+}
+/// The bones a character skeleton may have.
+const MAX_BONES: u16 = 512;
+
 /// The footsteps cache.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Footsteps {
+    /// Body (1 to 8) to its right and left foot.
+    pub feet: BTreeMap<u8, [Foot; 2]>,
     pub waves: BTreeMap<u32, Vec<u8>>,
     pub sets: Vec<Set>,
     /// (body 1 to 8, feet model) to (shoe, size).
@@ -277,6 +299,16 @@ impl Footsteps {
                 b.extend(wave.to_le_bytes());
             }
         }
+        b.extend((self.feet.len() as u32).to_le_bytes());
+        for (body, feet) in &self.feet {
+            b.push(*body);
+            for foot in feet {
+                b.extend(foot.bone.to_le_bytes());
+                for v in foot.offset {
+                    b.extend(v.to_le_bytes());
+                }
+            }
+        }
         b.extend((self.shoes.len() as u32).to_le_bytes());
         for ((body, model), (shoe, size)) in &self.shoes {
             b.push(*body);
@@ -343,6 +375,22 @@ impl Footsteps {
                 set.insert(step, wave);
             }
             out.sets.push(set);
+        }
+        for _ in 0..r.u32()? {
+            let body = r.u8()?;
+            let mut foot = || -> Result<Foot, String> {
+                let bone = r.u16()?;
+                let mut offset = [0f32; 3];
+                for v in &mut offset {
+                    *v = f32::from_bits(r.u32()?);
+                }
+                if bone >= MAX_BONES || !offset.iter().all(|v| v.is_finite()) {
+                    return Err("Invalid footstep foot point.".into());
+                }
+                Ok(Foot { bone, offset })
+            };
+            let feet = [foot()?, foot()?];
+            out.feet.insert(body, feet);
         }
         for _ in 0..r.u32()? {
             let body = r.u8()?;
@@ -415,8 +463,24 @@ fn area(bytes: &[u8]) -> Result<(Set, Ground), String> {
     Ok((set, Ground::of(triangles.into_iter())))
 }
 
-/// Bake every area below `areas` that has footsteps, the waves they name and
-/// the shoes of every body's feet models, from the owned install.
+/// The right and left foot of a movement file's skeleton.
+fn feet(movement: &[u8]) -> Result<[Foot; 2], String> {
+    let chunks = formats::rom::walk_chunks(movement).map_err(|e| e.to_string())?;
+    let skeleton = chunks
+        .iter()
+        .find(|c| c.declared & 0x7f == 0x29)
+        .ok_or("no skeleton")?;
+    let table =
+        formats::skeleton::parse_semantic_table(movement, skeleton).map_err(|e| e.to_string())?;
+    Ok(table.feet().map(|p| Foot {
+        bone: p.bone,
+        offset: p.offset,
+    }))
+}
+
+/// Bake every area below `areas` that has footsteps, the waves they name, the
+/// foot points of every body and the shoes of its feet models, from the owned
+/// install.
 pub fn bake(root: &Path, areas: std::ops::Range<u16>) -> Result<Footsteps, String> {
     let tables = formats::ftable::FileTables::open(root).map_err(|e| e.to_string())?;
     let file = |slot: usize| {
@@ -478,6 +542,15 @@ pub fn bake(root: &Path, areas: std::ops::Range<u16>) -> Result<Footsteps, Strin
                 }
             }
         }
+    }
+    let bodies = crate::pc_geometry::Tables::open(root)?;
+    for race in formats::pc_tables::LookRace::ALL {
+        let path = bodies.movement_path(race, 0)?;
+        let points = std::fs::read(root.join(&path))
+            .map_err(|e| e.to_string())
+            .and_then(|b| feet(&b))
+            .map_err(|e| format!("The feet of body {}: {e}", race as u8))?;
+        out.feet.insert(race as u8, points);
     }
     let dll = std::fs::read(root.join("FFXiMain.dll")).map_err(|e| e.to_string())?;
     let gear = formats::pc_tables::gear_tables(&dll).map_err(|e| e.to_string())?;
@@ -549,6 +622,35 @@ mod tests {
     }
 
     #[test]
+    fn a_foot_stands_over_the_ground_by_its_bone() {
+        let foot = Foot {
+            bone: 1,
+            offset: [0., 0.5, 0.],
+        };
+        // The source's Y points down: a bone 2 up, its foot half a unit lower.
+        let bones = [
+            glam::Mat4::IDENTITY,
+            glam::Mat4::from_translation(glam::Vec3::new(0., -2., 0.)),
+        ];
+        assert_eq!(foot.height(&bones), Some(1.5));
+        assert_eq!(foot.height(&bones[..1]), None);
+    }
+
+    /// Every character body has its two feet, on two bones.
+    #[test]
+    fn owned_bodies_have_two_feet() {
+        let Some(root) = crate::owned_tests::install() else {
+            return;
+        };
+        let bodies = crate::pc_geometry::Tables::open(&root).unwrap();
+        for race in formats::pc_tables::LookRace::ALL {
+            let path = bodies.movement_path(race, 0).unwrap();
+            let [right, left] = feet(&std::fs::read(root.join(path)).unwrap()).unwrap();
+            assert_ne!(right.bone, left.bone, "{race:?}");
+        }
+    }
+
+    #[test]
     fn the_cache_round_trips_and_refuses_damage() {
         let mut wave = vec![0u8; 0x30];
         wave[..8].copy_from_slice(b"SeWave\0\0");
@@ -571,6 +673,14 @@ mod tests {
         let s = Footsteps {
             waves: [(5, wave)].into(),
             sets: vec![[(step, 5)].into()],
+            feet: [(
+                1,
+                [(7, 0.1), (11, -0.1)].map(|(bone, x)| Foot {
+                    bone,
+                    offset: [x, 0.5, 0.],
+                }),
+            )]
+            .into(),
             shoes: [((1, 8), (1, 0))].into(),
             areas: [(230, (0, Ground::of(ground.into_iter()).pack()))].into(),
         };

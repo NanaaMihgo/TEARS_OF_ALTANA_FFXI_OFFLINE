@@ -35,7 +35,14 @@ const MAGIC: &[u8; 8] = b"FFXIAEFX";
 // re793: 1.5 GiB (was 1 GiB): re788's 23 job-ability rows and re791's 28
 // weapon skills at skill 290-357 (8 races each) baked over v108's cache in
 // one file (1.13 GB).
-const MAX_BYTES: usize = 1536 * 1024 * 1024;
+// 3 GiB (was 1.5 GiB): the file had grown to 1,583,110,023 bytes, and the next
+// 17 job abilities took it past the bound. The bake then failed, and a build
+// left every spell, weapon skill and synthesis effect out. The layout holds no
+// offset a larger file could overflow (entry and bank lengths are u32 each).
+// `ROOM` warns while there is still time.
+const MAX_BYTES: usize = 3 * 1024 * 1024 * 1024;
+/// A written cache larger than this is close to [`MAX_BYTES`]: `write` says so.
+const ROOM: usize = MAX_BYTES / 4 * 3;
 // A sanity bound on the entry count, not a layout limit: the count field is
 // a u32, nothing indexes a fixed table by entry, and `MAX_BYTES` bounds the
 // memory. 16384 (was 4096): a from-scratch `creatures pcs` battle cache holds
@@ -905,7 +912,7 @@ fn put_sound(b: &mut Vec<u8>, sound: &Sound) -> Result<(), String> {
         )
         .ok_or("PCM extent overflow")?;
     if b.len().checked_add(extent).is_none_or(|n| n > MAX_BYTES) {
-        return Err("Action PCM bank exceeds 1.5 GiB".into());
+        return Err("Action PCM bank exceeds 3 GiB".into());
     }
     b.extend(sound.wave.to_le_bytes());
     b.extend(sound.source.to_le_bytes());
@@ -1206,7 +1213,7 @@ impl Cache {
                 }
             }
             if b.len() > MAX_BYTES - 8 {
-                return Err("Action effects cache exceeds 1.5 GiB".into());
+                return Err("Action effects cache exceeds 3 GiB".into());
             }
         }
         b.extend(fingerprint(&b).to_le_bytes());
@@ -1536,6 +1543,14 @@ impl Cache {
     pub fn write(&self, path: &Path) -> Result<(), String> {
         use std::io::Write;
         let bytes = self.encode()?;
+        if bytes.len() > ROOM {
+            eprintln!(
+                "warning: {} holds {} bytes of the {MAX_BYTES} an action effects cache may; \
+                 raise MAX_BYTES before it grows further",
+                path.display(),
+                bytes.len()
+            );
+        }
         std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -1575,10 +1590,13 @@ mod tests {
     fn bound_holds_the_combined_job_and_level_99_cache() {
         // re793: v108's cache (813,937,712 B) with re788's `abilities` rows
         // (+163,084,601 B) and re791's `weaponskills99` rows (+156,683,638 B)
-        // is 1,133,705,951 B: over re784's 1 GiB, inside this bound.
+        // is 1,133,705,951 B.
         const COMBINED: usize = 813_937_712 + 163_084_601 + 156_683_638;
-        const { assert!(MAX_BYTES == 1536 * 1024 * 1024) };
-        const { assert!(COMBINED > 1024 * 1024 * 1024 && COMBINED <= MAX_BYTES) };
+        // The whole `ui/actions.effects` of a game, before the last 17 job
+        // abilities joined it: there must be room for far more than it.
+        const SHIPPED: usize = 1_583_110_023;
+        const { assert!(MAX_BYTES == 3 * 1024 * 1024 * 1024 && ROOM < MAX_BYTES) };
+        const { assert!(COMBINED < SHIPPED && SHIPPED < ROOM / 4 * 3) };
         // Short framing and a missing file are still refused.
         let mut header = Vec::from(&MAGIC[..]);
         header.extend(7u32.to_le_bytes());

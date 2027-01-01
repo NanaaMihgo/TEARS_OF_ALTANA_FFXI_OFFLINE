@@ -522,6 +522,21 @@ fn coalesce(actions: impl IntoIterator<Item = Accepted>) -> Vec<Accepted> {
     }
     out
 }
+/// When the player's last cast, of `spell`, landed by the battle log; `None`
+/// while that cast has no result (still going, interrupted).
+pub(super) fn landed(state: &State, spell: u16) -> Option<u64> {
+    for e in state.battle.entries().iter().rev() {
+        if matches!(e.kind, Kind::Casting(Source::Real(_))) {
+            return None;
+        }
+        if let Some(a) = result(state, e) {
+            if a.category == 4 && a.source == ActorId::Player {
+                return (a.action == spell).then_some(a.tick);
+            }
+        }
+    }
+    None
+}
 fn collect(state: &State, entries: impl IntoIterator<Item = Entry>) -> Vec<Accepted> {
     coalesce(entries.into_iter().filter_map(|e| result(state, &e)))
 }
@@ -951,8 +966,14 @@ impl Owned {
         self.held.clear();
         (self, voices)
     }
+    /// The effects of actions: the main cache joined by the smaller ones.
+    /// A build without the main one still plays what the others hold (the
+    /// crystals of a synthesis, an alter ego's call); with none, `None`.
     pub fn load() -> Option<Self> {
-        let path = std::env::var_os("FFXI_ACTION_EFFECTS")?;
+        let path = std::env::var_os("FFXI_ACTION_EFFECTS").unwrap_or_default();
+        if path.is_empty() && EXTRA_CACHES.iter().all(|n| std::env::var_os(n).is_none()) {
+            return None;
+        }
         match shared_cache(&path) {
             Ok(cache) => Some(Self {
                 cache,
@@ -3058,7 +3079,23 @@ fn shared_cache(path: &std::ffi::OsStr) -> Result<std::sync::Arc<Cache>, String>
             }
         }
     }
-    let cache = Arc::new(merge_extra(Cache::read(std::path::Path::new(path))?));
+    // An unreadable main cache is reported; the others still play.
+    let main = if path.is_empty() {
+        Err("not in this build".to_string())
+    } else {
+        Cache::read(std::path::Path::new(path))
+    }
+    .unwrap_or_else(|error| {
+        log::warn!("owned action effects cache: {error}; most spells show a stand-in");
+        Cache {
+            entries: Vec::new(),
+        }
+    });
+    let cache = merge_extra(main);
+    if cache.entries.is_empty() {
+        return Err("no action effects".into());
+    }
+    let cache = Arc::new(cache);
     *held = Some((path.to_owned(), extra, Arc::downgrade(&cache)));
     Ok(cache)
 }

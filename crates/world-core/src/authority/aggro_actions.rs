@@ -5,7 +5,8 @@
 //! - linking: each field monster in a fight (the focus or a parked body)
 //!   calls its linking kin near it into the fight;
 //! - aggression: the nearest aggressive field monster that notices the
-//!   player or a companion, and does not check "Too weak", engages;
+//!   player (never an alter ego or a companion on its own), and does not
+//!   check "Too weak", engages;
 //! - re778: losing interest: a field monster in the fight that has not
 //!   detected its target for [`crate::aggro::DEAGGRO_TICKS`] (no sense
 //!   reaching it, no line of sight beyond melee reach, no scent to track,
@@ -319,10 +320,10 @@ pub(super) fn tick(s: &mut State) -> Vec<u32> {
     }
     lose_interest(s);
     let mut admitted = link(s);
-    if let Some((id, victim)) = aggressor(s) {
+    if let Some(id) = aggressor(s) {
         if s.aggro.unaware(id) {
-            enmity_action(s, id, victim);
-        } else if admit(s, id, victim) {
+            enmity_action(s, id, 0);
+        } else if admit(s, id, 0) {
             admitted.push(id);
         }
     }
@@ -344,7 +345,9 @@ pub(super) fn senses(s: &State, actor: u8) -> Senses {
                 || s.ranger.hidden()
                 || has(crate::spellbook::Spell::Invisible),
             sneak: has(crate::spellbook::Spell::Sneak),
-            hp_percent: (u32::from(s.health.hp) * 100 / u32::from(cap)).min(100) as u8,
+            hp_percent: (u32::from(s.health.hp) * 100)
+                .div_ceil(u32::from(cap))
+                .min(100) as u8,
             casting: s.aggro.casting(now)
                 || s.magic.casting.is_some()
                 || s.real_magic.cast().is_some()
@@ -362,7 +365,7 @@ pub(super) fn senses(s: &State, actor: u8) -> Senses {
     Senses {
         invisible: has(crate::spellbook::Spell::Invisible),
         sneak: has(crate::spellbook::Spell::Sneak),
-        hp_percent: (u32::from(hp) * 100 / u32::from(cap)).min(100) as u8,
+        hp_percent: (u32::from(hp) * 100).div_ceil(u32::from(cap)).min(100) as u8,
         casting: false,
         ability: false,
         stealth: 0,
@@ -532,30 +535,21 @@ fn link(s: &mut State) -> Vec<u32> {
     joined
 }
 
-/// The nearest aggressive field monster that notices the player or a
-/// companion and would engage, with the friendly actor it noticed.
-fn aggressor(s: &State) -> Option<(u32, u8)> {
+/// The nearest aggressive field monster that notices the player and would
+/// engage. Alter egos and companions are never noticed on their own, as in
+/// the original game: a player under Invisible or Sneak passes with them.
+pub(super) fn aggressor(s: &State) -> Option<u32> {
     let area = s.area.as_ref()?;
     let level = player_level(s)?;
-    let mut targets = vec![(0u8, s.player.position, senses(s, 0))];
-    // re778: a companion's own Sneak, Invisible and HP count.
-    for m in s.career.party().members() {
-        let a = s.party_battle.actor(m);
-        if a.hp > 0 {
-            targets.push((m as u8, a.position, senses(s, m as u8)));
-        }
-    }
+    let (player, shown) = (s.player.position, senses(s, 0));
     let resting = s.health.resting.is_some();
-    let mut best: Option<(f32, u32, u8)> = None;
+    let mut best: Option<(f32, u32)> = None;
     for actor in area.actors() {
         let Some(pose) = s.area_motion.pose(actor.id) else {
             continue;
         };
         // Cheap prefilter before any table or rule lookup.
-        let near = targets
-            .iter()
-            .map(|(_, p, _)| pose.position.distance_squared(*p))
-            .fold(f32::INFINITY, f32::min);
+        let near = pose.position.distance_squared(player);
         if near > aggro::MAX_RANGE * aggro::MAX_RANGE || best.is_some_and(|(d, ..)| near >= d) {
             continue;
         }
@@ -565,11 +559,9 @@ fn aggressor(s: &State) -> Option<(u32, u8)> {
         if !b.hostile() {
             continue;
         }
-        let Some(&(victim, target, _)) = targets.iter().find(|(_, p, senses)| {
-            aggro::notices(&b, at, heading, *p, *senses) && clear(s, at, *p)
-        }) else {
+        if !aggro::notices(&b, at, heading, player, shown) || !clear(s, at, player) {
             continue;
-        };
+        }
         let weak = crate::enemies::builtin()
             .ok()
             .and_then(|c| c.actor(actor.id).ok())
@@ -580,10 +572,10 @@ fn aggressor(s: &State) -> Option<(u32, u8)> {
         if !admissible(s, actor.id, at) {
             continue;
         }
-        let d = at.distance_squared(target);
+        let d = at.distance_squared(player);
         if best.is_none_or(|(bd, ..)| d < bd) {
-            best = Some((d, actor.id, victim));
+            best = Some((d, actor.id));
         }
     }
-    best.map(|(_, id, victim)| (id, victim))
+    best.map(|(_, id)| id)
 }

@@ -456,6 +456,20 @@ impl State {
             }
         }
     }
+    /// The Geomancy spell or Foil being cast: its name, its whole casting
+    /// time and when it is done.
+    pub(super) fn expansion_cast(&self) -> Option<(&'static str, u16, u64)> {
+        let cast = self.expansion.casting?;
+        let (name, ticks) = match cast.intent {
+            Intent::Cast(index) => {
+                let spell = geomancy::spell(index)?;
+                (spell.name, spell.cast_ticks())
+            }
+            Intent::Foil => ("Foil", rf::FOIL_CAST_TICKS),
+            Intent::Ability(_) | Intent::Rune(_) => return None,
+        };
+        Some((name, ticks as u16, cast.ready_at))
+    }
     /// The menu row's live text for a Geomancy spell.
     pub fn expansion_spell_recast(&self, index: u8) -> u64 {
         self.expansion.spell_recast(index, self.clock.ticks())
@@ -495,7 +509,7 @@ fn begin_cast(s: &mut State, intent: Intent, index: u8) -> bool {
     s.magic.mana -= mp;
     s.expansion.casting = Some(Casting {
         intent,
-        ready_at: now + ticks,
+        ready_at: now + ticks - u64::from(crate::real_magic::ahead(ticks as u16, s.fast_cast())),
         target: s.combat_target(),
         mp,
     });

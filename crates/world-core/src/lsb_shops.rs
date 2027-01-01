@@ -171,6 +171,32 @@ pub fn value(item: Item) -> Option<&'static Value> {
     values().iter().find(|v| v.item == item)
 }
 
+/// What any shopkeeper pays for one `item`, whatever the shop itself sells,
+/// as in the original: item_basic's BaseSell. `None` for what no shop takes
+/// (NOSALE, no BaseSell, and what the engine keeps out of shops).
+pub fn base_price(item: Item) -> Option<u32> {
+    if crate::area_shop::refused_item(item) || item == Item::CrystalBass {
+        return None;
+    }
+    if crate::drop_gear::contains(item) {
+        return crate::drop_gear::base_price(item);
+    }
+    let v = auction_row(item)
+        .map(|r| r.value)
+        .or_else(|| value(item).copied())?;
+    (!v.no_sale() && v.sell > 0).then_some(v.sell)
+}
+
+/// Whether "Sell all" leaves `item` in the bag: RARE and EX pieces are sold
+/// one at a time only.
+pub fn sold_singly(item: Item) -> bool {
+    crate::drop_gear::rare(item)
+        || auction_row(item)
+            .map(|r| r.value)
+            .or_else(|| value(item).copied())
+            .is_some_and(|v| v.rare() || v.ex())
+}
+
 /// What a resident shop is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {

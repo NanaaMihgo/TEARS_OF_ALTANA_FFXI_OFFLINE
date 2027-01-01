@@ -277,6 +277,18 @@ pub(super) fn paid_spell(
     }
     Ok(())
 }
+/// Fast Cast moved the clock just paid for on: its receipt follows.
+pub(super) fn hurried(
+    s: &mut State,
+    channel: Channel,
+    subject: u16,
+    remaining: u32,
+) -> Result<(), String> {
+    if s.bard_tempo.receipt(channel).is_none() {
+        return Ok(());
+    }
+    s.bard_tempo.observe(channel, subject, remaining)
+}
 /// One atomic ordinary admission for both native and independently bound pets.
 pub(super) fn begin_melee(s: &mut State) -> Result<bool, String> {
     let Some(mut round) = s.practice else {

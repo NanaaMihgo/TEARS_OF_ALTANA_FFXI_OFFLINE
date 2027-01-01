@@ -169,6 +169,7 @@ impl Authority {
         if !s.ninja_runtime.begin(quote)? {
             return Ok(false);
         }
+        s.ninja_runtime.hurry(s.fast_cast());
         let expert = s.merit("ninja_tool_expertise") as u8;
         let expert = expert > 0 && s.tactical.skills.roll(expert);
         if expert || s.gear_resists(crate::gear_mods::Mod::NinjaTool) {

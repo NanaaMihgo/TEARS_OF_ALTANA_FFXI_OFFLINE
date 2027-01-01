@@ -376,7 +376,7 @@ every rule, the world state and the saves. The host ticks at a fixed 60 Hz.
 | `FFXI_SAVE_DIR` | The save root (saves, `settings.toml`, `interface.toml`); without it `%LOCALAPPDATA%\ffxi-new-engine\saves` on Windows |
 | `FFXI_EVENTS` | A baked events cache; enables cutscenes |
 | `FFXI_BGM_FILE` | An owned BGW music file for `--play` / `--bake` |
-| `FFXI_AUDIO_DEVICE` | ALSA device on Linux, WASAPI endpoint ID on Windows (default `default`; `null` plays to no device) |
+| `FFXI_AUDIO_DEVICE` | ALSA device on Linux, WASAPI endpoint ID on Windows (default `default`; `null` plays to no device; `file:PATH` records instead: one raw 16-bit file per stream, `PATH.0`, `PATH.1`, ..., at the rate and channels the log names) |
 | `FFXI_NO_GAMEPAD` | Turns the gamepad off |
 | `FFXI_CAMPAIGN` | Selects the nation campaign for the viewer's catalog checks only; never set it for `cargo test` |
 | `FFXI_DEBUG_GRANTS` | `1` turns the `/debug` chat commands on, in the normal game ([Testing in play with debug commands](#testing-in-play-with-debug-commands)) |

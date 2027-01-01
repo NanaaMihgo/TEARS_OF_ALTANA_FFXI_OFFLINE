@@ -324,6 +324,8 @@ pub struct PlayState {
     sent_input: Vec2,
     /// re719 Settings: the Tab / sub-target selection order.
     pub auto_target: targeting::AutoTarget,
+    /// Where the area's drawn scene has a roof (the light indoors).
+    pub roof: viewer::dynamic_lighting::Roof,
     /// Settings: which of the two orders applies (`Classic` uses
     /// `auto_target`, `Modern` weighs distance against the view).
     pub target_system: targeting::TargetSystem,
@@ -997,6 +999,7 @@ impl PlayState {
             chosen_lock: None,
             sent_input: Vec2::ZERO,
             auto_target: targeting::AutoTarget::AnyDirection,
+            roof: Default::default(),
             target_system: targeting::TargetSystem::Modern,
             target_range: viewer::settings::TargetRange::default().units(),
             tab_lock: true,
@@ -1339,7 +1342,9 @@ impl PlayState {
                 })
             })
             .or_else(|| self.practice.and_then(|r| r.player_swing))
-            .or_else(|| crate::effects::casting_pose(self.magic, self.real_magic))
+            .or_else(|| {
+                crate::effects::casting_pose(self.magic, self.real_magic, self.real_cast_ticks())
+            })
             .or_else(|| {
                 self.battle.entries().iter().rev().find_map(|entry| {
                     if matches!(

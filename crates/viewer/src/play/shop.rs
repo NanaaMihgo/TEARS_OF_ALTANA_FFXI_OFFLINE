@@ -35,23 +35,34 @@ fn label(item: Item) -> &'static str {
     }
 }
 impl PlayState {
-    /// The open shop's rows on the current tab, every category.
+    /// The open shop's rows on the current tab, every category. To sell, all
+    /// the shopkeeper takes of what is carried (`State::shop_buys`).
     fn shop_rows(&self) -> Vec<world_core::area_shop::Offer> {
-        self.shop
-            .and_then(|a| self.shop_def(a))
-            .map_or(Vec::new(), |d| {
-                d.offers()
-                    .iter()
-                    .copied()
-                    .filter(|o| {
-                        if self.shop_menu.sell {
-                            o.sell > 0 && self.inventory.count(o.item) > 0
-                        } else {
-                            o.buy > 0
-                        }
-                    })
-                    .collect()
+        let Some((actor, def)) = self.shop.and_then(|a| Some((a, self.shop_def(a)?))) else {
+            return Vec::new();
+        };
+        if !self.shop_menu.sell {
+            return def.offers().iter().copied().filter(|o| o.buy > 0).collect();
+        }
+        let mut carried: Vec<Item> = self
+            .inventory
+            .stacks
+            .iter()
+            .filter_map(|s| s.item)
+            .filter(|i| self.inventory.count(*i) > 0)
+            .collect();
+        carried.sort_unstable_by_key(|i| *i as u32);
+        carried.dedup();
+        carried
+            .into_iter()
+            .filter_map(|item| {
+                Some(world_core::area_shop::Offer {
+                    item,
+                    buy: def.offer(item).map_or(0, |o| o.buy),
+                    sell: self.shop_buys(actor, item)?,
+                })
             })
+            .collect()
     }
     /// re811: whether the open shop is the Auction House.
     pub fn shop_is_auction(&self) -> bool {
@@ -192,13 +203,15 @@ impl PlayState {
         self.shop_trade_blocker(self.shop.unwrap_or(0), c.item, c.count, self.shop_menu.sell)
     }
     /// What "Sell all" would sell of the list shown: each item the shop
-    /// takes now, but the pieces worn, with its count and price.
+    /// takes now, but the pieces worn and the Rare and Ex ones, with its
+    /// count and price.
     fn sell_all_rows(&self) -> Vec<(Item, u16, u32)> {
         let (Some(actor), true) = (self.shop, self.shop_menu.sell) else {
             return Vec::new();
         };
         self.shop_choices()
             .iter()
+            .filter(|o| !world_core::lsb_shops::sold_singly(o.item))
             .filter_map(|o| {
                 let worn = self.inventory.equipped_count(o.item);
                 let count = self.inventory.count(o.item).saturating_sub(worn).min(99);
@@ -362,8 +375,11 @@ impl PlayState {
         let quantity = menu.quantity.clamp(1, 99);
         let def = self.shop_def(actor);
         let unit = |item| {
-            def.and_then(|d| d.offer(item))
-                .map_or(0, |o| if menu.sell { o.sell } else { o.buy })
+            if menu.sell {
+                self.shop_buys(actor, item).unwrap_or(0)
+            } else {
+                def.and_then(|d| d.offer(item)).map_or(0, |o| o.buy)
+            }
         };
         let blocker = if !self.online() {
             Some("Connection unavailable")

@@ -9071,7 +9071,7 @@ impl Check {
                 }
                 if crate::effects::real_cue(state.real_magic, true, true)
                     .is_none_or(|cue| cue.kind != crate::effects::Kind::Casting)
-                    || crate::effects::casting_pose(state.magic, state.real_magic).is_none()
+                    || crate::effects::casting_pose(state.magic, state.real_magic, None).is_none()
                 {
                     return Err("Real Cure lacks host-phase cast cue/gesture".into());
                 }

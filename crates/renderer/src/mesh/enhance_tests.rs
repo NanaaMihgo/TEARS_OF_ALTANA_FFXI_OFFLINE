@@ -255,6 +255,7 @@ fn the_rim_takes_the_actors_own_light_and_fades_in_the_dark() {
         ],
         ambient,
         display_referred: true,
+        lift: 0.,
     };
     let mut rim_with = |light: LightRig| {
         scene.sphere.set_light_rig(Some(light)).unwrap();
@@ -485,6 +486,7 @@ fn natural_light_and_atmospherics_follow_the_sun() {
             ],
             ambient: [0.35; 3],
             display_referred: true,
+            lift: 0.,
         }))
         .unwrap();
     let lit_display = scene.render(GraphicsOptions::default());

@@ -462,6 +462,61 @@ impl State {
                     .strength(crate::corsair_rolls::Effect::FastCast),
             ))
     }
+    /// The percent Fast Cast (traits, gear, gifts and Caster's Roll) takes off
+    /// a cast, at most 80.
+    pub(crate) fn fast_cast(&self) -> u32 {
+        let gifts = if self.party_battle.traits_extra.enabled() {
+            i32::from(self.fast_cast_gifts())
+        } else {
+            0
+        };
+        (gifts + self.gear(Mod::FastCast)).clamp(0, 80) as u32
+    }
+    /// The same for a song, whose own gear counts first.
+    pub(crate) fn song_cast_off(&self) -> u32 {
+        let own = self.gear(Mod::SongCast).clamp(0, 50) as u32;
+        100 - (100 - own) * (100 - self.fast_cast()) / 100
+    }
+    /// The player's cast outside the spell book (ninjutsu, blue and dark
+    /// magic, a song, a summoning): its name, the ticks left and the ticks it
+    /// takes in all, as the host counts them.
+    pub fn other_cast_left(&self) -> Option<(&'static str, u16, u16)> {
+        let of = |name, left: u16, whole: u16, percent| {
+            (
+                name,
+                left,
+                (whole - crate::real_magic::ahead(whole, percent)).max(left),
+            )
+        };
+        if let Some(c) = self.dark_magic.cast() {
+            let whole = c.spell.definition().cast_ticks;
+            return Some(of(c.spell.label(), c.remaining, whole, self.fast_cast()));
+        }
+        if let Some(p) = self.summoner.summon() {
+            return Some(of(
+                p.summon.label(),
+                p.remaining,
+                p.windup,
+                self.fast_cast(),
+            ));
+        }
+        if let Some(p) = self.ninja_runtime.pending() {
+            let name = crate::ninja_catalog::by_native(p.quote.native)?.name;
+            return Some(of(name, p.remaining, p.quote.casting, self.fast_cast()));
+        }
+        if let Some((native, left)) = self.blue_book.pending() {
+            let name = crate::blue_catalog::by_native(native)?.name;
+            let whole = crate::blue_set::casting_ticks(native);
+            return Some(of(name, left, whole, self.fast_cast()));
+        }
+        if let Some(p) = self.bard_runtime.pending(crate::bard_music::Source::Player) {
+            let name = crate::bard_catalog::definition(p.quote.song).name;
+            return Some(of(name, p.remaining, p.quote.casting, self.song_cast_off()));
+        }
+        let (name, whole, ready) = self.expansion_cast()?;
+        let left = ready.saturating_sub(self.clock.ticks()) as u16;
+        Some(of(name, left, whole, self.fast_cast()))
+    }
     /// The percent of its casting time the spell being cast takes, under Fast
     /// Cast, Elemental Celerity, gear and the Scholar's arts.
     pub(crate) fn real_cast_percent(&self) -> u16 {

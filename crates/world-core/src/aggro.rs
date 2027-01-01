@@ -8,8 +8,9 @@
 //! engine from the original game's well-known behaviour (the emulator's code
 //! was read as a reference only):
 //!
-//! - an aggressive monster engages the player, or a companion of the party,
-//!   that it detects, unless the player's level makes it check "Too weak"
+//! - an aggressive monster engages the player when it detects them (alter
+//!   egos and companions are never noticed on their own), unless the
+//!   player's level makes it check "Too weak"
 //!   (the engine's own check, [`crate::enemies::Definition::difficulty`]);
 //!   a resting player is detected whatever the level;
 //! - sight: within the sight range and the monster's 90-degree facing cone,
@@ -29,8 +30,7 @@
 //!   interest and walks home (LandSandBoat's 25 s deaggro).
 //!
 //! The scan runs every [`SCAN_TICKS`] host ticks (LandSandBoat's zone tick is
-//! 400 ms) and only over monsters near the player or a companion. Every
-//! value here is session behaviour: nothing is saved (a fight it starts is
+//! 400 ms) and only over monsters near the player. Every value here is session behaviour: nothing is saved (a fight it starts is
 //! an ordinary saved fight; a restored fight starts its tracking afresh).
 use glam::{Vec3, Vec3Swizzles};
 use std::collections::{BTreeMap, HashMap};

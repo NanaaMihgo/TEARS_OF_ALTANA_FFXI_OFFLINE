@@ -867,6 +867,11 @@ pub fn hp_colour_index(percent: i32) -> usize {
 fn percent(value: u32, max: u32) -> i32 {
     (u64::from(value.min(max)) * 100 / u64::from(max.max(1))) as i32
 }
+/// The percent [`hp_colour_index`] goes by: a part of a percent counts as a
+/// whole one, so HP just above three quarters is not yellow yet.
+pub fn hp_colour_percent(hp: u32, max: u32) -> i32 {
+    (u64::from(hp.min(max)) * 100).div_ceil(u64::from(max.max(1))) as i32
+}
 /// The original gauge catch-up: each step moves the displayed percent by
 /// trunc(15 % of the gap) and snaps once that step is 0 (a gap of 6 or less).
 pub fn gauge_step(shown: i32, actual: i32) -> i32 {
@@ -1058,7 +1063,7 @@ impl GameHud {
     }
     /// The HP number colour for `hp` of `max`.
     pub(crate) fn hp_colour(&self, hp: u32, max: u32) -> [u8; 3] {
-        self.hp_colours[hp_colour_index(percent(hp, max))]
+        self.hp_colours[hp_colour_index(hp_colour_percent(hp, max))]
     }
     pub fn set_window_skin(&mut self, skin: Option<std::sync::Arc<crate::skin::WindowSkin>>) {
         self.skin = skin;
@@ -1986,6 +1991,20 @@ mod gauge_tests {
             (100, 0),
         ] {
             assert_eq!(hp_colour_index(p), i, "{p}%");
+        }
+        // Anything above the step keeps the better colour: 127 of 168 is
+        // 75.6 %, 126 exactly three quarters.
+        for (hp, i) in [
+            (168, 0),
+            (127, 0),
+            (126, 1),
+            (85, 1),
+            (84, 2),
+            (43, 2),
+            (42, 3),
+            (0, 3),
+        ] {
+            assert_eq!(hp_colour_index(hp_colour_percent(hp, 168)), i, "{hp}/168");
         }
         let hud = GameHud::new(Vec::new());
         assert!(hud.is_err(), "no font, no HUD");
