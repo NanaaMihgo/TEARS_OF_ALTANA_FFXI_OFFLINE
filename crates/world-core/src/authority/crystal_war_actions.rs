@@ -50,6 +50,11 @@ pub(super) fn quest_spawn_up(state: &State, id: u32) -> bool {
             Caller::Quest(log, quest) => {
                 state.quest_log.hunts(log, quest) || state.quest_log.chain_hunts(id).is_some()
             }
+            // A Bastok or Windurst mission's opponent, while the next step
+            // fights its formation (the formation itself shows it only once
+            // the fight is entered).
+            Caller::Mission(f) => super::nation_event_actions::battlefield(state)
+                .is_some_and(|(formation, _)| formation == u32::from(f)),
             // A Crystalline Prophecy's field Goblin, while its ??? has
             // called it and its Seedspall is wanted; a monster of its open
             // fight.
@@ -414,6 +419,32 @@ impl Authority {
             .map(|a| a.id)
             .collect();
         let state = self.state.as_mut();
+        // A mission's battle with one of them: whichever opponent is fought
+        // now, it ends with the departure, and no save is made in it.
+        let fought = ids
+            .iter()
+            .any(|id| state.battle_group.member(*id) == Ok(true));
+        if fought && !abandon {
+            return Err("The mission's battle is not over.".into());
+        }
+        if fought {
+            // Every opponent's own round stops, the released population's too
+            // (Windurst 9-2's Aces): they walk home, as after any departure.
+            let rounds = state.battle_group.rounds(state.practice);
+            for mut round in rounds.into_iter().flatten() {
+                if round.active() {
+                    round.finish(crate::practice::Outcome::Stopped);
+                }
+                state.area_combat.resolve(Some(round));
+                state
+                    .area_motion
+                    .resolve(Some(&area), &state.area_combat, Some(round));
+            }
+            if let Some(round) = state.practice.as_mut() {
+                round.finish(crate::practice::Outcome::Stopped);
+                state.battle_group.advance_target(round, &mut state.poison);
+            }
+        }
         for id in &ids {
             if abandon {
                 if let Some(round) = state.practice.as_mut() {

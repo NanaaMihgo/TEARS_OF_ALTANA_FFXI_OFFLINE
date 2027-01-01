@@ -2744,8 +2744,13 @@ mod hp_scale_tests {
             let d = catalog.actor(s.id).unwrap();
             assert_eq!(d.notorious(), s.condition.notorious(), "{:#010x}", s.id);
         }
-        // re842: but an instance battle's troops.
+        // re842: but an instance battle's troops (a mission battle's
+        // opponent keeps the missions' own definition).
         for s in crate::quest_spawns::table().unwrap() {
+            if !s.profiled() {
+                assert!(!catalog.actor(s.id).unwrap().notorious(), "{}", s.name);
+                continue;
+            }
             assert_eq!(
                 catalog.actor(s.id).unwrap().notorious(),
                 !s.troop,

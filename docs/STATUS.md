@@ -1085,7 +1085,23 @@ guard the gate are not fought. Windurst 6-1's and 6-2's opponents (Full
 Moon Fountain's four Aces on their owned Cardian rig, Balga's Dais' four
 Yagudo champions, all four on Juu Zeni's owned Yagudo rig) now stand in
 those areas at engine-chosen spots; the two areas bake with them, but
-neither battlefield has been walked or played in a build yet. The mission
+neither battlefield has been walked or played in a build yet. The
+opponents of Bastok 8-1 (Quicksand Caves' three Antica, by the
+Talekeeper's statue) and of both nations' 9-2 (Zeid, then Zeid with two
+Shadows of Rage, in the Throne Room; Fenrir Prime beside the Aces at Full
+Moon Fountain) are in no area's population: the host calls them up while
+the mission's next step fights them (`content/lsb/quest-spawns.tsv`,
+caller `mission`), and they show once the fight is entered. Until then
+those three missions could not be finished. They stand at LandSandBoat's
+spots, with the engine's levels of 62 to 70 (ENGINE-AUTHORED, as are the
+two Shadows' spots), the fight is one group without LandSandBoat's phases
+or its helping characters, and no save is made during it; checked by
+tests and on the install's own floors, not played. Their three new looks
+(an Antica, Zeid and his shadow) need the build's event creatures step
+again; in an older build these opponents have no body. Windurst 8-1's Orc is
+Davoi's own notorious Dirtyhanded Gochakzuk (level 71), the one
+LandSandBoat gives the Curse Wand; his defeat is the step and the wand is
+not handed over. The mission
 check stops at 5-1's Qu'Bia Arena fight, which its party does not win at
 level 55. Abyssea plays the first two quests of its story (A Journey
 Begins, The Truth Beckons); Dawn of Death is then accepted. Abyssea's
@@ -1353,7 +1369,9 @@ Messenger from Beyond, The Three Magi, The Crimson Trial, The Tenshodo
 Showdown) are carried too: each begins on its own job at level
 40 and its last step hands out the weapon of the engine's own artifact
 chain (a stand-in item, not the original's) once that chain's level and
-other rules allow; until then the last step waits. Thief's stew is taken from a defeated Quadav of
+other rules allow; until then the last step waits. The Crimson Trial's
+Purpleflash Brukdok comes up in Davoi while his defeat is the next step
+and is there again after a loss or a departure. Thief's stew is taken from a defeated Quadav of
 Beadeaux, not stolen. The second and third quests of Warrior, Monk, White Mage,
 Black Mage, Red Mage and Thief hand out a piece of armor of the job's set the same way,
 without its coffer's key. In 44 quests the ??? or other object that calls
@@ -1403,7 +1421,7 @@ their companions') level at LandSandBoat's cap (25 for the rank 2 fights). The
 character starts at the arena's own start; ENGINE: the monsters wait, and the
 fight and its time begin, as the character comes within 21 yalms of one.
 Leaving goes through the circle at the start ("Run away"), and only there; the
-arena has no line. Known gaps: the last two San d'Oria and Bastok fights of
+arena has no line. Known gaps: the Shadow Lord's fight in
 the Throne Room and both of Heir to the Light stand where the engine
 authored them, not in the arena with a tunnel, so they start at a clear spot
 24 to 30 yalms away and their way in leads out; the Hut Door mission's fight
@@ -1765,8 +1783,8 @@ the Horutoto mission gates and Cracked Walls and the quests of the
 Strange Apparatuses are not set up. The other dungeons' doors, levers and
 inner gates are not set up and they have no treasure chests or quests.
 Rabao's five shops sell their LandSandBoat stock. Full Moon Fountain
-holds only Windurst 6-1's four Aces (The Moonlit Path's Fenrir Prime
-stands there while wanted, not yet seen in a build). The Cloisters of Tremors, Gales, Storms and Frost are in the
+holds only Windurst 6-1's four Aces (The Moonlit Path's Fenrir Prime and
+Windurst 9-2's stand there while wanted, not yet seen in a build). The Cloisters of Tremors, Gales, Storms and Frost are in the
 catalog, linked by their zone lines, with no battlefields (the
 monsters of Summoner's artifact quests and the avatar trials' primes
 stand in them while wanted); they pass

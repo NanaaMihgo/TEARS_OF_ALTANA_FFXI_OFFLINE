@@ -543,7 +543,13 @@ mod tests {
         let bare: Vec<String> = world_core::quest_spawns::table()
             .unwrap()
             .iter()
-            .filter(|s| matches!(s.caller, world_core::quest_spawns::Caller::Quest(..)))
+            .filter(|s| {
+                matches!(
+                    s.caller,
+                    world_core::quest_spawns::Caller::Quest(..)
+                        | world_core::quest_spawns::Caller::Mission(_)
+                )
+            })
             .filter(|s| {
                 lookup(&rows, &format!("entity:{:08x}", s.id))
                     .or_else(|| lookup(&rows, &s.name))

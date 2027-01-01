@@ -553,8 +553,7 @@
 # The Doorman: the two Orcs stand while wanted, one after the other, and the
 # day's wait and the passing key items are left out. Ghosts of the Past: the
 # ghost stands while wanted and yields the pendant. The Crimson Trial: the Orc
-# is the one that already stands in the engine's Davoi (content/campaign/
-# nation-enemies.txt) and yields the storage key; the passing key item is not kept.
+# stands while wanted and yields the storage key; the passing key item is not kept.
 # Messenger from Beyond: the ghost stands while wanted and yields the pass.
 # The Three Magi: the ??? of Xarcabard is examined without the Faded Crystal
 # LandSandBoat asks for there (not an item the engine has); the elemental

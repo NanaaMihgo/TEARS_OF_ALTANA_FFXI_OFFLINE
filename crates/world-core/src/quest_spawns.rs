@@ -54,6 +54,12 @@
 //!
 //! Nyzul Isle's floor monsters ([`Caller::Nyzul`], `crate::nyzul`): those
 //! the floor under way draws, each at its drawn spot.
+//!
+//! The Bastok and Windurst missions' battles (`mission:<formation>`,
+//! [`Caller::Mission`], `crate::nation_events::ENCOUNTERS`): an opponent no
+//! released population holds stands, unseen until the fight, while the served
+//! nation's next step fights that formation. Its statistics are the missions'
+//! own (`content/campaign/nation-enemies.txt`), not a level profile.
 use crate::area::{Actor, Role};
 use glam::{Vec3, Vec3Swizzles};
 use std::sync::OnceLock;
@@ -154,6 +160,10 @@ pub enum Caller {
     /// An attacker of a Garrison (`crate::side_systems::garrison`): up while
     /// its group has come and it has not fallen.
     Garrison,
+    /// A Bastok or Windurst mission's battle (its `crate::battle_group`
+    /// formation, one of `crate::nation_events::ENCOUNTERS`): up while the
+    /// served nation's next step fights it.
+    Mission(u8),
     /// One of the three the Pirate's Chart calls
     /// (`crate::side_systems::charts`): up until it has fallen.
     Chart,
@@ -208,6 +218,13 @@ impl Caller {
             let m: u8 = m.parse().ok()?;
             return (m <= crate::acp::LAST).then_some(Self::Crystalline(m));
         }
+        if let Some(f) = s.strip_prefix("mission:") {
+            let f: u8 = f.parse().ok()?;
+            return crate::nation_events::ENCOUNTERS
+                .iter()
+                .any(|e| e.formation == u32::from(f))
+                .then_some(Self::Mission(f));
+        }
         if let Some(q) = s.strip_prefix("quest:") {
             let (log, id) = q.split_once(':')?;
             let (log, id): (u8, u16) = (log.parse().ok()?, id.parse().ok()?);
@@ -231,7 +248,12 @@ impl Spawn {
     pub fn level(&self) -> u8 {
         self.levels.1.min(75)
     }
-    /// Its enemy definition id.
+    /// Whether it takes a level profile of this table's
+    /// ([`enemy_sources`]); a mission battle's opponent has its own.
+    pub fn profiled(&self) -> bool {
+        !matches!(self.caller, Caller::Mission(_))
+    }
+    /// Its enemy definition id, if it is [`Self::profiled`].
     pub fn enemy(&self) -> u32 {
         if self.troop {
             TROOP_BASE + u32::from(self.level())
@@ -478,7 +500,7 @@ pub fn enemy_sources() -> Result<&'static [String], String> {
         for troop in [false, true] {
             let mut levels: Vec<u8> = table()?
                 .iter()
-                .filter(|s| s.troop == troop)
+                .filter(|s| s.profiled() && s.troop == troop)
                 .map(Spawn::level)
                 .collect();
             levels.sort_unstable();
@@ -508,7 +530,7 @@ pub fn enemy_sources() -> Result<&'static [String], String> {
                 let (mut current, mut part) = (id, 1);
                 for s in table()?
                     .iter()
-                    .filter(|s| s.troop == troop && s.level() == level)
+                    .filter(|s| s.profiled() && s.troop == troop && s.level() == level)
                 {
                     let mut line = format!("spawn {} 0x{:08x} {current} 1\n", s.zone, s.id);
                     if out.len() + line.len() > PACKET {
