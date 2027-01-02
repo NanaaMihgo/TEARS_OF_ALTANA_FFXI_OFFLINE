@@ -12,7 +12,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::Beastmaster)
                 || crate::melee_skills::career_level(self.career) < crate::merits::LEVEL
             {
-                Some("Beastmaster merits require an earned level75 main Beastmaster")
+                Some("Beastmaster merits require an earned level 75 main Beastmaster")
             } else if self.beastmaster_rewards.rank(row) >= 5
                 || self.beastmaster_rewards.spent_group(row.group()) >= 10
             {
@@ -29,7 +29,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::Beastmaster)
                 || crate::melee_skills::career_level(self.career) < crate::merits::LEVEL
             {
-                Some("Beastmaster merits require an earned level75 main Beastmaster")
+                Some("Beastmaster merits require an earned level 75 main Beastmaster")
             } else if self.beastmaster_rewards.spent() == 0 {
                 Some("No Beastmaster merit allocation to refund")
             } else {
@@ -326,7 +326,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::Beastmaster)
                 || crate::melee_skills::career_level(self.career) < 75
             {
-                Some("Quested Axe study requires an earned level75 main Beastmaster")
+                Some("Quested Axe study requires an earned level 75 main Beastmaster")
             } else if !self.weapon_skills_available || !self.weapon_skills.enabled() {
                 Some("Starts by itself once you are out of combat")
             } else if self.beastmaster_rewards.quested_weapon_skill() {

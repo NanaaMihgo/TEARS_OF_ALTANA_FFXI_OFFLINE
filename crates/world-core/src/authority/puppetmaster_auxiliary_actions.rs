@@ -188,7 +188,7 @@ impl State {
             return Some("Select the engaged living enemy or its original hostile pet");
         };
         (!reachable(self, target, self.player.position, PRIMARY_RANGE))
-            .then_some("Approach the actual target within2.5m and sight")
+            .then_some("Approach the actual target within 2.5m and sight")
     }
 
     pub fn puppetmaster_auxiliary_mp_quote(&self, id: Id) -> Option<u16> {

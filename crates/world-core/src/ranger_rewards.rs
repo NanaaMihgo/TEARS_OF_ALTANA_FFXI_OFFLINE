@@ -528,7 +528,7 @@ impl State {
         if career.main() != Some(Job::Ranger)
             || crate::melee_skills::career_level(career) < crate::merits::LEVEL
         {
-            return Err("Ranger merits require an earned level75 main Ranger".into());
+            return Err("Ranger merits require an earned level 75 main Ranger".into());
         }
         if self.rank(row) >= MERIT_RANK_CAP || self.spent() >= MERIT_TOTAL_CAP {
             return Err("Ranger Group-2 merit category is full".into());
@@ -551,7 +551,7 @@ impl State {
         if career.main() != Some(Job::Ranger)
             || crate::melee_skills::career_level(career) < crate::merits::LEVEL
         {
-            return Err("Ranger merits require an earned level75 main Ranger".into());
+            return Err("Ranger merits require an earned level 75 main Ranger".into());
         }
         let mut next_pool = *pool;
         let count = u32::from(self.spent());

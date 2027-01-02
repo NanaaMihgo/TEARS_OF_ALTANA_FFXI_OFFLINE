@@ -504,7 +504,7 @@ impl Book {
         if career.main() != Some(Job::Paladin)
             || crate::melee_skills::career_level(career) < crate::merits::LEVEL
         {
-            return Err("Paladin merits require an earned level75 main Paladin".into());
+            return Err("Paladin merits require an earned level 75 main Paladin".into());
         }
         if self.rank(row) >= MERIT_RANK_CAP || self.spent() >= MERIT_TOTAL_CAP {
             return Err("Paladin Group-2 merit category is full".into());
@@ -527,7 +527,7 @@ impl Book {
         if career.main() != Some(Job::Paladin)
             || crate::melee_skills::career_level(career) < crate::merits::LEVEL
         {
-            return Err("Paladin merits require an earned level75 main Paladin".into());
+            return Err("Paladin merits require an earned level 75 main Paladin".into());
         }
         let mut next_pool = *pool;
         let count = u32::from(self.spent());

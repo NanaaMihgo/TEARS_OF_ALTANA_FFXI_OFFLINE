@@ -80,7 +80,7 @@ impl State {
                 || self.career.main().is_none()
                 || crate::melee_skills::career_level(self.career) < 30
             {
-                return Some("Earn level30 on an existing main job before starter access");
+                return Some("Earn level 30 on an existing main job before starter access");
             }
             if !self.inventory.expanded() || !self.career.equipment_enabled() {
                 return Some("Starts by itself once you are out of combat");

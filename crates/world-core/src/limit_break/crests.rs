@@ -400,7 +400,7 @@ impl Progress {
     }
     pub fn pages(self, clock: WorldClock) -> Vec<String> {
         if self.completed() {
-            let mut p:Vec<String>=vec!["Whence Blows the Wind completed. Your character's level limit is 65 for all starting jobs. No EXP, gil or resources were granted. Speak with Maat at main level61+ for Riding on the Clouds.".into()];
+            let mut p:Vec<String>=vec!["Whence Blows the Wind completed. Your character's level limit is 65 for all starting jobs. No EXP, gil or resources were granted. Speak with Maat at main level 61+ for Riding on the Clouds.".into()];
             p.extend(self.access_pages(clock));
             return p;
         }

@@ -518,7 +518,7 @@ impl State {
         if career.main() != Some(Job::DarkKnight)
             || crate::melee_skills::career_level(career) < crate::merits::LEVEL
         {
-            return Err("Dark Knight merits require an earned level75 main Dark Knight".into());
+            return Err("Dark Knight merits require an earned level 75 main Dark Knight".into());
         }
         if self.rank(row) >= MERIT_RANK_CAP || self.spent() >= MERIT_TOTAL_CAP {
             return Err("Dark Knight Group-2 merit category is full".into());
@@ -541,7 +541,7 @@ impl State {
         if career.main() != Some(Job::DarkKnight)
             || crate::melee_skills::career_level(career) < crate::merits::LEVEL
         {
-            return Err("Dark Knight merits require an earned level75 main Dark Knight".into());
+            return Err("Dark Knight merits require an earned level 75 main Dark Knight".into());
         }
         let mut next_pool = *pool;
         let count = u32::from(self.spent());

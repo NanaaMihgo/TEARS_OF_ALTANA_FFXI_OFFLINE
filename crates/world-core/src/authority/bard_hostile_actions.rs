@@ -78,7 +78,7 @@ pub(super) fn target_blocker(s: &State, target: Target) -> Option<&'static str> 
         _ => return Some("Choose a hostile song target"),
     }
     if !reachable(s, target, 2000) {
-        return Some("Approach the hostile target within20m and sight");
+        return Some("Approach the hostile target within 20m and sight");
     }
     let mut field = s.bard_effects;
     let mut overflow = s.mixed.bard.clone();

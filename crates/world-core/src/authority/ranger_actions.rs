@@ -91,7 +91,7 @@ impl State {
                     .segment_hit(position + Vec3::Y, self.player.position + Vec3::Y)
                     .is_some()
             {
-                return Some("Approach the enemy within25m and sight");
+                return Some("Approach the enemy within 25m and sight");
             }
         }
         if ability == Ability::Scavenge {

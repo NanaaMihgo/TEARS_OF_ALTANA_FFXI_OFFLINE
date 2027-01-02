@@ -95,7 +95,7 @@ impl Progress {
             return Err("Complete The Secret Weapon before challenging the Orc circuit");
         }
         if career.main().is_none() || crate::melee_skills::career_level(career) < 75 {
-            return Err("A level75 main job is required");
+            return Err("A level 75 main job is required");
         }
         if self.phase == Phase::Active || self.phase == Phase::Cleared && !self.reward_claimed {
             return Err("Finish the current attempt and claim its reward first");

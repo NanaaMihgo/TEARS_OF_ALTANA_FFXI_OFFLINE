@@ -13,7 +13,7 @@ pub fn validate_definition() -> Result<(), String> {
         "action 1 1 enemy.marauder.hundred-fists 100 0x010641c9 threshold-percent50 shared-mnk-special once-per-attempt",
         "policy host-ticks pause-freeze activation-requires-can-act paid-recast retain-on-restart no-player-resource-reset death-or-withdraw-retire",
         "policy ordinary-melee-cycle shared-hundred-fists-quarter-delay no-generic-damage-button",
-    ]){return Err("Unknown rank7 encounter controller".into());}
+    ]){return Err("Unknown rank 7 encounter controller".into());}
     crate::special_abilities::validate_definition()
 }
 fn identity() -> u64 {

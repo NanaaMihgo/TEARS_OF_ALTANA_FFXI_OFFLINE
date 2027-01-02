@@ -11,7 +11,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::Samurai)
                 || crate::melee_skills::career_level(self.career) < crate::merits::LEVEL
             {
-                Some("Samurai merits require an earned level75 main Samurai")
+                Some("Samurai merits require an earned level 75 main Samurai")
             } else if self.samurai_rewards.rank(row) >= samurai_rewards::MERIT_RANK_CAP
                 || self.samurai_rewards.spent() >= samurai_rewards::MERIT_TOTAL_CAP
             {
@@ -28,7 +28,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::Samurai)
                 || crate::melee_skills::career_level(self.career) < crate::merits::LEVEL
             {
-                Some("Samurai merits require an earned level75 main Samurai")
+                Some("Samurai merits require an earned level 75 main Samurai")
             } else if self.samurai_rewards.spent() == 0 {
                 Some("No Samurai merit allocation to refund")
             } else {

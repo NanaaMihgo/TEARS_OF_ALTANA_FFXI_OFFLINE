@@ -11,7 +11,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::DarkKnight)
                 || crate::melee_skills::career_level(self.career) < crate::merits::LEVEL
             {
-                Some("Dark Knight merits require an earned level75 main Dark Knight")
+                Some("Dark Knight merits require an earned level 75 main Dark Knight")
             } else if self.dark_knight_rewards.rank(row) >= dark_knight_rewards::MERIT_RANK_CAP
                 || self.dark_knight_rewards.spent() >= dark_knight_rewards::MERIT_TOTAL_CAP
             {
@@ -28,7 +28,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::DarkKnight)
                 || crate::melee_skills::career_level(self.career) < crate::merits::LEVEL
             {
-                Some("Dark Knight merits require an earned level75 main Dark Knight")
+                Some("Dark Knight merits require an earned level 75 main Dark Knight")
             } else if self.dark_knight_rewards.spent() == 0 {
                 Some("No Dark Knight merit allocation to refund")
             } else {

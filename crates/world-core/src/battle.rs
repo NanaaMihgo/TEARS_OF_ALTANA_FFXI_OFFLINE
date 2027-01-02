@@ -1144,7 +1144,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::MaatManaDrain{amount}=>format!("Maat drains {amount} MP with Aspir."),
             Self::SpecialAbility{actor,ability}=>format!("{} {} {}.",if actor==0 {"You"}else if actor<=6 {crate::party_battle::label(crate::party::Member::ALL[actor as usize-1])}else{"Maat"},if actor==0 {"use"}else{"uses"},ability.label()),
             Self::QuestAccepted(id) if id==crate::limit_break::clouds::QUEST_ID=>"Quest accepted: Riding on the Clouds. F4 records your four clues.".into(),
-            Self::QuestCompleted{id,gil:_} if id==crate::limit_break::clouds::QUEST_ID=>"Riding on the Clouds complete. Level limit raised to70; earn EXP normally.".into(),
+            Self::QuestCompleted{id,gil:_} if id==crate::limit_break::clouds::QUEST_ID=>"Riding on the Clouds complete. Level limit raised to 70; earn EXP normally.".into(),
             Self::QuestAccepted(id) if crate::limit_break::beyond::quest(id).is_some() => format!("Quest accepted: {}.", crate::limit_break::beyond::quest(id).unwrap().name),
             Self::QuestCompleted { id, gil: _ } if crate::limit_break::beyond::quest(id).is_some() => { let q = crate::limit_break::beyond::quest(id).unwrap(); format!("{} complete. Level limit raised to {}; earn EXP normally to advance.", q.name, q.to) }
             Self::NationMissionItem { item, received: true } if matches!(item, crate::inventory::Item::KindredsCrest | crate::inventory::Item::HighKindredsCrest) => format!("Obtained a {}. The Nomad Moogle in Ru'Lude Gardens collects these.", item.label()),
@@ -1318,8 +1318,8 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
                 .and_then(|l| l.step(usize::from(step)))
                 .map_or_else(|| "Mission step recorded.".into(), |s| s.log.to_owned()),
             Self::NationMissionInvestigated(mission) => format!("Mission event recorded: {}. Follow your objective tracker for the next step.", mission.label()),
-            Self::NationMissionItem { item: crate::inventory::Item::SanDorianFlag, received: true } => "Obtained the San d'Orian Flag. The Heir to the Light is complete, rank10 is recorded, and 100,000 gil has been awarded.".into(),
-            Self::NationMissionItem {item,received:true} if crate::support_job::ITEMS.contains(&item) => format!("Obtained {}. Isacio in Selbina requests these items for Elder Memories at level18.",item.label()),
+            Self::NationMissionItem { item: crate::inventory::Item::SanDorianFlag, received: true } => "Obtained the San d'Orian Flag. The Heir to the Light is complete, rank 10 is recorded, and 100,000 gil has been awarded.".into(),
+            Self::NationMissionItem {item,received:true} if crate::support_job::ITEMS.contains(&item) => format!("Obtained {}. Isacio in Selbina requests these items for Elder Memories at level 18.",item.label()),
             Self::NationMissionItem {item,received:false} if crate::support_job::ITEMS.contains(&item) => format!("No room for {}. Free a bag slot and defeat another eligible enemy.",item.label()),
             Self::NationMissionItem { item, received: true } => format!("Obtained {}. Complete the investigation and return to Endracion; G trades during dialogue.", item.label()),
             Self::NationMissionItem { item, received: false } => format!("No room for {}. Free one bag slot, then defeat another mission enemy.", item.label()),

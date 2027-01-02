@@ -120,7 +120,7 @@ pub fn validate_base(base: &Definition) -> Result<(), String> {
         })
         || circles().iter().any(|a| base.actor(a.id) != Some(a))
     {
-        return Err("PUP instance requires the exact retained Horlais rank8 population".into());
+        return Err("PUP instance requires the exact retained Horlais rank 8 population".into());
     }
     crate::landscapes::validate(base)
 }

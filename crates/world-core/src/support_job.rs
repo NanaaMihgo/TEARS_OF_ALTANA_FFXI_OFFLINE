@@ -248,7 +248,7 @@ impl Progress {
         } else if let Some(item) = self.requested() {
             vec![format!("Elder Memories: bring me one {}. Trade each item separately in the order Damselfly Worm, Magicked Skull, then Crab Apron.",item.label()),format!("{}: {}/1 in your bag. G or Trade items delivers this step. Worms come from Damselflies, skulls from night Ghouls, and aprons from Snippers in Valkurm Dunes.",item.label(),bag.count(item))]
         } else if level < 18 {
-            vec![format!("To learn the skills of a support job, return with a main job at level18 or higher. Your current level is {level}. The creatures in the Dunes may yield the items you will need.")]
+            vec![format!("To learn the skills of a support job, return with a main job at level 18 or higher. Your current level is {level}. The creatures in the Dunes may yield the items you will need.")]
         } else {
             vec!["Elder Memories: prove your experience by bringing a Damselfly Worm, a Magicked Skull, and a Crab Apron, one at a time in that order. I will teach you to use a support job.".into()]
         }

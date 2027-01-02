@@ -47,7 +47,7 @@ impl State {
             if !control_position(self, source.actor)
                 .is_some_and(|p| pet_actions::reaches(self, self.player.position, p, 15.))
             {
-                return Some("Approach the animal within15m and sight");
+                return Some("Approach the animal within 15m and sight");
             }
         }
         if matches!(
@@ -56,7 +56,7 @@ impl State {
         ) && (!ctx.pet.placed()
             || !pet_actions::reaches(self, self.player.position, ctx.pet.position(), 20.))
         {
-            return Some("Approach your living pet within20m and sight");
+            return Some("Approach your living pet within 20m and sight");
         }
         if matches!(ability, Ability::Sic | Ability::FeralHowl)
             && !ctx
@@ -64,7 +64,7 @@ impl State {
                 .and_then(|t| pet_actions::target_position(self, t))
                 .is_some_and(|p| pet_actions::reaches(self, self.player.position, p, 20.))
         {
-            return Some("Select a hostile within20m and sight");
+            return Some("Select a hostile within 20m and sight");
         }
         None
     }

@@ -110,7 +110,7 @@ impl State {
         ) && (!ctx.pet.placed()
             || !pet_actions::reaches(self, self.player.position, ctx.pet.position(), 20.))
         {
-            return Some("Approach your living wyvern within20m and sight");
+            return Some("Approach your living wyvern within 20m and sight");
         }
         if matches!(
             ability,

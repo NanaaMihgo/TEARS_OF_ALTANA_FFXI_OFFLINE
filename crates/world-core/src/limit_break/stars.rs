@@ -1578,7 +1578,7 @@ mod tests {
         let (c, p, b) = fixture(Job::Warrior, 65);
         assert_eq!(
             p.entry(c, b, Job::Warrior),
-            Entry::Refused("Speak with Maat at main level66+ after Riding on the Clouds")
+            Entry::Refused("Speak with Maat at main level 66+ after Riding on the Clouds")
         );
         // A held invitation is the only start state; another job's row refuses.
         let (mut c, mut p, mut b) = fixture(Job::Warrior, 66);
@@ -3426,7 +3426,7 @@ impl Progress {
     pub fn pages(self, career: Career, bag: Bag) -> Vec<String> {
         let mut pages=vec!["Shattering Stars: prove your current main job against Maat in a solo, ten-minute trial. Support jobs and companions are suspended until you leave. One matching testimony is consumed only when you enter; preparation is part of the timer.".into()];
         if !self.accepted {
-            pages.push("Complete Riding on the Clouds and speak with Maat at main level66 or higher. Each supported job has its own testimony and trial. No EXP, equipment or resources are granted by acceptance.".into());
+            pages.push("Complete Riding on the Clouds and speak with Maat at main level 66 or higher. Each supported job has its own testimony and trial. No EXP, equipment or resources are granted by acceptance.".into());
             return pages;
         }
         let current = career.main();
@@ -3435,7 +3435,7 @@ impl Progress {
                 pages.push(current.map_or("Select a main job first.".into(),|j|format!("Bring {} in your bag and press G here for a {} invitation to {}. Your testimony is retained until admission. Bag: {}.",trial(j).testimony.label(),j.label(),Self::arena_name(j),bag.count(trial(j).testimony))));},
             Phase::Invited=>{let j=self.job.unwrap();pages.push(format!("Invitation: {} at {}. Bring {} to that arena's Burning Circle. Speak at the circle and choose Shattering Stars. You may prepare before provoking Maat, but the ten-minute clock runs after entry.",j.label(),Self::arena_name(j),trial(j).testimony.label()));},
             Phase::Preparing|Phase::Engaged=>{let seconds=(DEADLINE-self.elapsed).div_ceil(60);pages.push(format!("Solo trial: {} | {:02}:{:02} remaining. Testimony consumed. {}",self.job.unwrap().label(),seconds/60,seconds%60,if self.phase==Phase::Preparing {"Prepare, then provoke Maat to begin combat."}else{"Defeat/concession or withdrawal ends this attempt."}));},
-            Phase::Won=>pages.push(if self.inside {"Maat concedes. Leave through the battlefield return service, then report to Maat in Ru'Lude Gardens. Your paid resources and cooldowns are retained.".into()}else if !self.complete {"You won. Press G here to report your victory and earn the permanent level75 limit. This unlocks progression; it does not grant EXP or levels.".into()}else{"You won this replay. Press G here to record the report. No repeat EXP, gil, item or resource grant is awarded.".into()}),
+            Phase::Won=>pages.push(if self.inside {"Maat concedes. Leave through the battlefield return service, then report to Maat in Ru'Lude Gardens. Your paid resources and cooldowns are retained.".into()}else if !self.complete {"You won. Press G here to report your victory and earn the permanent level 75 limit. This unlocks progression; it does not grant EXP or levels.".into()}else{"You won this replay. Press G here to record the report. No repeat EXP, gil, item or resource grant is awarded.".into()}),
             Phase::Lost=>pages.push(format!("Attempt ended: {}. {} Another entry needs a newly acquired matching testimony; earned character progress and paid costs remain.",match self.reason {Reason::Defeat=>"defeat",Reason::Timeout=>"time expired",Reason::Withdraw=>"withdrawal",_=>"failed"},if self.inside {"Leave at the battlefield return; if defeated, return to your home point."}else{"Bring a new testimony to Maat and press G for another invitation."})),
         }
         if self.complete {
@@ -3455,13 +3455,13 @@ impl Progress {
         if !self.enabled {
             Some("Install and adopt the complete Shattering Stars content pack first")
         } else if !self.accepted {
-            Some("Speak with Maat at main level66+ after Riding on the Clouds")
+            Some("Speak with Maat at main level 66+ after Riding on the Clouds")
         } else if self.inside || self.phase == Phase::Won {
             Some("Finish or report the current trial first")
         } else if self.phase == Phase::Invited && self.job == career.main() {
             Some("Invitation already held; take your testimony to the assigned Burning Circle")
         } else if crate::melee_skills::career_level(career) < GATE_LEVEL {
-            Some("Your current main job must be at least level66")
+            Some("Your current main job must be at least level 66")
         } else if career.main().is_none_or(|job| trial(job).hp == 0) {
             Some("No trial is authored for your current main job")
         } else if career

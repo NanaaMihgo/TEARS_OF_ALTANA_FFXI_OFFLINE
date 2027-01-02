@@ -11,7 +11,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::Paladin)
                 || crate::melee_skills::career_level(self.career) < crate::merits::LEVEL
             {
-                Some("Paladin merits require an earned level75 main Paladin")
+                Some("Paladin merits require an earned level 75 main Paladin")
             } else if self.paladin_rewards.rank(row) >= paladin_rewards::MERIT_RANK_CAP
                 || self.paladin_rewards.spent() >= paladin_rewards::MERIT_TOTAL_CAP
             {
@@ -28,7 +28,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::Paladin)
                 || crate::melee_skills::career_level(self.career) < crate::merits::LEVEL
             {
-                Some("Paladin merits require an earned level75 main Paladin")
+                Some("Paladin merits require an earned level 75 main Paladin")
             } else if self.paladin_rewards.spent() == 0 {
                 Some("No Paladin merit allocation to refund")
             } else {

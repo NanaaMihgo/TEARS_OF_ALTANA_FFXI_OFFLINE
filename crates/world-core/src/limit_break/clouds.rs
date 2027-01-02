@@ -159,7 +159,7 @@ impl Progress {
     }
     pub fn trade_blocker(self, r: &Recipient, bag: Bag) -> Option<&'static str> {
         if !self.accepted() {
-            Some("Accept Riding on the Clouds from Maat at main level61+ after Whence Blows the Wind")
+            Some("Accept Riding on the Clouds from Maat at main level 61+ after Whence Blows the Wind")
         } else if self.option(r.group) != r.option {
             Some(
                 "This person is not one of your four assigned recipients; check Maat's clues in F4",
@@ -188,7 +188,7 @@ impl Progress {
         if self.completed() {
             Some("Riding on the Clouds is already completed")
         } else if !self.accepted() {
-            Some("Speak with Maat at main level61+ after Whence Blows the Wind")
+            Some("Speak with Maat at main level 61+ after Whence Blows the Wind")
         } else if self.stones != 15 {
             Some("Trade one Kindred's Seal to each of your four assigned recipients")
         } else {
@@ -212,7 +212,7 @@ impl Progress {
         if self.completed() {
             return vec!["Riding on the Clouds completed. Your earned level limit is70. No EXP, gil or resources were granted. Shattering Stars is next; it is not offered yet.".into()];
         }
-        let mut p=vec!["Riding on the Clouds: after Whence Blows the Wind, speak with Maat at main61+. Earn four Kindred's Seals from normal level50–69 enemies worth EXP. Deliver one to each person described by your saved clues, then return to Maat. Seals are not provided.".into()];
+        let mut p=vec!["Riding on the Clouds: after Whence Blows the Wind, speak with Maat at main61+. Earn four Kindred's Seals from normal level 50–69 enemies worth EXP. Deliver one to each person described by your saved clues, then return to Maat. Seals are not provided.".into()];
         if self.accepted() {
             for (g, stone) in STONES.iter().enumerate() {
                 if let Some(r) = recipients()

@@ -1527,7 +1527,7 @@ fn same_scene_trial_transport_keeps_wyvern_growth_and_actual_above_base_hp() {
     ungrown.clear_wyvern_growth();
     assert!(
         pet.hp() > ungrown.caps().hp,
-        "Grown level66 HP exceeds its ungrown cap"
+        "Grown level 66 HP exceeds its ungrown cap"
     );
     let arena = *world::for_job(Job::Dragoon);
     assert!(h
@@ -1854,7 +1854,7 @@ fn actual_level75_ordinary_merit_diverted_award_grows_once_but_scout_and_rival_t
     let reward = ordinary.reward();
     assert!(
         reward > 0,
-        "Use an actual level72 ordinary enemy that still rewards a level75 character"
+        "Use an actual level 72 ordinary enemy that still rewards a level 75 character"
     );
     let career_xp = h.state.career.xp_of(Job::Dragoon);
     let merit = h.state.merits;

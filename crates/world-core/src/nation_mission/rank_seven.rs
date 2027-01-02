@@ -45,7 +45,7 @@ pub fn validate_definition() -> Result<(), String> {
         "policy secret garden-briefing guard-orders circle-party all-five-victories guard-report atomic60000gil rank8",
         "policy secret-live-group five-original-claims pet-resolution-before-findings room-return-no-refill deadline108000-offline-approximation",
         "policy failure-reset-partial-defeat field-unclaimed-victory-lost-on-departure battlefield-victory-retained no-repeat-rewards",
-    ]) { return Err("Unknown rank7 mission definitions; preserve save".into()); }
+    ]) { return Err("Unknown rank 7 mission definitions; preserve save".into()); }
     Ok(())
 }
 /// Complete, exact checkpoint markers. Population presence alone never enables
@@ -87,7 +87,7 @@ pub fn validate_population_extension(
                 .collect(),
         ),
         _ => {
-            return Err("Rank7 expansion is limited to Ronfaure and Horlais; preserve save".into())
+            return Err("Rank 7 expansion is limited to Ronfaure and Horlais; preserve save".into())
         }
     };
     if before.binding().scene != scene
@@ -100,7 +100,7 @@ pub fn validate_population_extension(
             .iter()
             .any(|a| before.actor(a.id).is_none() && !expected.contains(&(a.id, a.role)))
     {
-        return Err("Rank7 expansion requires its exact new mission actors; preserve save".into());
+        return Err("Rank 7 expansion requires its exact new mission actors; preserve save".into());
     }
     crate::enemies::builtin()?.validate_area(after)
 }
@@ -117,7 +117,7 @@ pub fn available_in(areas: &[Definition]) -> Result<bool, String> {
     }
     validate_definition()?;
     if !royal::available_in(areas)? {
-        return Err("Rank7 missions require the complete Royal pack".into());
+        return Err("Rank 7 missions require the complete Royal pack".into());
     }
     for (ordinal, scene) in [
         (100, WEST_RONFAURE),
@@ -133,7 +133,7 @@ pub fn available_in(areas: &[Definition]) -> Result<bool, String> {
             .collect::<Vec<_>>();
         if matching.len() != 1 || matching[0].binding().scene != scene {
             return Err(format!(
-                "Rank7 missions require verified route area{ordinal}"
+                "Rank 7 missions require verified route area{ordinal}"
             ));
         }
     }
@@ -155,7 +155,7 @@ pub fn available_in(areas: &[Definition]) -> Result<bool, String> {
                 && a.actor(id).is_some_and(|actor| actor.role == role)
         }) {
             return Err(format!(
-                "Rank7 missions require actor{id:#010x} in area{ordinal}"
+                "Rank 7 missions require actor{id:#010x} in area{ordinal}"
             ));
         }
     }
@@ -238,7 +238,7 @@ impl Progress {
     pub fn adopt(&mut self, royal: royal::Progress, complete: bool) -> Result<bool, String> {
         if !royal.enabled() || !complete {
             return Err(
-                "Rank7 missions require Royal adoption and their complete world pack".into(),
+                "Rank 7 missions require Royal adoption and their complete world pack".into(),
             );
         }
         if self.enabled {
@@ -246,7 +246,7 @@ impl Progress {
             return Ok(false);
         }
         if *self != Self::default() {
-            return Err("Unrecognized rank7 mission predecessor; preserve save".into());
+            return Err("Unrecognized rank 7 mission predecessor; preserve save".into());
         }
         self.enabled = true;
         Ok(true)
@@ -303,8 +303,8 @@ impl Progress {
             (Some(TheSecretWeapon), 1) => "Return to Endracion for the battlefield orders.",
             (Some(TheSecretWeapon), 2) => "Walk to Horlais Peak and select The Secret Weapon at the Burning Circle. Prepare your companions.",
             (Some(TheSecretWeapon), 3) => "Defeat all three Orcs, both warmachines and the summoned wyvern in the battlefield.",
-            (Some(TheSecretWeapon), _) => "Report the battlefield findings to Endracion for Rank8 and60,000 gil.",
-            _ => "No active rank7 assignment. Speak to Endracion after Ranperre's Final Rest.",
+            (Some(TheSecretWeapon), _) => "Report the battlefield findings to Endracion for Rank 8 and 60,000 gil.",
+            _ => "No active rank 7 assignment. Speak to Endracion after Ranperre's Final Rest.",
         }
     }
     /// Original readable staging. These pages do not grant stages or rewards;
@@ -346,7 +346,7 @@ impl Progress {
             && self.stage == 4
             && wallet.gil() > crate::currency::MAX_GIL - RANK8_GIL
         {
-            pages.push("No room for the60,000 gil reward. Spend some gil before reporting; your earned victory remains ready.".into());
+            pages.push("No room for the 60,000 gil reward. Spend some gil before reporting; your earned victory remains ready.".into());
         }
         Some(pages)
     }
@@ -506,7 +506,7 @@ impl Progress {
                 None => self.stage != 0 || self.defeated != 0 || self.keys != 0,
             }
         {
-            return Err("Invalid rank7 mission progress; preserve save".into());
+            return Err("Invalid rank 7 mission progress; preserve save".into());
         }
         Ok(())
     }
@@ -529,7 +529,7 @@ impl Progress {
         if expected.is_some() != active
             || expected.is_some_and(|(id, s)| scene != s || group.formation_id() != Some(id))
         {
-            return Err("Rank7 mission/battle context mismatch; preserve save".into());
+            return Err("Rank 7 mission/battle context mismatch; preserve save".into());
         }
         if expected.is_some_and(|(id, _)| id == SECRET_FORMATION) {
             let defeated = group
@@ -545,7 +545,7 @@ impl Progress {
                 });
             if defeated != self.defeated {
                 return Err(
-                    "Rank7 battlefield claims differ from actual rounds; preserve save".into(),
+                    "Rank 7 battlefield claims differ from actual rounds; preserve save".into(),
                 );
             }
         }
@@ -564,7 +564,7 @@ impl Progress {
                     || royal.active().is_some()
                     || earlier.active().is_some())
         {
-            return Err("Rank7 missions require earned Ranperre completion and no earlier active assignment".into());
+            return Err("Rank 7 missions require earned Ranperre completion and no earlier active assignment".into());
         }
         Ok(())
     }
@@ -586,7 +586,7 @@ impl Progress {
     }
     pub fn decode(bytes: &[u8]) -> Result<Self, String> {
         if bytes.len() != RECORD_SIZE {
-            return Err("Unknown rank7 mission extent; preserve save".into());
+            return Err("Unknown rank 7 mission extent; preserve save".into());
         }
         if bytes.iter().all(|b| *b == 0) {
             return Ok(Self::default());
@@ -596,7 +596,7 @@ impl Progress {
             || bytes[8..16] != identity().to_le_bytes()
             || bytes[21..].iter().any(|b| *b != 0)
         {
-            return Err("Unknown rank7 mission revision/identity/padding; preserve save".into());
+            return Err("Unknown rank 7 mission revision/identity/padding; preserve save".into());
         }
         let out = Self {
             enabled: true,

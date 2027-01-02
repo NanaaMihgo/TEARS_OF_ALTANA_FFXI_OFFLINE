@@ -962,8 +962,8 @@ pub fn resist_divisor(roll: u8, threshold: u8) -> u8 {
 }
 pub fn describe(s: Spell) -> String {
     match s {
-        Spell::Drain => "Absorbs up to100 HP (approx); heals actual damage only".into(),
-        Spell::Aspir => "Absorbs up to30 MP from implemented enemy MP pools (approx)".into(),
+        Spell::Drain => "Absorbs up to 100 HP (approx); heals actual damage only".into(),
+        Spell::Aspir => "Absorbs up to 30 MP from implemented enemy MP pools (approx)".into(),
         _ => format!(
             "{}s base | resistance/strength approximate",
             duration(s) / 60

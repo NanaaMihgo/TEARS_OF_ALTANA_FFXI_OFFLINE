@@ -11,7 +11,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::Ranger)
                 || crate::melee_skills::career_level(self.career) < crate::merits::LEVEL
             {
-                Some("Ranger merits require an earned level75 main Ranger")
+                Some("Ranger merits require an earned level 75 main Ranger")
             } else if self.ranger_rewards.rank(row) >= ranger_rewards::MERIT_RANK_CAP
                 || self.ranger_rewards.spent() >= ranger_rewards::MERIT_TOTAL_CAP
             {
@@ -28,7 +28,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::Ranger)
                 || crate::melee_skills::career_level(self.career) < crate::merits::LEVEL
             {
-                Some("Ranger merits require an earned level75 main Ranger")
+                Some("Ranger merits require an earned level 75 main Ranger")
             } else if self.ranger_rewards.spent() == 0 {
                 Some("No Ranger merit allocation to refund")
             } else {

@@ -318,10 +318,10 @@ impl Progress {
             (Some(Mission::RanperresFinalRest),3)=>"Examine the Heavy Stone Door again to enter the tomb chamber.",
             (Some(Mission::RanperresFinalRest),4)=>"Examine the inner Tombstone to obtain the Ancient San d'Orian book.",
             (Some(Mission::RanperresFinalRest),5)=>"Return the Ancient San d'Orian book to Endracion for deciphering.",
-            (Some(Mission::RanperresFinalRest),6) if self.wait>0=>"The scholars are deciphering the book. Close dialogue and allow120 seconds of unpaused play, then visit Prince Trion.",
+            (Some(Mission::RanperresFinalRest),6) if self.wait>0=>"The scholars are deciphering the book. Close dialogue and allow 120 seconds of unpaused play, then visit Prince Trion.",
             (Some(Mission::RanperresFinalRest),6)=>"The book is deciphered. Visit Prince Trion's room.",
             (Some(Mission::RanperresFinalRest),7)=>"Return to the Heavy Stone Door in King Ranperre's Tomb for the final revelation.",
-            (Some(Mission::RanperresFinalRest),_)=>"Report to Endracion for Rank7 and40,000 gil.",
+            (Some(Mission::RanperresFinalRest),_)=>"Report to Endracion for Rank 7 and 40,000 gil.",
             _=>"No active royal mission. Ask a San d'Oria gate guard for the next one.",
         }
     }

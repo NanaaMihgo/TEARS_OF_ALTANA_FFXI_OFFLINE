@@ -84,7 +84,7 @@ impl Progress {
             return Err("The challenge begins at the Qu'Bia battlefield seal");
         }
         if career.main().is_none() || crate::melee_skills::career_level(career) < 75 {
-            return Err("A level75 main job is required");
+            return Err("A level 75 main job is required");
         }
         if self.phase == Phase::Active || self.phase == Phase::Cleared && !self.reward_claimed {
             return Err("Finish the current attempt and claim its reward first");
@@ -245,7 +245,7 @@ mod tests {
         let low =
             Career::start_campaign_encounters(Job::Warrior, crate::campaign::Campaign::SanDoria)
                 .unwrap();
-        assert_eq!(p.enter(low, AREA), Err("A level75 main job is required"));
+        assert_eq!(p.enter(low, AREA), Err("A level 75 main job is required"));
         p.enter(career, AREA).unwrap();
         assert!(p.defeat(WAVES[1].actors[0]).is_err());
         for wave in WAVES {

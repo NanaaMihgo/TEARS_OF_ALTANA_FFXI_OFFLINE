@@ -20,7 +20,7 @@ impl State {
                 .segment_hit(actor.position + Vec3::Y, self.player.position + Vec3::Y)
                 .is_some()
         {
-            return Some("Approach the ally within20m and sight");
+            return Some("Approach the ally within 20m and sight");
         }
         None
     }
@@ -85,7 +85,7 @@ impl State {
                         .segment_hit(p + Vec3::Y, self.player.position + Vec3::Y)
                         .is_some()
             }) {
-                return Some("Approach the enemy within3m and sight");
+                return Some("Approach the enemy within 3m and sight");
             }
         }
         if a == Ability::Shikikoyo {

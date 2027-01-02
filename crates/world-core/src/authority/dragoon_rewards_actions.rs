@@ -12,7 +12,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::Dragoon)
                 || crate::melee_skills::career_level(self.career) < crate::merits::LEVEL
             {
-                Some("Dragoon merits require an earned level75 main Dragoon")
+                Some("Dragoon merits require an earned level 75 main Dragoon")
             } else if self.dragoon_rewards.rank(row) >= 5
                 || self.dragoon_rewards.spent_group(row.group()) >= 10
             {
@@ -29,7 +29,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::Dragoon)
                 || crate::melee_skills::career_level(self.career) < crate::merits::LEVEL
             {
-                Some("Dragoon merits require an earned level75 main Dragoon")
+                Some("Dragoon merits require an earned level 75 main Dragoon")
             } else if self.dragoon_rewards.spent() == 0 {
                 Some("No Dragoon merit allocation to refund")
             } else {
@@ -244,7 +244,7 @@ impl State {
             return Some("Dragoon supplies require a campaign character");
         }
         if !dragoon_gear::allowed_supply(self.career, item) {
-            return Some("Angon requires level75 main Dragoon");
+            return Some("Angon requires level 75 main Dragoon");
         }
         if !self.inventory.expanded() {
             return Some("Expand the campaign inventory before buying Angon");
@@ -317,7 +317,7 @@ impl State {
             if self.career.main() != Some(crate::jobs::Job::Dragoon)
                 || crate::melee_skills::career_level(self.career) < 75
             {
-                Some("Quested Polearm study requires an earned level75 main Dragoon")
+                Some("Quested Polearm study requires an earned level 75 main Dragoon")
             } else if !self.weapon_skills_available || !self.weapon_skills.enabled() {
                 Some("Starts by itself once you are out of combat")
             } else if self.dragoon_rewards.quested_weapon_skill() {

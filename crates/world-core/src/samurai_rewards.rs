@@ -470,7 +470,7 @@ impl State {
                 || career.xp_of(Job::Samurai)
                     < crate::campaign::progression()?
                         .threshold(75)
-                        .ok_or("Missing level75 progression threshold")?)
+                        .ok_or("Missing level 75 progression threshold")?)
         {
             return Err("Quested Great Katana receipt lacks earned Samurai75".into());
         }
@@ -573,7 +573,7 @@ impl State {
         if career.main() != Some(Job::Samurai)
             || crate::melee_skills::career_level(career) < crate::merits::LEVEL
         {
-            return Err("Samurai merits require an earned level75 main Samurai".into());
+            return Err("Samurai merits require an earned level 75 main Samurai".into());
         }
         if self.rank(row) >= MERIT_RANK_CAP || self.spent() >= MERIT_TOTAL_CAP {
             return Err("Samurai Group-2 merit category is full".into());
@@ -596,7 +596,7 @@ impl State {
         if career.main() != Some(Job::Samurai)
             || crate::melee_skills::career_level(career) < crate::merits::LEVEL
         {
-            return Err("Samurai merits require an earned level75 main Samurai".into());
+            return Err("Samurai merits require an earned level 75 main Samurai".into());
         }
         let mut next_pool = *pool;
         let count = u32::from(self.spent());

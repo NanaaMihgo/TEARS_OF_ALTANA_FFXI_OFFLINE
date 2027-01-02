@@ -151,7 +151,7 @@ impl State {
         }
         let mut probe = self.paladin;
         (!probe.learn_reprisal(self.career))
-            .then_some("Unlearned Reprisal requires Paladin level61")
+            .then_some("Unlearned Reprisal requires Paladin level 61")
     }
     pub fn paladin_reprisal_blocker(&self) -> Option<&'static str> {
         if let Some(reason) = self.standing_lifecycle_blocker() {
@@ -177,7 +177,7 @@ impl State {
         }
         let mut probe = self.paladin;
         (!probe.begin_reprisal(self.career, self.magic.mana, true))
-            .then_some("Learn Reprisal at Paladin61, recover its recast and carry 24MP")
+            .then_some("Learn Reprisal at Paladin 61, recover its recast and carry 24MP")
     }
 }
 

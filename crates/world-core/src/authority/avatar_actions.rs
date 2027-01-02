@@ -102,7 +102,7 @@ pub(super) fn pact_blocker(state: &State, id: Id) -> Option<&'static str> {
     if !pet_actions::target_position(state, target)
         .is_some_and(|p| pet_actions::reaches(state, pet.position(), p, 20.))
     {
-        return Some("Approach the original recipient within20m and sight");
+        return Some("Approach the original recipient within 20m and sight");
     }
     None
 }

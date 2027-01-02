@@ -44,7 +44,7 @@ pub fn validate_definition() -> Result<(), String> {
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
         .eq(expected)
     {
-        return Err("Unknown rank7 world staging".into());
+        return Err("Unknown rank 7 world staging".into());
     }
     Ok(())
 }

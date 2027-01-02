@@ -277,7 +277,7 @@ fn puppetmaster_admission_complete_support_still_requires_actual_elder_progress(
     let mut h = fixture(None, true, false);
     assert_eq!(
         h.state.support_selection_blocker(Some(Job::Puppetmaster)),
-        Some("Complete Elder Memories in Selbina at level18")
+        Some("Complete Elder Memories in Selbina at level 18")
     );
     refused(&mut h, Command::SelectSupportJob(Some(Job::Puppetmaster)));
     trade_memories(&mut h.state.career);

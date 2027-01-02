@@ -73,14 +73,14 @@ impl State {
             if !pet_actions::target_position(self, target)
                 .is_some_and(|p| pet_actions::reaches(self, self.player.position, p, 25.))
             {
-                return Some("Approach the selected hostile within25m and sight");
+                return Some("Approach the selected hostile within 25m and sight");
             }
         }
         if ability == Ability::ElementalSiphon {
             if !pet.placed()
                 || !pet_actions::reaches(self, self.player.position, pet.position(), 20.)
             {
-                return Some("Approach your own spirit within20m and sight");
+                return Some("Approach your own spirit within 20m and sight");
             }
             if pet.mp() == 0 || self.magic.mana >= self.resource_caps().mp {
                 return Some("A spirit needs actual MP and the master needs missing MP");
