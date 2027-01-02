@@ -104,7 +104,7 @@ impl State {
     pub fn puppetmaster_trial_travel_blocker(&self, action: Action) -> Option<&'static str> {
         if !full_prerequisites(self) {
             return Some(
-                "Earn main PUP66, three artifact quests and adopted source/toolkit with the complete trial content",
+                "Earn main PUP 66, three artifact quests and adopted source/toolkit with the complete trial content",
             );
         }
         if self.puppetmaster_trial_request.is_some() {

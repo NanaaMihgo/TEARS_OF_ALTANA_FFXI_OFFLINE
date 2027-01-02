@@ -32,13 +32,14 @@ impl PlayState {
                     "Free explicit adoption; grants no skills, weapons, TP or MP".into()
                 },
                 "Thirteen actual main-PUP rows; EX rows require earned eligible support".into(),
-                "Dagger / Club caps remain 225 / 210 at75; each actual skill threshold applies"
+                "Dagger / Club caps remain 225 / 210 at 75; each actual skill threshold applies"
                     .into(),
                 format!(
                     "Weapon-skill recovery: {} ticks; retained through travel and Continue",
                     self.puppetmaster_auxiliary.recovery()
                 ),
-                "Every accepted WS starts60 recovery ticks; all WS and ordinary Strike wait".into(),
+                "Every accepted WS starts 60 recovery ticks; all WS and ordinary Strike wait"
+                    .into(),
                 "Authored numerical combat policy; generic Awakening grants no named unlock".into(),
             ],
         }]
@@ -64,9 +65,9 @@ impl PlayState {
             Kind::SelfMp => "Self target; no enemy or encounter required",
             Kind::PartyMp => "Self-centered10m; actual living, placed party in sight; no PETs",
             Kind::WindArea => {
-                "Engaged enemy / original hostile PET within2.5m; Wind area3.5m around primary"
+                "Engaged enemy / original hostile PET within 2.5m; Wind area 3.5m around primary"
             }
-            _ => "Engaged enemy / original hostile PET within2.5m and sight",
+            _ => "Engaged enemy / original hostile PET within 2.5m and sight",
         };
         let behavior = match row.kind {
             Kind::Physical => {
@@ -100,7 +101,7 @@ impl PlayState {
             payment.map_or_else(
                 || {
                     format!(
-                        "TP{} / 3000 | At least1000 required",
+                        "TP{} / 3000 | At least 1000 required",
                         self.tactical.amount()
                     )
                 },
@@ -152,7 +153,7 @@ impl PlayState {
             ));
             if row.kind == Kind::Drain {
                 details.push(self.puppetmaster_auxiliary_target_mp().map_or_else(
-                    || "No current target MP pool; otherwise-valid use can resolve for0".into(),
+                    || "No current target MP pool; otherwise-valid use can resolve for 0".into(),
                     |n| {
                         format!(
                             "Actual target MP remaining{}; withdrawal also respects your room",

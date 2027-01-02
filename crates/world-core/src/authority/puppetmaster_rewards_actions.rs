@@ -232,7 +232,7 @@ impl State {
                     || crate::melee_skills::career_level(self.career) < 75
                     || !self.puppetmaster_rewards.starter_earned()
                 {
-                    Some("Puppetmaster merits require earned mainPUP75 and starter ownership")
+                    Some("Puppetmaster merits require earned main PUP 75 and starter ownership")
                 } else if self.puppetmaster_rewards.rank(m) >= 5
                     || self.puppetmaster_rewards.spent_group(m.group()) >= 10
                 {
@@ -251,7 +251,7 @@ impl State {
                 if self.career.main() != Some(Job::Puppetmaster)
                     || crate::melee_skills::career_level(self.career) < 75
                 {
-                    Some("Respec requires earned mainPUP75")
+                    Some("Respec requires earned main PUP 75")
                 } else {
                     (self.puppetmaster_rewards.spent() == 0)
                         .then_some("No Puppetmaster merits to refund")
@@ -266,7 +266,7 @@ impl State {
                     || crate::melee_skills::career_level(self.career) < 75
                     || !self.puppetmaster_rewards.starter_earned()
                 {
-                    Some("Quested Fists requires earned mainPUP75")
+                    Some("Quested Fists requires earned main PUP 75")
                 } else if !self.weapon_skills_available || !self.weapon_skills.enabled() {
                     Some("Starts by itself once you are out of combat")
                 } else if self.puppetmaster_rewards.quested_weapon_skill() {
@@ -277,10 +277,10 @@ impl State {
                     .effective(self.career, crate::melee_skills::Skill::HandToHand)
                     < 250
                 {
-                    Some("Earn Hand-to-Hand250 before this study")
+                    Some("Earn Hand-to-Hand 250 before this study")
                 } else {
                     (!self.wallet.enabled() || self.wallet.gil() < 12000)
-                        .then_some("Quested Fists study costs12000 gil")
+                        .then_some("Quested Fists study costs 12000 gil")
                 }
             })
     }

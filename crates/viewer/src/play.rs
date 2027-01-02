@@ -2752,10 +2752,10 @@ impl PlayState {
                 let maat = self.conversation.npc_id() == Some(world_core::limit_break::MAAT);
                 let changed = self.command(Command::HandInQuest);
                 self.set_notice(Some(
-                    if changed && stars {if stars_report {"Shattering Stars victory reported. The earned level limit is75; gain EXP normally."} else {"Invitation recorded. Keep your testimony until Burning Circle admission."}}
+                    if changed && stars {if stars_report {"Shattering Stars victory reported. The earned level limit is 75; gain EXP normally."} else {"Invitation recorded. Keep your testimony until Burning Circle admission."}}
                     else if changed && clouds {
                         if maat {
-                            "Riding on the Clouds complete. Level limit raised to70."
+                            "Riding on the Clouds complete. Level limit raised to 70."
                         } else {
                             "Traded one Kindred's Seal for a strange stone. F4 shows progress."
                         }
@@ -3999,7 +3999,7 @@ impl PlayState {
                         })
                     } else if self.dialogue_quest()==Some(world_core::limit_break::stars::QUEST_ID) {
                         Some(ui::game::EquipmentReward {item:world_core::limit_break::stars::QUEST_ID,
-                            label:if self.stars.phase()==world_core::limit_break::stars::Phase::Won {"Report Shattering Stars victory | earned limit75".into()}
+                            label:if self.stars.phase()==world_core::limit_break::stars::Phase::Won {"Report Shattering Stars victory | earned limit 75".into()}
                                 else {"Request current main-job trial invitation | retain testimony".into()},
                             blocker:self.quest_hand_in_blocker().map(str::to_owned)})
                     } else if self.dialogue_quest() == Some(world_core::limit_break::QUEST_ID) {
@@ -4032,7 +4032,7 @@ impl PlayState {
                             label: if self.conversation.npc_id()
                                 == Some(world_core::limit_break::MAAT)
                             {
-                                "Report four stones | unlock level70".into()
+                                "Report four stones | unlock level 70".into()
                             } else {
                                 "Trade one Kindred's Seal".into()
                             },
@@ -10902,7 +10902,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("missing {prefix}: {rows:?}"));
             assert!(
                 merit.blocker.is_some(),
-                "level50 merit spend must be blocked: {merit:?}"
+                "level 50 merit spend must be blocked: {merit:?}"
             );
         }
         for (prefix, detail) in [
@@ -10936,7 +10936,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("missing {prefix}: {rows:?}"));
             assert!(
                 merit.blocker.is_some(),
-                "level50 merit spend must be blocked: {merit:?}"
+                "level 50 merit spend must be blocked: {merit:?}"
             );
             assert!(
                 merit.details.iter().any(|line| line.contains(detail)),
@@ -11308,7 +11308,7 @@ mod tests {
         );
         let locked = play.game_modal().unwrap();
         assert!(
-            matches!(&locked, Modal::Career{jobs:Some(j), ..} if j.support_mode && j.blocker.as_deref()==Some("Complete Elder Memories in Selbina at level18"))
+            matches!(&locked, Modal::Career{jobs:Some(j), ..} if j.support_mode && j.blocker.as_deref()==Some("Complete Elder Memories in Selbina at level 18"))
         );
         let before = play.snapshot(SOUTHERN_SAN_DORIA);
         play.key(KeyCode::ArrowDown, false);
@@ -17390,7 +17390,7 @@ mod tests {
                 rows.iter().any(|entry| entry.id == id
                     && entry.label.contains(row.label())
                     && entry.blocker.is_some()),
-                "level50 does not spend level75 merits"
+                "level 50 does not spend level 75 merits"
             );
             assert!(play.modal_input(&play.game_modal().unwrap(), Hit::ChooseAbility(id)));
             let selected = play.game_modal().unwrap();

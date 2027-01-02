@@ -1280,7 +1280,7 @@ Self::NinjutsuReleased{native,applied}=>format!("{} {}.",crate::ninja_catalog::b
             Self::QuestAccepted(id) if id==crate::limit_break::mountains::QUEST_ID => "Quest accepted: Atop the Highest Mountains.".into(),
             Self::QuestCompleted {id,gil:_} if id==crate::limit_break::mountains::QUEST_ID => "Atop the Highest Mountains complete. Level limit raised to 60; earn EXP normally to advance.".into(),
             Self::QuestAccepted(id) if id==crate::limit_break::stars::QUEST_ID => "Quest accepted: Shattering Stars. Acquire the testimony for your current main job, then return to Maat.".into(),
-            Self::QuestCompleted{id,gil:_} if id==crate::limit_break::stars::QUEST_ID=>"Shattering Stars victory reported. Earned level limit75; no EXP or levels granted.".into(),
+            Self::QuestCompleted{id,gil:_} if id==crate::limit_break::stars::QUEST_ID=>"Shattering Stars victory reported. Earned level limit 75; no EXP or levels granted.".into(),
             Self::QuestAccepted(id) => format!("Quest accepted: {}.", crate::quests::builtin().expect("validated quests").current(id).expect("known quest").title),
             Self::QuestCompleted { id, gil } => format!("Quest complete: {}. Received {gil} gil.", crate::quests::builtin().expect("validated quests").current(id).expect("known quest").title),
             Self::ThousandNeedles { targets, damage } => format!("Sabotender Enamorado uses 1000 Needles: {damage} damage each across {targets} nearby living party members."),

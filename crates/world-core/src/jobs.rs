@@ -686,7 +686,7 @@ impl Career {
                 != crate::campaign::rules(crate::campaign::Campaign::SanDoria)?.identity()
             || current.level_cap() != 50
         {
-            return Err("In Defiant Challenge requires the current cap50 campaign rules".into());
+            return Err("In Defiant Challenge requires the current cap 50 campaign rules".into());
         }
         let rules = crate::campaign::level_fifty_five_rules()?;
         if !rules.thresholds.starts_with(&current.thresholds) || rules.spells != current.spells {
@@ -708,7 +708,7 @@ impl Career {
             || next_rules.spells != current.spells
         {
             return Err(
-                "Atop the Highest Mountains requires the earned cap55 campaign rules".into(),
+                "Atop the Highest Mountains requires the earned cap 55 campaign rules".into(),
             );
         }
         let mut next = *self;
@@ -726,7 +726,7 @@ impl Career {
             || !next_rules.thresholds.starts_with(&current.thresholds)
             || next_rules.spells != current.spells
         {
-            return Err("Whence Blows the Wind requires the earned cap60 campaign rules".into());
+            return Err("Whence Blows the Wind requires the earned cap 60 campaign rules".into());
         }
         let mut next = *self;
         next.rules = next_rules.identity();
@@ -743,7 +743,7 @@ impl Career {
             || !next_rules.thresholds.starts_with(&current.thresholds)
             || next_rules.spells != current.spells
         {
-            return Err("Riding on the Clouds requires the earned cap65 campaign rules".into());
+            return Err("Riding on the Clouds requires the earned cap 65 campaign rules".into());
         }
         let mut next = *self;
         next.rules = next_rules.identity();
@@ -760,7 +760,7 @@ impl Career {
             || !rules.thresholds.starts_with(&current.thresholds)
             || rules.spells != current.spells
         {
-            return Err("Shattering Stars requires the earned cap70 campaign rules".into());
+            return Err("Shattering Stars requires the earned cap 70 campaign rules".into());
         }
         let mut next = *self;
         next.rules = rules.identity();
@@ -1064,7 +1064,7 @@ impl Career {
                 || !self.encounters
                 || rules.level_cap() < 70)
         {
-            return Err("Solo trial context requires the earned cap70 campaign".into());
+            return Err("Solo trial context requires the earned cap 70 campaign".into());
         }
         self.support.validate(self.main)?;
         let support_identity = [

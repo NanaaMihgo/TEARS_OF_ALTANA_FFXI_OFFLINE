@@ -348,7 +348,7 @@ impl PlayState {
                         self.paladin_rewards.spent(),
                         self.merits.points()
                     ),
-                    "Enter spends one earned point at the home job station (PLD75)".into(),
+                    "Enter spends one earned point at the home job station (PLD 75)".into(),
                 ],
             })
             .collect();
@@ -394,7 +394,7 @@ impl PlayState {
                 Some("Connection unavailable".into())
             },
             cancel_blocker: Some("No cancellable effect".into()),
-            details: vec!["PLD61 | consumes one owned scroll".into()],
+            details: vec!["PLD 61 | consumes one owned scroll".into()],
         });
         rows.push(ui::game::AbilityChoice {
             id: PALADIN_REPRISAL_CAST_ID,
@@ -407,7 +407,7 @@ impl PlayState {
             cancel_blocker: Some("No cancellable effect".into()),
             details: vec![
                 format!(
-                    "PLD61 | {} MP | {}s cast",
+                    "PLD 61 | {} MP | {}s cast",
                     paladin::REPRISAL_MP,
                     paladin::REPRISAL_CAST / 60
                 ),

@@ -59,7 +59,7 @@ impl PlayState {
                 },
                 cancel_blocker: Some("Use Respec Dark Knight merits".into()),
                 details: vec![format!(
-                    "Earned level75 | Group 2 {}/10 | Unspent {}",
+                    "Earned level 75 | Group 2 {}/10 | Unspent {}",
                     self.dark_knight_rewards.spent(),
                     self.merits.points()
                 )],

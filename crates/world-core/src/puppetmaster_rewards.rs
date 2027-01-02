@@ -388,7 +388,7 @@ impl Book {
         self.validate()?;
         earned(c)?;
         if !self.starter_earned() || skill < 250 {
-            return Err("Earn Hand-to-Hand250 before this study".into());
+            return Err("Earn Hand-to-Hand 250 before this study".into());
         }
         if self.quested_fists {
             return Ok(false);

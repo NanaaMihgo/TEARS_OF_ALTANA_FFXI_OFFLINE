@@ -457,7 +457,7 @@ impl State {
             return Some("Summoning spell is recovering");
         }
         if s.terminal() && (ctx.career.main() != Some(Job::Summoner) || self.astral == 0) {
-            return Some("Level75 main Summoner Astral Flow is required");
+            return Some("Level 75 main Summoner Astral Flow is required");
         }
         let mp = if s.terminal() {
             u16::from(native_level(ctx.career)) * 2

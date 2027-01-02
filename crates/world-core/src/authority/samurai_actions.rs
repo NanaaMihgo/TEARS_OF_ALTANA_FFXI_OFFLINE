@@ -96,7 +96,7 @@ impl State {
                 return Some(reason);
             }
             if self.tactical.amount() <= 1000 {
-                return Some("Keep more than1000TP to share");
+                return Some("Keep more than 1000 TP to share");
             }
             if self.party_battle.actor(ally).tp >= 3000 {
                 return Some("The selected ally has full TP");

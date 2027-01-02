@@ -700,7 +700,7 @@ fn main() -> Result<(), String> {
             "trial-reported",
             1507,
             "Report trial victory",
-            "Earned cap75 reported; replays grant no duplicate cap",
+            "Earned cap 75 reported; replays grant no duplicate cap",
             Some("Win a new paid trial before reporting"),
         ),
     ] {
@@ -768,7 +768,7 @@ fn main() -> Result<(), String> {
             "stringing-learned",
             1512,
             "Inspect Stringing study",
-            "Permanent Stringing | MainPUP75 and legal H2H",
+            "Permanent Stringing | Main PUP 75 and legal H2H",
             Some("Permanent Stringing already learned"),
         ),
         (

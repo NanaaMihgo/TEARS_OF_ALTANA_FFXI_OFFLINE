@@ -105,29 +105,29 @@ impl PlayState {
     pub(super) fn puppetmaster_gear_effects_help(&self, item: Item) -> Vec<String> {
         let lines: &[&str] = match item {
             Item::PuppetryTaj => &[
-                "PGE | DEF15 HP+10 DEX+3 MND+3 | Main PUP60",
+                "PGE | DEF15 HP+10 DEX+3 MND+3 | Main PUP 60",
                 "Own automaton resting HP/MP+3 per actual rest pulse",
                 "First20s, then10s; needs accepted Rest, nearby Follow pet and sight",
             ],
             Item::PuppetryTobe => &[
-                "PGE | DEF36 HP+12 Accuracy+5 | Main PUP58",
+                "PGE | DEF36 HP+12 Accuracy+5 | Main PUP 58",
                 "Own automaton flat HP/MP: Harlequin20/20, Valoredge24/0, Sharpshot18/0, Stormwaker16/24",
                 "Live equipped cap bonus before attachments; equipping never restores current HP/MP",
             ],
             Item::PuppetryDastanas => &[
-                "PGE | DEF12 HP+13 AGI+3 | Main PUP56",
+                "PGE | DEF12 HP+13 AGI+3 | Main PUP 56",
                 "Actual admitted maneuver captures+1 matching attribute; Dark has no attribute",
                 "Captured bonus survives unequip until its real maneuver expires or is consumed",
-                "Equipped overload threshold105; real burden, Water prevention and shared recast apply",
+                "Equipped overload threshold 105; real burden, Water prevention and shared recast apply",
             ],
             Item::PuppetryChuridars => &[
-                "PGE | DEF25 HP+11 CHR+3 | Main PUP52",
+                "PGE | DEF25 HP+11 CHR+3 | Main PUP 52",
                 "Own automaton actual CureI–V HP+5% before recipient cap and actual healing hate",
-                "Physical injury spell interruption25% becomes15%; paid recovery and MP remain consumed",
+                "Physical injury spell interruption 25% becomes 15%; paid recovery and MP remain consumed",
                 "Hard Sleep / Stun / Petrify still interrupt; no Regen / Repair / Drain bonus",
             ],
             Item::PuppetryBabouches => &[
-                "PGE | DEF11 HP+9 STR+3 Lightning resistance+10 | Main PUP54",
+                "PGE | DEF11 HP+9 STR+3 Lightning resistance+10 | Main PUP 54",
                 "Successful paid Repair removes one actual eligible ailment in fixed priority",
                 "Petrify, Curse, Plague, Virus, Silence, Paralyze, Blind, Poison, Bind, Slow",
                 "Equipped oil is still consumed once; original Regen power and phase stay unchanged",
@@ -175,8 +175,9 @@ impl PlayState {
                 "PGE TP axis: Stun effect chance | Current quote{}%",
                 gear::shoulder_chance(tp)
             ),
-            "Stun chance30/60/90% at effective TP1000/2000/3000".into(),
-            "One real positive contact on a still-living primary; real120-tick Stun on proc".into(),
+            "Stun chance 30/60/90% at effective TP 1000/2000/3000".into(),
+            "One real positive contact on a still-living primary; real 120-tick Stun on proc"
+                .into(),
             "One saved proc draw; miss / zero / lethal / stale target gives no draw".into(),
         ]
     }

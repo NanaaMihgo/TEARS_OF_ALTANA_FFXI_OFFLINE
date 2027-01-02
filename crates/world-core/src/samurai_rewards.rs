@@ -501,7 +501,9 @@ impl State {
             || !skills.blades_enabled()
             || skills.effective(career, Skill::GreatKatana) < 250
         {
-            return Err("Quested Great Katana requires main Samurai75 and earned skill250".into());
+            return Err(
+                "Quested Great Katana requires main Samurai 75 and earned skill 250".into(),
+            );
         }
         let mut next = *self;
         next.quested = true;

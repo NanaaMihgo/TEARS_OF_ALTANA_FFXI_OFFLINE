@@ -239,8 +239,8 @@ game data.
 - The Cradle of Rebirth in Attohwa Chasm (Chains of Promathia 3-3) stands at the
   foot of Parradamo Tor. It was on a ledge nobody could reach.
 - Temper is learned by Red Mages at level 50 and by Paladins at level 75.
-- Some forty lines of the game wrote a word and a number as one ("level75",
-  "Rank7 and40,000 gil").
+- About a hundred lines of the game wrote a word and a number as one
+  ("level75", "Rank7 and40,000 gil", "costs12000 gil").
 - The launcher tries again when a program it starts is still being written,
   where it gave up with "text file busy".
 - When the game's world stops on an error, the chat, the log and the launcher

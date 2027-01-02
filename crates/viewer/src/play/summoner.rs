@@ -333,7 +333,7 @@ impl PlayState {
                 details: vec![
                     m.label().into(),
                     format!(
-                        "Main75 | Group{} {}/10 | Unspent {}",
+                        "Main 75 | Group {} {}/10 | Unspent {}",
                         m.group(),
                         self.summoner_rewards.spent_group(m.group()),
                         self.merits.points()
@@ -401,7 +401,7 @@ impl PlayState {
                 blocker: online(self.summoner_quested_staff_blocker()),
                 cancel_blocker: Some("No active effect".into()),
                 details: vec![
-                    "Main SMN75 | Staff230 | 12000 gil".into(),
+                    "Main SMN 75 | Staff 230 | 12000 gil".into(),
                     "Earn the shared quested Staff skill at the home job station".into(),
                 ],
             });

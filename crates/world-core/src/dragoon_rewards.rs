@@ -207,7 +207,7 @@ impl Book {
         self.validate()?;
         earned(c)?;
         if skill < 240 {
-            return Err("Earn Polearm skill240 before the quested weapon skill".into());
+            return Err("Earn Polearm skill 240 before the quested weapon skill".into());
         }
         if self.quested_polearm {
             return Ok(false);
@@ -258,7 +258,7 @@ fn earned(c: Career) -> Result<(), String> {
     if c.main() == Some(Job::Dragoon) && crate::melee_skills::career_level(c) >= 75 {
         Ok(())
     } else {
-        Err("Dragoon merits and quested Polearm require earned mainDRG75".into())
+        Err("Dragoon merits and quested Polearm require earned main DRG 75".into())
     }
 }
 

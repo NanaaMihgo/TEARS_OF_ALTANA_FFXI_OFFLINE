@@ -34,7 +34,7 @@ impl PlayState {
         }
         let phase = match self.stars.phase() {
             Phase::Idle if self.stars.completed() => {
-                "Earned level75; further trials are optional replays".into()
+                "Earned level 75; further trials are optional replays".into()
             }
             Phase::Idle => "No invitation held".to_owned(),
             Phase::Invited => format!(
@@ -306,7 +306,7 @@ mod tests {
             assert!(!row.ready);
             assert_eq!(
                 row.readiness,
-                "Speak with Maat at main level66+ after Riding on the Clouds"
+                "Speak with Maat at main level 66+ after Riding on the Clouds"
             );
         }
         assert_eq!(rows[0].label, "Warrior | Horlais Peak");
@@ -325,7 +325,7 @@ mod tests {
             for job in Job::ALL {
                 assert!(text.contains(job.label()), "missing {}", job.label());
             }
-            assert_eq!(text.matches("Speak with Maat at main level66+").count(), 6);
+            assert_eq!(text.matches("Speak with Maat at main level 66+").count(), 6);
             let point = hud.modal_hit_center(Hit::MaatTrialsClose).unwrap();
             let (painted, hit) = hud.modal_hit(point, size, 1.).unwrap();
             assert_eq!(&painted, &shown);

@@ -4105,7 +4105,7 @@ impl State {
             return Some(r);
         }
         if count == 0 || count > crate::medicine::STACK {
-            return Some("Transfer1 through12 medicine items");
+            return Some("Transfer 1 through 12 medicine items");
         }
         if !self.career.party().is_active(m)
             || !self.party_battle.actor(m).placed
@@ -4131,7 +4131,7 @@ impl State {
                 return Some("Not enough carried medicine");
             }
             if held + count > crate::medicine::STACK {
-                return Some("Companion holds at most12 of each medicine");
+                return Some("Companion holds at most 12 of each medicine");
             }
         } else {
             if held < count {

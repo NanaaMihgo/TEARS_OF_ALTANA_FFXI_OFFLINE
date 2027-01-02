@@ -74,12 +74,12 @@ impl PlayState {
                     drg::Ability::CallWyvern=>"Main only; call one wyvern when your pet slot is empty",
                     drg::Ability::Dismiss=>"Dismiss your wyvern; full HP makes Call Wyvern ready again",
                     drg::Ability::AncientCircle=>"Protect nearby party members against dragons",
-                    drg::Ability::Jump=>"Jump at the selected enemy within10m and sight",
-                    drg::Ability::SpiritLink=>"Spend your HP to heal and cleanse your wyvern within20m",
-                    drg::Ability::HighJump=>"Attack the selected enemy within10m and reduce your enmity",
+                    drg::Ability::Jump=>"Jump at the selected enemy within 10m and sight",
+                    drg::Ability::SpiritLink=>"Spend your HP to heal and cleanse your wyvern within 20m",
+                    drg::Ability::HighJump=>"Attack the selected enemy within 10m and reduce your enmity",
                     drg::Ability::SuperJump=>"Temporarily evade enemy attacks with your wyvern",
                     drg::Ability::DeepBreathing=>"Strengthen the next eligible wyvern breath",
-                    drg::Ability::Angon=>"Spend one equipped Angon within15m to lower the enemy's defense",
+                    drg::Ability::Angon=>"Spend one equipped Angon within 15m to lower the enemy's defense",
                 }.into(),wyvern.clone(),
                 if a==drg::Ability::SpiritLink {format!("HP payment {} | Player HP {}",self.dragoon_spirit_link_hp_cost(),self.health.hp)}
                 else if a==drg::Ability::SpiritSurge {format!("Active {}s",self.dragoon.surge_remaining().div_ceil(60))}
@@ -96,7 +96,7 @@ impl PlayState {
                 cancel_blocker: Some("No active effect".into()),
                 details: vec![
                     format!(
-                        "Main75 | Group{} {}/10 | Unspent {}",
+                        "Main 75 | Group {} {}/10 | Unspent {}",
                         m.group(),
                         self.dragoon_rewards.spent_group(m.group()),
                         self.merits.points()
@@ -121,7 +121,7 @@ impl PlayState {
                         self.inventory.count(supply.item),
                         world_core::inventory::stack_limit(supply.item)
                     ),
-                    "Main DRG75 | Equip in Ammo | One spent per Angon use".into(),
+                    "Main DRG 75 | Equip in Ammo | One spent per Angon use".into(),
                 ],
             });
             rows.extend(gear::tables().iter().map(|s| ui::game::AbilityChoice {
@@ -160,7 +160,7 @@ impl PlayState {
                 blocker: online(self.dragoon_quested_polearm_blocker()),
                 cancel_blocker: Some("No active effect".into()),
                 details: vec![
-                    "Main DRG75 | Polearm240 | Home station | 12000 gil".into(),
+                    "Main DRG 75 | Polearm 240 | Home station | 12000 gil".into(),
                     "Learn permanently".into(),
                 ],
             });

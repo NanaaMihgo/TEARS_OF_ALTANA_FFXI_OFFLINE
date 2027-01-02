@@ -100,7 +100,7 @@ impl State {
             || !self.puppetmaster_trial.progress.completed()
         {
             return Some(
-                "Earn main PUP75, three artifact quests and the reported independent trial",
+                "Earn main PUP 75, three artifact quests and the reported independent trial",
             );
         }
         if !self.inventory.expanded() || !self.career.equipment_enabled() {
@@ -118,7 +118,7 @@ impl State {
                     return Some("Inferno Claws commission history is exhausted");
                 }
                 if !self.wallet.enabled() || self.wallet.gil() < stringing::COMMISSION_GIL {
-                    return Some("Inferno Claws commission or recovery costs15000 gil");
+                    return Some("Inferno Claws commission or recovery costs 15000 gil");
                 }
                 let mut bag = self.inventory;
                 (!bag.add(Item::InfernoClaws, 1))

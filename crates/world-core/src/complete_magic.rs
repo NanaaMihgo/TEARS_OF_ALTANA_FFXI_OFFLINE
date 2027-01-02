@@ -520,7 +520,7 @@ pub fn describe(s: Spell) -> String {
     format!(
         "{target} | {seconds}s | {}",
         if merit(s) {
-            "Earned level75 merit"
+            "Earned level 75 merit"
         } else {
             "Authored offline effect"
         }

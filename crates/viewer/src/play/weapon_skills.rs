@@ -392,7 +392,7 @@ impl PlayState {
                                 world_core::puppetmaster_stringing::Stage::Absent | world_core::puppetmaster_stringing::Stage::Idle => "Commission Inferno Claws and study at Endracion".into(),
                                 world_core::puppetmaster_stringing::Stage::Studying => format!("Study {}/250 | Actual paid Inferno Claws WS and player chains",self.puppetmaster_stringing.points()),
                                 world_core::puppetmaster_stringing::Stage::Ready => "Temporary use: equip the owned Inferno Claws; return for inspection".into(),
-                                world_core::puppetmaster_stringing::Stage::Learned => "Permanently learned | MainPUP75 with legal H2H".into(),
+                                world_core::puppetmaster_stringing::Stage::Learned => "Permanently learned | Main PUP 75 with legal H2H".into(),
                             }
                         }else{"Authored combat coefficients; earlier progress preserved".into()},
                     ]};

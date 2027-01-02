@@ -402,7 +402,7 @@ impl State {
         } else if a == Ability::Shikikoyo
             && (ctx.tp <= 1000 || ctx.ally_space == 0 || self.ally().is_none())
         {
-            Some("Select a living ally with TP capacity and keep more than1000TP")
+            Some("Select a living ally with TP capacity and keep more than 1000 TP")
         } else {
             None
         }

@@ -3431,7 +3431,7 @@ impl Progress {
         }
         let current = career.main();
         match self.phase {
-            Phase::Idle=>{if self.complete {pages.push("The earned level limit is75. Continue gaining ordinary EXP on any supported job. Additional job trials remain optional replays; they do not grant levels or replenish resources.".into());}
+            Phase::Idle=>{if self.complete {pages.push("The earned level limit is 75. Continue gaining ordinary EXP on any supported job. Additional job trials remain optional replays; they do not grant levels or replenish resources.".into());}
                 pages.push(current.map_or("Select a main job first.".into(),|j|format!("Bring {} in your bag and press G here for a {} invitation to {}. Your testimony is retained until admission. Bag: {}.",trial(j).testimony.label(),j.label(),Self::arena_name(j),bag.count(trial(j).testimony))));},
             Phase::Invited=>{let j=self.job.unwrap();pages.push(format!("Invitation: {} at {}. Bring {} to that arena's Burning Circle. Speak at the circle and choose Shattering Stars. You may prepare before provoking Maat, but the ten-minute clock runs after entry.",j.label(),Self::arena_name(j),trial(j).testimony.label()));},
             Phase::Preparing|Phase::Engaged=>{let seconds=(DEADLINE-self.elapsed).div_ceil(60);pages.push(format!("Solo trial: {} | {:02}:{:02} remaining. Testimony consumed. {}",self.job.unwrap().label(),seconds/60,seconds%60,if self.phase==Phase::Preparing {"Prepare, then provoke Maat to begin combat."}else{"Defeat/concession or withdrawal ends this attempt."}));},

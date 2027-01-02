@@ -141,7 +141,7 @@ impl PlayState {
                 cancel_blocker: Some("Use Respec Beastmaster merits".into()),
                 details: vec![
                     format!(
-                        "Earned main75 | Group{} {}/10 | Unspent {}",
+                        "Earned main 75 | Group {} {}/10 | Unspent {}",
                         m.group(),
                         self.beastmaster_rewards.spent_group(m.group()),
                         self.merits.points()
@@ -206,7 +206,7 @@ impl PlayState {
                 blocker: online(self.beastmaster_quested_axe_blocker()),
                 cancel_blocker: None,
                 details: vec![
-                    "Earned main BST75 | Axe250 | Home station | 12000gil".into(),
+                    "Earned main BST 75 | Axe 250 | Home station | 12000 gil".into(),
                     "Learn permanently".into(),
                 ],
             });

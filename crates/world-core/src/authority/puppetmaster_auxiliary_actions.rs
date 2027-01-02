@@ -179,7 +179,7 @@ impl State {
             .weapon_skill_payment(self.tactical.amount())
             .is_none()
         {
-            return Some("Need at least1000 actual TP");
+            return Some("Need at least 1000 actual TP");
         }
         if matches!(row.kind, Kind::SelfMp | Kind::PartyMp) {
             return None;

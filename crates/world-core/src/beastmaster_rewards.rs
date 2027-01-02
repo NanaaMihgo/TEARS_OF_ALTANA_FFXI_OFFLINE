@@ -208,7 +208,7 @@ impl Book {
         self.validate()?;
         earned(c)?;
         if skill < 250 {
-            return Err("Earn Axe skill250 before the quested weapon skill".into());
+            return Err("Earn Axe skill 250 before the quested weapon skill".into());
         }
         if self.quested_axe {
             return Ok(false);
@@ -259,7 +259,7 @@ fn earned(c: Career) -> Result<(), String> {
     if c.main() == Some(Job::Beastmaster) && crate::melee_skills::career_level(c) >= 75 {
         Ok(())
     } else {
-        Err("Beastmaster merits and quested Axe require earned mainBST75".into())
+        Err("Beastmaster merits and quested Axe require earned main BST 75".into())
     }
 }
 

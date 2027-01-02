@@ -404,7 +404,7 @@ impl Progress {
             p.extend(self.access_pages(clock));
             return p;
         }
-        let mut p=vec!["Whence Blows the Wind: speak with Maat at main56+ after Atop the Highest Mountains. Obtain the Orcish crest in Monastic Cavern, Quadav crest in Qulun Dome, and Yagudo crest in Castle Oztroja. Complete the Crimson Orb request and earned Magicite access; return to Maat with all three.".into()];
+        let mut p=vec!["Whence Blows the Wind: speak with Maat at main 56+ after Atop the Highest Mountains. Obtain the Orcish crest in Monastic Cavern, Quadav crest in Qulun Dome, and Yagudo crest in Castle Oztroja. Complete the Crimson Orb request and earned Magicite access; return to Maat with all three.".into()];
         if self.accepted() {
             p.push(
                 [

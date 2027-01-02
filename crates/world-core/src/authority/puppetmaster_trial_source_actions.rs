@@ -31,7 +31,7 @@ impl State {
     pub fn puppetmaster_trial_source_blocker(&self, action: Action) -> Option<&'static str> {
         if !eligible(self) {
             return Some(
-                "Earn PUP66, all three artifact quests, PTK and cap70/75 with source content available; finish active trials and Keep circuits",
+                "Earn PUP 66, all three artifact quests, PTK and cap 70/75 with source content available; finish active trials and Keep circuits",
             );
         }
         if self.puppetmaster_trial_runtime.adopted() {

@@ -509,7 +509,7 @@ impl PlayState {
                     label.into(),
                     online(self.puppetmaster_trial_source_blocker(action)),
                     vec![
-                        "Endracion | PUP66 + 3 AF quests".into(),
+                        "Endracion | PUP 66 + 3 AF quests".into(),
                         status.into(),
                         "Accept, earn a new Demon Knight victory, then return to claim".into(),
                         "One earned testimony; a lost item requires a fresh proof".into(),
@@ -530,7 +530,7 @@ impl PlayState {
             let progress = self.puppetmaster_trial.progress;
             let status = match progress.phase() {
                 Phase::Idle if progress.completed() => {
-                    "Earned cap75 reported; paid replays award no duplicate cap".into()
+                    "Earned cap 75 reported; paid replays award no duplicate cap".into()
                 }
                 Phase::Idle => "Bring an earned testimony to Endracion".into(),
                 Phase::Invited => "Invitation held; request entry at Endracion".into(),
@@ -565,7 +565,7 @@ impl PlayState {
                     label.into(),
                     online(self.puppetmaster_trial_travel_blocker(action)),
                     vec![
-                        "Endracion | PUP66 + 3 AF quests".into(),
+                        "Endracion | PUP 66 + 3 AF quests".into(),
                         status.clone(),
                         "One testimony paid only after checked room admission".into(),
                         "Solo; ten minutes; defeat, withdrawal and retry retain costs".into(),
@@ -575,7 +575,7 @@ impl PlayState {
             }
         }
         for c in Component::ALL {
-            rows.push(row(1243+c as u16,format!("Earn {}",c.label()),online(self.puppetmaster_component_blocker(c)),vec![format!("{} | {} gil | {}",if c==Component::Starter{"Endracion"}else{"Valeriano"},c.price(),if self.puppetmaster_rewards.owns(c){"Earned"}else{"Not owned"}),if c==Component::Starter{"Earned existing main30 required; includes owned Harlequin Head/Frame and an actual Animator".into()}else{format!("Main PUP{} | Paid persistent component ownership",c.level())},"Bounded authored route; full Aht Urhgan access remains separate".into()]));
+            rows.push(row(1243+c as u16,format!("Earn {}",c.label()),online(self.puppetmaster_component_blocker(c)),vec![format!("{} | {} gil | {}",if c==Component::Starter{"Endracion"}else{"Valeriano"},c.price(),if self.puppetmaster_rewards.owns(c){"Earned"}else{"Not owned"}),if c==Component::Starter{"Earned existing main 30 required; includes owned Harlequin Head/Frame and an actual Animator".into()}else{format!("Main PUP{} | Paid persistent component ownership",c.level())},"Bounded authored route; full Aht Urhgan access remains separate".into()]));
         }
         if self.career.main() != Some(Job::Puppetmaster)
             && self.career.support().selected() != Some(Job::Puppetmaster)
@@ -617,7 +617,7 @@ impl PlayState {
             maneuvers
         );
         for a in Ability::ALL {
-            let mut details = vec![format!("Level {} | Ready in {}s",a.level(),self.puppetmaster.recast(a).div_ceil(60)),status.clone(),burden.clone(),match a{Ability::Repair=>"Spend one equipped Ammo oil; regen pulses only".into(),Ability::Overdrive=>"Enhance the automaton for60s".into(),Ability::Activate=>"Requires earned assembly and an equipped eligible animator".into(),Ability::Deactivate=>"Full-health deactivation resets Activate; paid clocks persist".into(),_=>"Maneuvers steer autonomous actions; spells and weapon skills are selected by the automaton".into()}];
+            let mut details = vec![format!("Level {} | Ready in {}s",a.level(),self.puppetmaster.recast(a).div_ceil(60)),status.clone(),burden.clone(),match a{Ability::Repair=>"Spend one equipped Ammo oil; regen pulses only".into(),Ability::Overdrive=>"Enhance the automaton for 60s".into(),Ability::Activate=>"Requires earned assembly and an equipped eligible animator".into(),Ability::Deactivate=>"Full-health deactivation resets Activate; paid clocks persist".into(),_=>"Maneuvers steer autonomous actions; spells and weapon skills are selected by the automaton".into()}];
             if let Some(status) = feedback_status(self.puppetmaster_feedback) {
                 details[3] = status[0].clone();
             }
@@ -833,7 +833,7 @@ impl PlayState {
                 online(self.puppetmaster_merit_blocker(m)),
                 vec![
                     format!(
-                        "Main75 | Group{} {}/10 | Unspent{}",
+                        "Main 75 | Group {} {}/10 | Unspent {}",
                         m.group(),
                         self.puppetmaster_rewards.spent_group(m.group()),
                         self.merits.points()
@@ -856,7 +856,7 @@ impl PlayState {
             "Learn Quested Fists".into(),
             online(self.puppetmaster_quested_fists_blocker()),
             vec![
-                "Main PUP75 | Hand-to-Hand250 | Home station | 12000gil".into(),
+                "Main PUP 75 | Hand-to-Hand 250 | Home station | 12000 gil".into(),
                 "Authored study unlock; paid once".into(),
             ],
         ));

@@ -239,7 +239,7 @@ impl Book {
         self.validate()?;
         earned(c)?;
         if skill < 230 {
-            return Err("Earn Staff skill230 before the quested weapon skill".into());
+            return Err("Earn Staff skill 230 before the quested weapon skill".into());
         }
         if self.quested_staff {
             return Ok(false);
@@ -292,7 +292,7 @@ fn earned(c: Career) -> Result<(), String> {
     if c.main() == Some(Job::Summoner) && crate::melee_skills::career_level(c) >= 75 {
         Ok(())
     } else {
-        Err("Summoner merits and quested Staff require earned mainSMN75".into())
+        Err("Summoner merits and quested Staff require earned main SMN 75".into())
     }
 }
 

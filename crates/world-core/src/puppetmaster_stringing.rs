@@ -322,7 +322,7 @@ pub fn validate_context(
         // gates still require main75; history itself is not a level grant.
         if !rewards.three_artifact_quests_complete() || !trial.progress.completed() {
             return Err(
-                "Independent Stringing lacks its earned PUP75, artifacts or trial report".into(),
+                "Independent Stringing lacks its earned PUP 75, artifacts or trial report".into(),
             );
         }
     }

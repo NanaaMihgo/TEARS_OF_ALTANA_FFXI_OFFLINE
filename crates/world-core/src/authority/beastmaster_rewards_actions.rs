@@ -337,9 +337,9 @@ impl State {
                 .effective(self.career, crate::melee_skills::Skill::Axe)
                 < 250
             {
-                Some("Earn Axe skill250 before this study")
+                Some("Earn Axe skill 250 before this study")
             } else if !self.wallet.enabled() || self.wallet.gil() < 12000 {
-                Some("Quested Axe study costs12000 gil")
+                Some("Quested Axe study costs 12000 gil")
             } else {
                 None
             }

@@ -134,7 +134,7 @@ impl Progress {
     }
     pub fn pages(self, c: Career) -> Vec<String> {
         if self.completed() {
-            return vec!["Atop the Highest Mountains completed. The character's level limit is 60 for all starting jobs. No EXP or resources were granted. Whence Blows the Wind is next; it is not offered yet.".into()];
+            return vec!["Atop the Highest Mountains completed. The character's level limit is 60 for all starting jobs. No EXP or resources were granted. Whence Blows the Wind is next.".into()];
         }
         let mut pages=vec!["Atop the Highest Mountains: speak with Maat at main level 51 or higher after In Defiant Challenge. In Xarcabard, examine the ice points near Boreal Tiger for Round Frigicite, Boreal Coeurl for Square Frigicite and Boreal Hound for Triangular Frigicite. Return to Maat with all three key items.".into()];
         if self.accepted() {

@@ -210,9 +210,9 @@ impl Progress {
     }
     pub fn pages(self) -> Vec<String> {
         if self.completed() {
-            return vec!["Riding on the Clouds completed. Your earned level limit is70. No EXP, gil or resources were granted. Shattering Stars is next; it is not offered yet.".into()];
+            return vec!["Riding on the Clouds completed. Your earned level limit is 70. No EXP, gil or resources were granted. Shattering Stars is next.".into()];
         }
-        let mut p=vec!["Riding on the Clouds: after Whence Blows the Wind, speak with Maat at main61+. Earn four Kindred's Seals from normal level 50–69 enemies worth EXP. Deliver one to each person described by your saved clues, then return to Maat. Seals are not provided.".into()];
+        let mut p=vec!["Riding on the Clouds: after Whence Blows the Wind, speak with Maat at main 61+. Earn four Kindred's Seals from normal level 50–69 enemies worth EXP. Deliver one to each person described by your saved clues, then return to Maat. Seals are not provided.".into()];
         if self.accepted() {
             for (g, stone) in STONES.iter().enumerate() {
                 if let Some(r) = recipients()

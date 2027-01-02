@@ -27,8 +27,8 @@ impl PlayState {
             Stage::Absent => "Independent study not adopted",
             Stage::Idle => "Adopted; commission the study weapon at Endracion",
             Stage::Studying => "Study in progress; Stringing Pummel remains locked",
-            Stage::Ready => "Temporary Stringing: main PUP75 with Inferno Claws equipped",
-            Stage::Learned => "Permanent Stringing: main PUP75 with legal H2H equipped",
+            Stage::Ready => "Temporary Stringing: main PUP 75 with Inferno Claws equipped",
+            Stage::Learned => "Permanent Stringing: main PUP 75 with legal H2H equipped",
         };
         let commission = if field.issued() && carried == 0 && stored == 0 {
             "Recover lost Inferno Claws"
@@ -51,7 +51,7 @@ impl PlayState {
             },
             cancel_blocker: Some("Paid commissions and earned study are preserved".into()),
             details: vec![
-                "Quiet Endracion | Commission: main PUP75 + starter + 3 AF quests + reported solo trial".into(),
+                "Quiet Endracion | Commission: main PUP 75 + starter + 3 AF quests + reported solo trial".into(),
                 format!("{} | Study {}/{}", status, field.points(), STUDY_POINTS),
                 format!("Inferno Claws: {} carried, {} stored | Commission / recovery {} gil", carried, stored, COMMISSION_GIL),
                 "Equip the exact commissioned Inferno Claws; actual paid master WS on XP-eligible enemies earn 1 point".into(),
