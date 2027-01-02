@@ -6,14 +6,17 @@
 # Port_Windurst/npcs/Machu-Kuchu.lua, Windurst_Woods/npcs/Pattsu-Yabittsu.lua,
 # Southern_San_dOria_[S]/npcs/Eauvague_TK.lua, Bastok_Markets_[S]/npcs/Red_Canyon.lua,
 # Windurst_Waters_[S]/npcs/Ajen-Myoojen.lua, Al_Zahbi/npcs/Shihu-Danhu.lua,
-# Eastern_Adoulin/npcs/Lamaron.lua and Eppel-Treppel.lua.
+# Eastern_Adoulin/npcs/Lamaron.lua and Eppel-Treppel.lua,
+# Oldton_Movalpolos/npcs/Tarnotik.lua (of its onTrade: the item and the event).
 # LICENSE: GPL-3.0-or-later (LandSandBoat). This file is a derived copy of
 # those values only (no code); see NOTICE and docs/research/provenance.md.
 # Modified: written as rows. Left out: Upper Jeuno's Afdeen (Abdhaljs
 # Isle-Purgonorgo is not an area of the engine) and Lower Jeuno's Domenic
 # (his fee and his battlefields' lobbies). Of Shihu-Danhu's wait of one day
 # nothing is kept (ENGINE). world_core::event_exits reads it.
-# Columns: zone  name (npc-list.tsv)  event  answer  dest  x  y  z  rot
+# Columns: zone  name (npc-list.tsv)  event  answer  dest  x  y  z  rot  [fare]
+#   answer  "any": whatever the event ends with.
+#   fare    the number of an item the resident keeps.
 #   (server frame: y is down; rotation 0-255, 0 = +x, increasing toward -z).
 #   A resident with several rows for one event leads to one of them by chance.
 233	Faurie	506	0	231	0	0	100	64
@@ -31,3 +34,4 @@
 48	Shihu-Danhu	103	1	126	167.093	18.095	-213.352	73
 257	Lamaron	590	1	260	363.391	4.000	-215.002	128
 257	Eppel-Treppel	591	1	284	-97	-2	-87	96
+11	Tarnotik	32	any	13	-116	-119	-620	253	1725

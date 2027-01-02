@@ -32,8 +32,9 @@ pub fn in_sight(world: &CollisionWorld, player: Vec3, npc: &Npc) -> bool {
 
 /// ENGINE: how near to a thing (a lamp post, a tree to log, a crystal, a rock)
 /// something may cross the line to it: its spot is inside the thing itself.
-/// The walls of 20 points in 24 areas lay within 1.5 m of them; LandSandBoat
-/// asks for no clear line at all. A person is never inside a wall.
+/// In 24 areas measured, some 30 points had no clear line from any floor
+/// beside them without this; LandSandBoat asks for no clear line at all. A
+/// person is never inside a wall.
 const OWN_BODY: f32 = 1.5;
 
 /// Whether `id` is an entity of the game that has no body of a person.

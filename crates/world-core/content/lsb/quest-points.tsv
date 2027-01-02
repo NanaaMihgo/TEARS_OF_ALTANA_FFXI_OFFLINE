@@ -335,7 +335,7 @@
 27	0101b10d	_0r9	Ornate Gate	139.000	-25.500	60.000	LandSandBoat 0101b10e
 30	0101e116	Stone_Monument	Stone Monument	-731.000	-45.900	-302.000	LandSandBoat 0101e117, moved 2.5 m to where a floor is
 149	010951ff	qm2	???	189.201	1.255	-383.921	LandSandBoat 01095200
-13	0100d07d	_0d0	Shaft Entrance	-54.500	-121.716	-579.972	LandSandBoat 0100d08a
+13	0100d07a	_0d0	Shaft Entrance	-54.500	-121.716	-579.972	LandSandBoat 0100d08a
 28	0101c117	Treasure_Chest	Treasure Chest	31.021	-2.000	99.013	LandSandBoat 0101c118; the spot is the quest script's first
 27	0101b121	Wooden_Ladder	Wooden Ladder	-218.109	-1.499	18.081	LandSandBoat 0101b121
 25	0101916f	qm_mire_incense	???	342.218	-13.940	363.766	LandSandBoat 01019170

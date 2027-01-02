@@ -13,6 +13,8 @@
 # docs/research/provenance.md (re769, re783).
 # Derived by <work-dir>/re783/scripts/extract_rules.py for every
 # row of npc-list.tsv with a playable action. world_core::lsb_talk reads it.
+# Tarnotik's rows were added by hand (Oldton_Movalpolos/npcs/Tarnotik.lua: the trade of a Snow Lily as a talk with
+# one in the bag).
 # Columns: lsb_id  zone  script  source(default|quest|script)  path  prio  cond  kind  number  params|call[+k]  retail
 #   source  default: the zone's default action; quest: a container
 #           section's action (its check and handler path joined in cond);
@@ -33,11 +35,15 @@
 #           (vtime) (systime) (random LO HI K: one roll per K and talk),
 #           (item ID) (spell ID) (skill_rank SKILL) (skill_level SKILL)
 #           (effect ID) (mog_house) (currency NAME),
+#           the engine's own (promathia) (missions completed) (bag ID),
 #           (unknown "WHY"): a fact the table does not name; never holds or
 #           fails (a path needing it is not chosen).
 #   kind    event | text: play it; none | quest | state | multi | param |
 #           placeholder: show the default action instead (see the extractor).
 #   params  an event's parameters (condition expressions), "-" none.
+0100b0d9	11	Tarnotik	script	0	-	(and (>= (promathia) 19) (bag 1725))	event	32	-	
+0100b0d9	11	Tarnotik	script	1	-	(<= (random 1 100 0) 50)	event	30	-	
+0100b0d9	11	Tarnotik	script	2	-	#t	event	31	-	
 0100f22c	15	Cavernous_Maw	script	0	-	#t	event	200	-	
 0101a002	26	Latteaune	default	0	-	-	event	100	-	
 0101a009	26	Despachiaire	default	0	-	-	event	106	-	

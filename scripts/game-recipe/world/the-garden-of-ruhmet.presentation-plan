@@ -15,7 +15,7 @@ FFXI_PRESENTATION_PLAN 1
 0x0102300a creature:ROM/258/61.DAT@owned-hidden-defeat 1 0
 0x0102300b creature:ROM/258/61.DAT@owned-hidden-defeat 1 0
 0x0102300c creature:ROM/258/61.DAT@owned-hidden-defeat 1 0
-0x0102300d hume-hostile 1 0
+0x0102300d creature:ROM3/10/72.DAT@owned+strike-at30 1 0
 0x0102300e creature:ROM3/10/72.DAT@owned+strike-at30 1 0
 0x0102300f creature:ROM3/10/74.DAT@owned+strike-at30 1 0
 0x01023010 creature:ROM3/10/75.DAT@owned+strike-at70 1 0

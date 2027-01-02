@@ -42,15 +42,19 @@
 //! **Gates.** Each passage keeps exactly the gate its zone's existing typed
 //! passage of the same kind enforces ([`Passage::keeps`], [`blocker`]):
 //!
-//! - La'Loff Amphitheater, The Shrouded Maw and Mine Shaft #2716 are
-//!   battlefield arenas. The engine opens each only through its existing
-//!   entrance's battlefield (Hall of the Gods' Shimmering Circle, the Maw's
-//!   Tahrongi entrance, the Rusty Lever in Oldton) and has no faithful rule
-//!   for the client's other entrance (the client gates those server-side).
+//! - La'Loff Amphitheater and The Shrouded Maw are battlefield arenas. The
+//!   engine opens each only through its existing entrance's battlefield (Hall
+//!   of the Gods' Shimmering Circle, the Maw's Tahrongi entrance) and has no
+//!   faithful rule for the client's other entrance (the client gates those
+//!   server-side).
 //!   So the way in keeps the existing inward passage's blocker (refused on
 //!   foot, always), and the way out keeps the existing outward passage's
 //!   (refused while that arena's battlefield is open). The host's own
 //!   battlefield transfers still use the existing passages only.
+//! - Mine Shaft #2716's arenas open through the Rusty Lever in Oldton. Its
+//!   lines from Newton Movalpolos lead into its two corridors instead (the
+//!   Shaft Entrance stands in one), so they are an open walk; the way out is
+//!   refused while A Century of Hardship is open.
 //! - Every other existing passage into these zones is an open walk (the Road
 //!   Forks, Movalpolos, Zi'Tah, Den of Rancor, Tavnazian and Aht Urhgan
 //!   walking rows carry no blocker), so these passages are open walks too.
@@ -334,11 +338,9 @@ impl Passage {
             } else {
                 MawPassage::MawToTahrongi
             }),
-            Self::NewtonToShaft | Self::ShaftToNewton => Keeps::Shaft(if inward {
-                ShaftPassage::OldtonToShaft
-            } else {
-                ShaftPassage::ShaftToOldton
-            }),
+            // (In from Newton Movalpolos lie the shaft's corridors, not its
+            // arenas.)
+            Self::ShaftToNewton => Keeps::Shaft(ShaftPassage::ShaftToOldton),
             _ => Keeps::Walk,
         }
     }
@@ -470,10 +472,7 @@ mod tests {
                 }
             };
             assert_eq!(got, expected, "{p:?}");
-            let gated = matches!(
-                p,
-                Passage::RuAunToLaLoff | Passage::PsoxjaToMaw | Passage::NewtonToShaft
-            );
+            let gated = matches!(p, Passage::RuAunToLaLoff | Passage::PsoxjaToMaw);
             assert_eq!(got.is_some(), gated, "{p:?}");
         }
         assert_eq!(

@@ -290,7 +290,13 @@ pub(super) fn answer(
             }
         }
         Otherwise::Exit { to } => {
-            if played && keep {
+            let fare = crate::event_exits::fare(to);
+            let paid = fare.is_none_or(|i| super::quest_log_actions::held(state, i) > 0);
+            if played && keep && paid {
+                if let Some(item) = fare {
+                    state.fish_take(item, 1);
+                    super::quest_log_actions::handed_over(state, item, 1);
+                }
                 super::level99_actions::request(state, pending.actor, to);
                 // The event was the resident's whole dialogue: the way out
                 // is taken as it ends.

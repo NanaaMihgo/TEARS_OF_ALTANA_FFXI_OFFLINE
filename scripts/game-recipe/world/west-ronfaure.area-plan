@@ -24,5 +24,5 @@ entity-revision 7dcddee8ec7d395d
 0x01064046 hostile -412.28 49.5 357.99 0.3 1.8 current
 0x01064057 hostile -493.31 39.3 194.2 0.3 1.8 current
 0x010642b5 interactable -740 38 20 0.1 0.8 current
-0x010641c9 hostile -728 38 20 0.3 1.8 current
+0x010641c9 hostile -695.249 39 21.575 0.3 1.8 current
 field-spawns

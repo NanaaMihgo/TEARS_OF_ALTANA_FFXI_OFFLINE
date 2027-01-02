@@ -556,3 +556,4 @@ pub mod world_selection;
 pub use world_selection::{WorldSelection, WorldVariant};
 
 pub mod fire_witness;
+pub mod sand_holes;

@@ -2319,7 +2319,7 @@ mod tests {
     #[test]
     fn room_admission_is_revisioned_and_legacy_formation_rows_remain_exact() {
         let catalog = builtin().unwrap();
-        for id in [2, 3] {
+        for (id, limit) in [(1, 36000), (2, 54000), (3, 54000)] {
             let legacy = catalog
                 .formations
                 .iter()
@@ -2330,10 +2330,9 @@ mod tests {
             assert!(current.room_transport);
             assert_eq!(current.reference.revision, 2);
             assert_eq!(current.members, legacy.members);
-            assert_eq!(current.limit_ticks, 54000);
+            assert_eq!(current.limit_ticks, limit);
             assert!(catalog.resolve(legacy.reference).is_ok());
         }
-        assert!(!catalog.current(1).unwrap().room_transport);
         let row = "formation 2 2 sandoria.journey.dark 144 03e8c227488672ed 0x010902db 54000 room 0x01090001 0x01090002";
         assert!(Catalog::parse(&format!("FFXI_FORMATIONS 1\n{row}\n")).is_err());
         assert!(

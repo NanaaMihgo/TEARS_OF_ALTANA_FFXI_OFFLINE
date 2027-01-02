@@ -318,7 +318,7 @@ impl Progress {
     pub fn adopt(&mut self, previous: prior::Progress, complete: bool) -> Result<bool, String> {
         previous.validate()?;
         if !complete || !previous.enabled() {
-            return Err("Finale requires the complete pack and rank7 book; preserve save".into());
+            return Err("Finale requires the complete pack and rank 7 book; preserve save".into());
         }
         if self.enabled {
             self.validate_previous(previous)?;
@@ -685,15 +685,65 @@ impl Progress {
                 | (Some(Mission::BreakingBarriers), 105)
                 | (Some(Mission::HeirToTheLight), 206)
         ) {
+            // The birds of the Batallia island stay beaten (LandSandBoat keeps
+            // the mission's mark), and their ??? waits for the player.
+            if self.active == Some(Mission::BreakingBarriers) && self.stage == 3 {
+                return false;
+            }
             self.fail_battle()
         } else {
             false
         }
     }
+    /// Whom or what to see next (`spots`), for the steps whose text holds no
+    /// name of an entity.
+    pub(super) fn spots(self) -> Vec<u32> {
+        use Mission::*;
+        let hall = vec![super::shadow_lord::GREAT_HALL[0]];
+        match (self.active, self.stage) {
+            (None, _) if self.ceremony && !self.completed(HeirToTheLight) => vec![super::ENDRACION],
+            (Some(ComingOfAge), 3) => vec![SEA_MONKS[0]],
+            (Some(Lightbringer), 0 | 10) => hall,
+            (Some(Lightbringer), 1) => vec![RAHAL],
+            (Some(Lightbringer), 2 | 4) => vec![GUARDIAN_DOOR],
+            (Some(Lightbringer), 3) => vec![GUARDIAN],
+            (Some(Lightbringer), 5) => vec![PRELATE_DOOR],
+            (Some(Lightbringer), 6) => (FRAGMENTS.iter().enumerate())
+                .filter(|(i, _)| self.keys & (4 << i) == 0)
+                .map(|(_, id)| *id)
+                .collect(),
+            (Some(Lightbringer), 7 | 9) => vec![NIO_TRIGGER],
+            (Some(Lightbringer), 8) => vec![NIOS[0]],
+            (Some(BreakingBarriers), 0 | 4) => hall,
+            (Some(BreakingBarriers), 1) => [
+                (TITAN, TITAN_TRIGGER),
+                (GARUDA, GARUDA_TRIGGER),
+                (LEVIATHAN, ISLAND_TRIGGER),
+            ]
+            .into_iter()
+            .filter(|(key, _)| self.keys & key == 0)
+            .map(|(_, id)| id)
+            .collect(),
+            (Some(BreakingBarriers), 2) => vec![BIRDS[0]],
+            (Some(BreakingBarriers), 3) => vec![ISLAND_TRIGGER],
+            (Some(HeirToTheLight), 3 | 5) => vec![CIRCLE],
+            (Some(HeirToTheLight), 7) => hall,
+            _ => Vec::new(),
+        }
+    }
+    /// A mission at a stage, for the tests of what a stage means.
+    #[cfg(test)]
+    pub(crate) fn at_stage(active: Mission, stage: u8) -> Self {
+        Self {
+            active: Some(active),
+            stage,
+            ..Self::default()
+        }
+    }
     pub fn objective(self) -> &'static str {
         use Mission::*;
         match(self.active,self.stage){
-            (None,_) if self.completed(HeirToTheLight)=>"The San d'Oria nation storyline is complete through rank10.",
+            (None,_) if self.completed(HeirToTheLight)=>"The San d'Oria nation storyline is complete through rank 10.",
             (None,_) if self.completed(ComingOfAge)&&self.ceremony=>"Coming of Age is complete. The next mission is Lightbringer.",
             (None,_) if self.ceremony_after!=0=>"Claidie's ceremony is about to begin. Enter Northern San d'Oria in a minute.",
             (Some(ComingOfAge),0)=>"Enter Chateau d'Oraguille to hear about Claidie's ceremony.",
@@ -709,7 +759,7 @@ impl Progress {
             (Some(Lightbringer),6)=>"Examine the three ??? before the Granite Doors for the pieces of a broken key, in any order.",
             (Some(Lightbringer),7|8)=>"Open the Granite Door between the ???, third from the east, examine the ??? behind it and defeat Nio-A and Nio-Hum.",
             (Some(Lightbringer),9)=>"Examine the ??? behind the Granite Door again to learn what happened.",
-            (Some(Lightbringer),_)=>"Return to the Great Hall for your report and rank9 reward.",
+            (Some(Lightbringer),_)=>"Return to the Great Hall for your report and rank 9 reward.",
             (Some(BreakingBarriers),0)=>"Examine the Great Hall doors for the king's orders.",
             (Some(BreakingBarriers),1)=>"Recover figures from Valley of Sorrows, Xarcabard and the Batallia island reached through Eldieme.",
             (Some(BreakingBarriers),2)=>"Defeat Suparna and Suparna Fledgling on the island.",
@@ -725,8 +775,8 @@ impl Progress {
             (Some(HeirToTheLight),7)=>"Report at the Great Hall doors.",
             (Some(HeirToTheLight),8)=>"Visit the Heavy Stone Door in King Ranperre's Tomb.",
             (Some(HeirToTheLight),9)=>"Speak with Halver at the Chateau.",
-            (Some(HeirToTheLight),_)=>"Enter Southern San d'Oria for the ending. Keep one bag slot and room for100,000gil.",
-            _=>"Speak with the mission guard after earning rank8.",
+            (Some(HeirToTheLight),_)=>"Enter Southern San d'Oria for the ending. Keep one bag slot and room for 100,000 gil.",
+            _=>"Speak with the mission guard after earning Rank 8.",
         }
     }
     pub fn validate_previous(self, previous: prior::Progress) -> Result<(), String> {
@@ -737,7 +787,7 @@ impl Progress {
                 && (!previous.completed(prior::Mission::TheSecretWeapon)
                     || previous.active().is_some())
         {
-            return Err("Finale lacks earned rank8 predecessor; preserve save".into());
+            return Err("Finale lacks earned rank 8 predecessor; preserve save".into());
         }
         Ok(())
     }
@@ -1040,6 +1090,38 @@ mod tests {
         );
         assert_eq!(w.gil(), 80_000);
         (p, w, b)
+    }
+    #[test]
+    fn the_figures_places_have_words_and_a_won_fight_stays_won() {
+        let (mut p, mut w, mut b) = light();
+        let places = [
+            (128, TITAN_TRIGGER),
+            (112, GARUDA_TRIGGER),
+            (105, ISLAND_TRIGGER),
+        ];
+        for (area, id) in places {
+            assert_eq!(rank_ten::pages(p, area, id), None);
+        }
+        assert!(p.accept(Mission::BreakingBarriers, rank8()));
+        let hall = super::super::shadow_lord::GREAT_HALL[0];
+        visit(&mut p, 233, hall, &mut w, &mut b);
+        for (area, id) in places {
+            let words = rank_ten::pages(p, area, id).unwrap();
+            assert_eq!(words[1], p.objective());
+            assert_eq!(rank_ten::pages(p, 206, id), None);
+        }
+        // Leaving in the middle of the fight gives it up; once the birds are
+        // beaten the ??? waits, wherever the player goes.
+        assert!(p.enter_battle(105, ISLAND_TRIGGER));
+        assert!(p.depart(105));
+        assert_eq!(p.stage(), 1);
+        assert!(p.enter_battle(105, ISLAND_TRIGGER));
+        win(&mut p, 105, &BIRDS);
+        assert_eq!(p.stage(), 3);
+        assert!(!p.depart(105));
+        assert_eq!(p.stage(), 3);
+        visit(&mut p, 105, ISLAND_TRIGGER, &mut w, &mut b);
+        assert_eq!(p.keys & FIGURES, LEVIATHAN);
     }
     fn heir() -> (Progress, Wallet, Bag) {
         let (mut p, mut w, mut b) = barriers();

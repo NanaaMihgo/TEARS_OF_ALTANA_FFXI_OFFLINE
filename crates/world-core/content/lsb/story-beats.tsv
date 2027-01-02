@@ -164,7 +164,7 @@ cop	19	1	l	2	talk	241	010f1076	Perih Vashai	117.5	3.7	90.453	686	-	branch=1	Louv
 cop	19	2	l	4	arrive	11	-	-	0	0	0	1	-	branch=2	Louverance's path: go to Oldton Movalpolos.
 cop	19	3	l	5	fight	11	0100b0cd	Rusty Lever	-340	8	360	-	-	field=10	Louverance's path: pull the Rusty Lever in Oldton Movalpolos, and win the fight in Mine Shaft #2716.
 cop	19	4	l	6	talk	237	010ed02b	Cid	-12.598	10.988	2.43	852	-	-	Louverance's path: report to Cid in the Metalworks.
-cop	19	5	l	7	talk	13	0100d07a	Shaft Entrance	-54.5	121.716	-579.972	3	-	-	Louverance's path: examine the Shaft Entrance in Newton Movalpolos.
+cop	19	5	l	7	talk	13	0100d07a	Shaft Entrance	-54.5	121.716	-579.972	3	-	-	Louverance's path: bring a Snow Lily to Tarnotik in the east of Oldton Movalpolos, who takes you to Mine Shaft #2716, and examine the Shaft Entrance there.
 cop	19	6	l	8	talk	237	010ed02b	Cid	-12.598	10.988	2.43	853	-	branch=4	Louverance's path: report to Cid in the Metalworks.
 cop	19	7	t	1	talk	102	01066284	???	-179.693	-8.845	254.327	203	-	branch=8	Tenzen's path: examine the ??? in the north of La Theine Plateau.
 cop	19	8	t	2	talk	9	010091ba	Avatar Gate	307	0	-72.5	3	-	branch=16	Tenzen's path: examine the Avatar Gate in Pso'Xja, at the bottom of the north-eastern tower.
@@ -204,7 +204,7 @@ cop	25	0	z	1	talk	25	01019141	Dilapidated Gate	-260	32.68	280	12	-	-	Examine the
 cop	25	1	z	2	talk	32	010200a8	Sueleen	615.968	-132.811	772.875	16	-	-	Speak with Sueleen in Sealion's Den.
 cop	25	2	z	3	walk	243	-	the palace stairs	0	3	59	10051	-	radius=16	Go to the stairs of the palace in Ru'Lude Gardens.
 cop	25	3	z	4	talk	244	010f4063	Door:"Marble Bridge"	-97.836	1.749	90.838	10012	-	-	Examine the door of the "Marble Bridge" in Upper Jeuno.
-cop	26	0	z	1	talk	13	0100d07a	Shaft Entrance	-54.5	121.716	-579.972	4	-	-	Examine the Shaft Entrance in Newton Movalpolos.
+cop	26	0	z	1	talk	13	0100d07a	Shaft Entrance	-54.5	121.716	-579.972	4	-	-	Examine the Shaft Entrance in Mine Shaft #2716. Tarnotik in the east of Oldton Movalpolos takes you there for a Snow Lily.
 cop	26	1	z	2	talk	237	010ed02b	Cid	-12.598	10.988	2.43	857	-	-	Report to Cid in the Metalworks.
 cop	26	2	z	3	talk	237	010ed02b	Cid	-12.598	10.988	2.43	890	-	-	Speak with Cid in the Metalworks again.
 cop	27	0	a	1	fight	25	01019143	Storage Compartment	-312.52	34.233	187.217	-	-	field=15 carried	Examine the Storage Compartment on Misareaux Coast, and defeat Boggelmann.

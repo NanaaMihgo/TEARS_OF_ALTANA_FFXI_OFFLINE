@@ -156,10 +156,7 @@ fn client_arena_entrances_refuse_a_walk_and_open_walks_cross_through_plane_or_bo
             Passage::PsoxjaToMaw,
             Some("The Shrouded Maw opens only through its entrance; examine it to enter."),
         ),
-        (
-            Passage::NewtonToShaft,
-            Some("Mine Shaft #2716 opens only through the Rusty Lever; examine it to enter."),
-        ),
+        (Passage::NewtonToShaft, None),
         (
             Passage::RuAunToLaLoff,
             Some("This battlefield opens only through its entrance; examine it to enter."),

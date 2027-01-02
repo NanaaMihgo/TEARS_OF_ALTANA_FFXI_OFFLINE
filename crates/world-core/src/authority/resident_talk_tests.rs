@@ -3,7 +3,6 @@
 use super::*;
 use crate::lsb_talk::Show;
 
-const SOUTHERN: u64 = 0x6ed9_46f7_9fed_f682;
 const AILEVIA: u32 = 0x010e_607e;
 const SHILAH: u32 = 0x010e_6019;
 
@@ -20,18 +19,22 @@ fn send(h: &mut Authority, command: Command) -> bool {
 /// Southern San d'Oria over a flat floor at `height` (the residents whose
 /// retail height is near it stand on it), the player 1.5 m from `npc`.
 fn town(height: f32, npc: u32) -> Authority {
+    town_of(230, height, npc)
+}
+fn town_of(zone: u16, height: f32, npc: u32) -> Authority {
+    let scene = crate::warp_network::scene(zone).unwrap();
     let area = std::sync::Arc::new(
         crate::area::Definition::new(
             crate::area::Binding {
-                scene: SOUTHERN,
-                area_ordinal: 230,
-                entity_slot: 6950,
+                scene,
+                area_ordinal: zone,
+                entity_slot: 6720 + u32::from(zone),
                 entity_source: 1,
                 area_source: 2,
             },
             // One far population row (an area holds at least one).
             vec![crate::area::Actor {
-                id: 0x010e_6fff,
+                id: 0x0100_0fff | u32::from(zone) << 12,
                 source_row: 1,
                 name: "Far row".into(),
                 home: Vec3::new(250., height, 250.),
@@ -47,7 +50,7 @@ fn town(height: f32, npc: u32) -> Authority {
         [[-300., h, -300.], [300., h, 300.], [300., h, -300.]],
         [[-300., h, -300.], [-300., h, 300.], [300., h, 300.]],
     ]);
-    let mut host = Authority::new_area(floor, Vec2::ZERO, SOUTHERN, area).unwrap();
+    let mut host = Authority::new_area(floor, Vec2::ZERO, scene, area).unwrap();
     let at = host
         .state
         .npcs
@@ -302,6 +305,42 @@ fn a_title_changer_makes_a_held_title_current_for_its_price() {
     assert_eq!(answer(&mut host, 2), (Some(206), 150));
     // The choice rides the checkpoint (kept beside the save with the titles).
     assert_eq!(host.checkpoint().titles.current(), Some(206));
+}
+
+/// Tarnotik of Oldton Movalpolos takes a Snow Lily from 5-3 Three Paths on and
+/// brings its giver to Mine Shaft #2716, where the Shaft Entrance stands; the
+/// host does not send anyone there back to the Rusty Lever.
+#[test]
+fn tarnotik_takes_a_snow_lily_for_the_way_to_the_mine_shaft() {
+    use crate::inventory::Item;
+    const TARNOTIK: u32 = 0x0100_b0d8;
+    for (missions, lily, leaves) in [(19, 1, true), (40, 2, true), (18, 1, false), (19, 0, false)] {
+        let mut host = town_of(11, -12., TARNOTIK);
+        host.state.cop = crate::mission_line::PromathiaProgress::at(missions);
+        assert!(lily == 0 || host.state.craft_give(Item::SnowLily as u16, lily));
+        let Show::Event { event, .. } = talk(&mut host, TARNOTIK) else {
+            panic!("no event");
+        };
+        assert_eq!(event == 32, leaves, "{missions} {lily}: {event}");
+        assert!([30, 31, 32].contains(&event));
+        if !leaves {
+            assert!(host.state.event_answer.is_none());
+            continue;
+        }
+        let answer = Command::EventAnswer {
+            zone: 11,
+            event: 32,
+            played: true,
+            option: 0,
+            frames: 100,
+        };
+        assert!(send(&mut host, answer));
+        assert_eq!(host.state.fish_held(Item::SnowLily as u16), lily - 1);
+        let key = host.state.warp_request.unwrap().key;
+        let arrival = crate::warp_network::destination(key).unwrap().arrival;
+        assert_eq!(arrival.zone, 13);
+        assert!(!crate::promathia_zones::shaft_arena(arrival.position));
+    }
 }
 
 /// Faurie of the Chateau d'Oraguille leads out into Northern San d'Oria on

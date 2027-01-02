@@ -13,6 +13,7 @@ pub mod rank_seven;
 pub mod rank_three;
 pub mod royal;
 pub mod shadow_lord;
+pub mod spots;
 
 pub const RECORD_SIZE: usize = 24;
 pub const ENDRACION: u32 = 0x010e6061;

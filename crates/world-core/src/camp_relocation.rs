@@ -88,8 +88,8 @@ mod tests {
     #[test]
     fn the_compiled_table_parses_and_names_each_monster_once() {
         let rows = table();
-        assert_eq!(rows.len(), 213);
-        assert_eq!(of_zone(100).count(), 8);
+        assert_eq!(rows.len(), 223);
+        assert_eq!(of_zone(100).count(), 9);
         assert!(of_zone(100).all(|r| r.zone == 100));
         assert_eq!(of_zone(230).count(), 0);
     }

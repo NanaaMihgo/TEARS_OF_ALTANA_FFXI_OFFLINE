@@ -100,6 +100,11 @@ pub enum Fact {
     /// `(currency NAME)`: a currency other than gil (the engine keeps none:
     /// 0).
     Currency,
+    /// `(bag ID)`: an item (retail number) carried in the bag, not one stored.
+    Bag,
+    /// `(promathia)`: the Chains of Promathia missions completed
+    /// (`crate::cop_missions`; 19 while 5-3 Three Paths is in progress).
+    Promathia,
     /// A fact the table does not name.
     Unknown,
 }
@@ -139,6 +144,8 @@ impl Fact {
             "effect" => Self::Effect,
             "mog_house" => Self::MogHouse,
             "currency" => Self::Currency,
+            "bag" => Self::Bag,
+            "promathia" => Self::Promathia,
             "unknown" => Self::Unknown,
             _ => return None,
         })
@@ -625,6 +632,10 @@ pub struct Facts {
     pub talk: u64,
     /// The items held (retail numbers): inventory, home storage, Mog Safe.
     pub items: Vec<u32>,
+    /// The items in the bag alone.
+    pub bag: Vec<u32>,
+    /// The Chains of Promathia missions completed.
+    pub promathia: u8,
     /// The main job's learned spells (retail numbers).
     pub spells: Vec<u16>,
     /// Inside the Mog House.
@@ -739,6 +750,11 @@ pub fn eval(e: &Expr, facts: &Facts) -> Value {
             Fact::SkillRank | Fact::SkillLevel | Fact::Currency => Num(0.),
             Fact::Effect => Bool(false),
             Fact::MogHouse => Bool(facts.mog_house),
+            Fact::Bag => match arg(args, 0) {
+                Some(id) => Bool(facts.bag.iter().any(|i| i64::from(*i) == id)),
+                None => Unknown,
+            },
+            Fact::Promathia => Num(f64::from(facts.promathia)),
             Fact::QuestDone => match (arg(args, 0), arg(args, 1)) {
                 (Some(log), Some(id)) if (0..256).contains(&log) && (0..65536).contains(&id) => {
                     Bool(

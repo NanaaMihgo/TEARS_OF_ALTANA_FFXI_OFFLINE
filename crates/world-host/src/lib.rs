@@ -1431,7 +1431,13 @@ impl Host {
         // to the Rusty Lever otherwise.
         let shaft = state
             .cop_available
-            .then(|| world_core::promathia_zones::shaft_transfer(area, &state.cop_battlefields))
+            .then(|| {
+                world_core::promathia_zones::shaft_transfer(
+                    area,
+                    state.player.position,
+                    &state.cop_battlefields,
+                )
+            })
             .flatten()
             .map(|p| (p.source_scene(), p.row()));
         // Empyreal Paradox (27Q): in from Ru'Hmet for an open Dawn fight,

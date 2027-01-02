@@ -303,7 +303,10 @@ pub fn drawn_model(id: u32) -> Option<u16> {
 /// busiest town, Windurst Woods, places about 180). The residents are not
 /// area actors: presentation draws the nearest of them within the room the
 /// area's actor bound ([`crate::area::MAX_ACTORS`]) leaves.
-pub const MAX_AREA_NPCS: usize = 384;
+/// It is counted over a full set of actors: Al'Taieu and the Garden of
+/// Ru'Hmet hold more than 400 monsters, which alone filled the roster when it
+/// ended at 384, so their mission points, `???` and coffers were left out.
+pub const MAX_AREA_NPCS: usize = crate::area::MAX_ACTORS + 384;
 
 /// The retail server's NPC action distance (LandSandBoat).
 pub const TALK_REACH: f32 = 6.0;
@@ -1161,7 +1164,7 @@ mod tests {
     #[test]
     fn area_posts_are_read_and_found_by_id() {
         let posts = super::area_posts();
-        assert_eq!(posts.len(), 128);
+        assert_eq!(posts.len(), 129);
         for p in posts {
             assert_eq!(super::area_post(p.id), Some(p));
         }

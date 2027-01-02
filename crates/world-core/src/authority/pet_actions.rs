@@ -504,6 +504,8 @@ fn owner_alive(state: &State, owner: u32) -> bool {
         .round_for_actor(owner)
         .is_some_and(|r| r.active() && r.enemy_hp > 0)
 }
+/// Within `range` and with a clear line: for spells and abilities. A blow asks
+/// for its reach alone (`npc_reachable`).
 pub(super) fn reaches(state: &State, from: Vec3, to: Vec3, range: f32) -> bool {
     from.distance(to) <= range
         && state
@@ -551,7 +553,7 @@ pub(super) fn defender_position(state: &State, enemy: u32) -> Option<Vec3> {
 pub(super) fn incoming_reach(state: &State, enemy: u32) -> Option<bool> {
     defender_position(state, enemy).map(|p| {
         control_position(state, enemy)
-            .is_some_and(|e| reaches(state, e, p, crate::monster_size::melee_reach(enemy)))
+            .is_some_and(|e| e.distance(p) <= crate::monster_size::melee_reach(enemy))
     })
 }
 /// Pet profiles use the shared physical formula with explicit authored Hume/WAR
@@ -1701,7 +1703,7 @@ pub(super) fn tick(
             continue;
         };
         if !target_position(state, target)
-            .is_some_and(|p| reaches(state, pet.position(), p, melee_reach(target)))
+            .is_some_and(|p| pet.position().distance(p) <= melee_reach(target))
         {
             continue;
         }
@@ -1803,7 +1805,7 @@ fn impact(
         || pending.generation != pet.generation()
         || pending.scene != scene(state).0
         || !target_position(state, pending.target)
-            .is_some_and(|p| reaches(state, pet.position(), p, melee_reach(pending.target)))
+            .is_some_and(|p| pet.position().distance(p) <= melee_reach(pending.target))
     {
         return Ok(false);
     }
@@ -2523,12 +2525,7 @@ pub(super) fn player_melee_fighters(
 pub(super) fn player_melee_reachable(state: &State) -> Option<bool> {
     player_melee_recipient(state).map(|r| {
         state.pets.hostile().admits(r)
-            && reaches(
-                state,
-                state.player.position,
-                state.pets.hostile().position(),
-                2.5,
-            )
+            && (state.player.position).distance(state.pets.hostile().position()) <= 2.5
     })
 }
 pub(super) fn player_checks(

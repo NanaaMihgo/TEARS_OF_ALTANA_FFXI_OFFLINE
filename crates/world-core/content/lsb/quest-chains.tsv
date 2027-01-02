@@ -4822,6 +4822,7 @@ step	245	Muckvix	100	-	any
 arrive	11	41
 step	11	Tarnotik	42	-	any
 step	11	Tarnotik	44	921x1	any
+carry	shaft-entrance
 step	13	_0d0	5	-	any
 step	237	Ayame	881	-	any
 quest	3	69	In the Mood for Love	0	-	-	4800	3	30	345	-	-

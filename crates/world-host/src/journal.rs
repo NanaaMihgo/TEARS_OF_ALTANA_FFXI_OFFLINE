@@ -17497,6 +17497,9 @@ mod tests {
         // The rank points ride in the conquest sidecar, not in this record.
         assert!(current.conquest.rank().is_some());
         current.data_mut().conquest = Default::default();
+        // The arena's level cap is settled again on loading, never stored.
+        assert_eq!(current.career.level_cap(), Some(75));
+        current.data_mut().career.set_level_cap(0);
         let encoded = current.encode();
         assert_eq!(&encoded[8..12], &45u32.to_le_bytes());
         assert_eq!(Snapshot::decode(&encoded).unwrap(), current.clone());

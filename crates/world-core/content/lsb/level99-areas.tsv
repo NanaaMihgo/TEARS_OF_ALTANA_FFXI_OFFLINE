@@ -69,3 +69,6 @@ point	mythril-gustaberg	88	380.062	0.753	147.908	194
 # scripts/missions/soa/4_3_0_The_Gates.lua's setPos back to Woh Gates.
 point	gates-hollow	271	-100.727	29.696	216.184	0
 point	gates-crevice	273	182.053	29.962	240.197	131
+# Return to the Depths (scripts/quests/bastok/Return_to_the_Depths.lua): Tarnotik brings the character to the
+# Shaft Entrance.
+point	shaft-entrance	13	-93.657	-120.000	-583.561	232

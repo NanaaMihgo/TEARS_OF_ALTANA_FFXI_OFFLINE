@@ -6,5 +6,5 @@ ordinal 125
 spawn 409 2.187001 12
 # id role x floor z radius height [current] [row=N name=...]
 0x0107d21c interactable -416 0 300 0.1 0.8
-0x0107d1b5 hostile -406 -0 306 0.3 1.8
+0x0107d1b5 hostile -262.568 5.5 56.5 0.3 1.8
 field-spawns

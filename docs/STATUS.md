@@ -1087,7 +1087,11 @@ Panel (the first one serves everybody) and the brands its lift asks for.
 Bibiki Bay's Warmachine is left out (nobody can sail to Purgonorgo Isle),
 and the Cradle of Rebirth, Pso'Xja's lower Stone Door and its two Avatar
 Gates and the Hall of the Gods' lower circle stand on the nearest floor that
-can be walked to. Monberaux stands before the Infirmary,
+can be walked to. Mine Shaft #2716 is reached through Tarnotik (a Snow Lily)
+or from the east of Newton Movalpolos; Newton's firesand doors stand open,
+and Sleakachiq's rides and Twinkbrix's way to the shaft are left out, as is
+the climb to Newton's east on foot, which retail only has with others' help.
+Monberaux stands before the Infirmary,
 whose doorway the collision closes, and Gilgamesh stays on Norg's dock.
 Where a fight's monsters stand away from its entrance, the character is
 carried to them, and back out of an arena without a way out. The scenes in
@@ -1495,6 +1499,18 @@ needs its original quest unless the Job quests setting is turned off (a
 job a character already has experience in is kept), and the engine's own routes
 stand in for the avatar pacts (Waking the Beast is not carried).
 
+### Mission lines walked by the check
+
+For 0.142.0-rc30, `viewer --playthrough` ([TOOLS.md](TOOLS.md)) walked these
+lines to their last step in a full build: the three nations' (to rank 10),
+Rise of the Zilart, Chains of Promathia, Treasures of Aht Urhgan and Rhapsodies
+of Vana'diel. Where a fault stopped a line it was fixed, and the line went on
+from its last save rather than from a new character. The tool sets the character
+beside a target that it finds no way to on foot, and keeps full HP in a fight,
+so this shows that each step can be triggered, not how the fights play.
+Wings of the Goddess, Seekers of Adoulin, the Abyssea quests and the three
+add-on scenarios are beyond the tool so far.
+
 ### Scenes that are left out
 
 `scripts/compare-triggers.py` ([TOOLS.md](TOOLS.md)) compares every mission
@@ -1518,8 +1534,8 @@ original ends after the first.
 
 ### Mission battlefields
 
-A mission's fight in Horlais Peak, Waughroon Shrine, Balga's Dais, Qu'Bia
-Arena, the Throne Room or Full Moon Fountain plays the owned entry and win
+A mission's fight in Ghelsba Outpost's hut, Horlais Peak, Waughroon Shrine,
+Balga's Dais, Qu'Bia Arena, the Throne Room or Full Moon Fountain plays the owned entry and win
 scenes where the install holds one for it, and holds the character's (and
 their companions') level at LandSandBoat's cap (25 for the rank 2 fights). The
 character starts at the arena's own start; ENGINE: the monsters wait, and the
@@ -1528,8 +1544,7 @@ Leaving goes through the circle at the start ("Run away"), and only there; the
 arena has no line. Known gaps: the Shadow Lord's fight in
 the Throne Room and both of Heir to the Light stand where the engine
 authored them, not in the arena with a tunnel, so they start at a clear spot
-24 to 30 yalms away and their way in leads out; the Hut Door mission's fight
-keeps its old start; the Yagudo champions of Balga's Dais do not follow into
+24 to 30 yalms away and their way in leads out; the Yagudo champions of Balga's Dais do not follow into
 the tunnel; a save made in the arena before the fight begins opens
 without the fight (enter again). Chains of Promathia's fights with a cap
 below 75 are not capped, because their opponents here are made for levels 70
@@ -1787,7 +1802,9 @@ the platforms' floors are flat squares over the shafts, reaching 0.6 m
 past them over the gap to each landing's edge. Companions and
 creatures are not carried. The gates are not
 drawn opening or closing (the client file has no program for them), and
-the ride has no sound. Areas other than Metalworks have no lifts baked.
+the ride has no sound. Areas other than Metalworks have no lifts baked:
+Pso'Xja (11, timed), Palborough Mines, Davoi and Fort Ghelsba (one each, moved
+by a lever) keep their platform at the stop the zone file draws it at.
 Checked by tests (on the reference and Steam clients, the platforms'
 triangles are found in the zone's drawn mesh) and by an automated walk in
 a Steam-client starter build (`--verify-areas` with

@@ -4726,14 +4726,26 @@ impl ShaftPassage {
     }
 }
 
+/// Whether `at` in Mine Shaft #2716 is one of its three arenas. The shaft's
+/// two corridors lie far from them (z -620 to -560, and 480 to 520): the way
+/// in from Newton Movalpolos to the Shaft Entrance, and the way out to it.
+pub fn shaft_arena(at: glam::Vec3) -> bool {
+    at.z.abs() < 300.
+}
+
 /// The Mine Shaft passage the host takes on its own for the character
-/// standing in `area`: into the Mine Shaft from Oldton while A Century of
-/// Hardship is open; out of the Mine Shaft back to the Rusty Lever whenever
-/// it is not (won, lost or timed out). `None` everywhere else.
+/// standing at `at` in `area`: into the Mine Shaft from Oldton while A
+/// Century of Hardship is open; out of the Mine Shaft's arenas back to the
+/// Rusty Lever whenever it is not (won, lost or timed out). `None` everywhere
+/// else: whoever walks the shaft's corridors stays there.
 pub fn shaft_transfer(
     area: u16,
+    at: glam::Vec3,
     fields: &crate::battlefield::Ledger<crate::mission_line::Promathia>,
 ) -> Option<ShaftPassage> {
+    if area == MINE_SHAFT.area && !shaft_arena(at) {
+        return None;
+    }
     let open = fields.active().and_then(|(b, _)| b.arena) == Some(MINE_SHAFT.area);
     ShaftPassage::ALL
         .into_iter()
@@ -7271,9 +7283,36 @@ mod tests {
         }
     }
 
+    /// The Shaft Entrance (5-3 Three Paths, and a later mission) stands in the
+    /// shaft's corridor: whoever comes in from Newton Movalpolos stays there.
+    #[test]
+    fn the_mine_shaft_s_corridors_are_not_its_arenas() {
+        let fields = crate::battlefield::Ledger::<crate::mission_line::Promathia>::default();
+        let shaft = MINE_SHAFT.area;
+        for b in crate::story_beats::beats()
+            .iter()
+            .filter(|b| b.zone == shaft)
+        {
+            assert_eq!(shaft_transfer(shaft, b.at, &fields), None, "{b:?}");
+        }
+        for at in [[-116.6, 120., -620.], [-155.3, -180., 500.]] {
+            assert_eq!(shaft_transfer(shaft, at.into(), &fields), None);
+        }
+        let arrival = ShaftPassage::OldtonToShaft.exit().arrival;
+        for at in [arrival, glam::Vec3::new(-460., -122., 20.)] {
+            assert_eq!(
+                shaft_transfer(shaft, at, &fields),
+                Some(ShaftPassage::ShaftToOldton)
+            );
+        }
+    }
+
     #[test]
     fn the_host_carries_the_player_into_the_mine_shaft_and_back() {
         use crate::battlefield::{Ledger, Outcome};
+        // (Without a place, the middle arena's.)
+        let shaft_transfer =
+            |area, fields: &_| super::shaft_transfer(area, glam::Vec3::ZERO, fields);
         let mut fields = Ledger::<crate::mission_line::Promathia>::default();
         let row = |p: ShaftPassage| (p.source_scene(), p.destination_scene());
         // The Movalpolos walks are never refused here.

@@ -91,7 +91,7 @@ pub(super) fn into_shaft(h: &mut Authority) {
     assert!(examine(h));
     assert_eq!(h.state.cop_battlefields.active_index(), Some(CENTURY));
     assert_eq!(
-        pz::shaft_transfer(area(h), &h.state.cop_battlefields),
+        pz::shaft_transfer(area(h), h.state.player.position, &h.state.cop_battlefields),
         Some(ShaftPassage::OldtonToShaft)
     );
     place(h, Place::Shaft);
@@ -99,7 +99,10 @@ pub(super) fn into_shaft(h: &mut Authority) {
     for id in FOES {
         assert!(h.state.npc_visible(id), "{id:#010x}");
     }
-    assert_eq!(pz::shaft_transfer(area(h), &h.state.cop_battlefields), None);
+    assert_eq!(
+        pz::shaft_transfer(area(h), h.state.player.position, &h.state.cop_battlefields),
+        None
+    );
 }
 
 #[test]
@@ -186,7 +189,7 @@ fn promathia_walkthrough_one_one_to_the_louverance_stop_unseeded() {
     );
     // Out of the shaft, the host leads back to the Rusty Lever.
     assert_eq!(
-        pz::shaft_transfer(area(&h), &h.state.cop_battlefields),
+        pz::shaft_transfer(area(&h), h.state.player.position, &h.state.cop_battlefields),
         Some(ShaftPassage::ShaftToOldton)
     );
     // The line stops at 5-3 and says why; nothing opens twice.
@@ -246,7 +249,7 @@ fn a_century_of_hardship_is_lost_by_knockout_or_time_and_won_on_retry() {
     assert!(!h.state.cop.has(LOUVERANCE_PATH));
     assert!(h.state.cop.has(LOUVERANCE_LEVER), "the lever is kept");
     assert_eq!(
-        pz::shaft_transfer(area(&h), &h.state.cop_battlefields),
+        pz::shaft_transfer(area(&h), h.state.player.position, &h.state.cop_battlefields),
         Some(out)
     );
     assert_eq!(

@@ -360,6 +360,44 @@ fn dawn_needs_the_policy_and_the_dawn_catalog() {
     assert_eq!(off.state.cop.completed(), DAWN);
 }
 
+/// The Garden of Ru'Hmet holds some 420 monsters: its mission points join them
+/// however many there are.
+#[test]
+fn a_crowd_of_monsters_leaves_room_for_the_mission_points() {
+    use crate::area::{Actor, Binding, Definition, Role, MAX_ACTORS};
+    let z = pz::GARDEN_OF_RU_HMET;
+    let world = crate::collision::CollisionWorld::new([
+        [[-900., 0., -900.], [900., 0., 900.], [900., 0., -900.]],
+        [[-900., 0., -900.], [-900., 0., 900.], [900., 0., 900.]],
+    ]);
+    let crowd = (1..MAX_ACTORS as u32)
+        .map(|n| Actor {
+            id: 0x0102_3000 + n,
+            source_row: n,
+            name: "Aw'aern".into(),
+            home: Vec3::new((n % 32) as f32 * 4. - 800., 0., (n / 32) as f32 * 4. - 800.),
+            radius: 0.3,
+            height: 1.8,
+            role: Role::Hostile,
+        })
+        .filter(|a| crate::story_beats::actors(z.area).all(|(id, _, _)| id != a.id))
+        .collect::<Vec<_>>();
+    assert!(crowd.len() > 490);
+    let spawn = Vec3::new(0., 0., 300.);
+    let binding = Binding {
+        scene: z.scene,
+        area_ordinal: z.area,
+        entity_slot: 6720 + u32::from(z.area),
+        entity_source: 91,
+        area_source: 92,
+    };
+    let area = Definition::new_with_spawn(binding, crowd, spawn).unwrap();
+    let h = Authority::new_area(world, spawn.xz(), z.scene, std::sync::Arc::new(area)).unwrap();
+    for (id, name, _) in crate::story_beats::actors(z.area) {
+        assert!(h.state.npcs.iter().any(|n| n.id == id), "{name} ({id:#x})");
+    }
+}
+
 #[test]
 fn the_dawn_capability_adds_the_portal_on_supported_floor_only() {
     use crate::area::{Binding, Definition};

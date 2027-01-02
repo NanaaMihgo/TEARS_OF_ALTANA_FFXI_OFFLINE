@@ -187,9 +187,60 @@ game data.
   asked for a clear line to them, which their own post, trunk or crystal blocked.
 - Donating all your crystals at once to a conquest guard, or those the next
   mission needs, works. Both rows did nothing.
+- The six Fossil Rocks of the Maze of Shakhrami (Windurst 2-1, Lost for Words)
+  can be examined again: none of them answered, so the mission could not go on.
+- A monster close to you with only the corner of a wall in between comes round
+  it, and blows go by reach and facing alone, as in LandSandBoat. The two of you
+  could stand on either side of a thin rock for ever, for instance at the lava
+  falls of Ifrit's Cauldron (Bastok 6-2), and the fight never ended. Weapon
+  skills, spells and shots still need a clear line.
+- Save the Children (San d'Oria 1-3): the fight is in the hut's own arena now,
+  with the three Orcs where LandSandBoat has them and ten minutes to win. One of
+  them stood behind the hut's wall, where it could not be reached, so the fight
+  could not be won.
+- Leaute's Last Wishes and Ranperre's Final Rest (San d'Oria 6-1 and 6-2): the
+  Sabotender Enamorado and the three Corrupted guardians come up where you
+  examine the Dreamrose and the Heavy Stone Door, as LandSandBoat has them. They
+  stood 290 m away and in a room behind the locked door, so neither fight could
+  begin.
+- Al'Taieu and the Garden of Ru'Hmet: the mission points, the `???` that call
+  the notorious monsters, and the coffers are there. Both areas hold more than
+  400 monsters, and the list of who is in an area was full before it came to
+  them, so When Angels Fall (Promathia 8-3) stopped at the Ebon Panel.
+- The mission fights of Qu'Bia Arena, Horlais Peak and Castle Zvahl show their
+  opponents while you walk up to them, for instance the rank 5 Archlich. They
+  appeared only as the fight began.
+- The two Sphinxes of Return of the Talekeeper (Bastok 6-1) come up beside the
+  Revelation Rock. One came up on top of the hollow rock and got stuck inside.
+- Breaking Barriers (San d'Oria 9-1) can be finished. The three `???` that give
+  the figures, in the Valley of Sorrows, Xarcabard and Batallia Downs, had
+  nothing to say, and a thing without words never answers. Suparna and Suparna
+  Fledgling come up beside the island's `???`; the fight took you to the
+  mainland and left you there, and the way back to the `???` through Eldieme
+  undid the victory. Leaving the area after the fight no longer does.
+- Quicksand Caves: the five holes in the sand let you fall to the floor below, as
+  in the original. They are the only ways on foot to the Fountain of Kings (San
+  d'Oria 8-1) and to the part of Western Altepa Desert with the Cermet Headstone.
+- San d'Oria's missions: the quest guide and its marker lead to the right place
+  at every step. They went by the words of the objective, and so pointed at
+  Zantaviat for the Lost Document beside them, back to Davoi after The Davoi
+  Report, to Metalworks for the gravel of Palborough Mines, or nowhere at all
+  (Delkfutt's Tower, Rahal, the Temple of Uggalepih, the Batallia island).
+  Between two missions they lead to Endracion.
+- Three Paths (Chains of Promathia 5-3) can be finished. The Shaft Entrance
+  stands in Mine Shaft #2716, and nobody could get there: the game let you into
+  the shaft for the battle alone. Tarnotik in the east of Oldton Movalpolos takes
+  you there for a Snow Lily, as in LandSandBoat, and the ways between the shaft
+  and Newton Movalpolos are open. Return to the Depths, a quest of Bastok, had
+  the same gap.
+- Two Goblin Ambushers of Valkurm Dunes, an Eo'aern of the Grand Palace of
+  Hu'Xzoi and an Aw'aern of the Garden of Ru'Hmet have their own models. They
+  were drawn as Humes.
 - The Cradle of Rebirth in Attohwa Chasm (Chains of Promathia 3-3) stands at the
   foot of Parradamo Tor. It was on a ledge nobody could reach.
 - Temper is learned by Red Mages at level 50 and by Paladins at level 75.
+- Some forty lines of the game wrote a word and a number as one ("level75",
+  "Rank7 and40,000 gil").
 - The launcher tries again when a program it starts is still being written,
   where it gave up with "text file busy".
 - When the game's world stops on an error, the chat, the log and the launcher

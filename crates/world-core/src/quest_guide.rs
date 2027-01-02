@@ -413,10 +413,34 @@ fn nation(state: &State) -> Option<Hint> {
     })
 }
 
+/// The entities San d'Oria's step is done at, where its text does not say so.
+pub fn san_doria_spots(state: &State) -> Vec<u32> {
+    crate::nation_mission::spots::spots(
+        state.nation_mission,
+        state.royal_mission,
+        state.rank_seven,
+        state.finale,
+        state.inventory,
+    )
+}
+
 fn san_doria(state: &State) -> Option<Hint> {
     let mut hint = san_doria_text(state)?;
     if let Some(who) = tombstone(&hint.text) {
         hint.who = who;
+    }
+    let spots = san_doria_spots(state);
+    if let Some(&next) = (spots.iter())
+        .find(|id| Some(crate::nation_mission::spots::area(**id)) == here(state))
+        .or(spots.first())
+    {
+        hint.who = Who::Id(next);
+        hint.zones.clear();
+        for zone in spots.into_iter().map(crate::nation_mission::spots::area) {
+            if !hint.zones.contains(&zone) {
+                hint.zones.push(zone);
+            }
+        }
     }
     Some(hint)
 }

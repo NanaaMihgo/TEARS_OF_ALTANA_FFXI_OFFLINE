@@ -280,9 +280,17 @@ impl Spawn {
 /// size: Cernunnos (LandSandBoat's `(-508.989, 7.048, 288.029)` in Jugner
 /// Forest, on ground falling 0.9 m within a metre) stands on the flat
 /// ground 3.2 m south-east of it, 4.9 m from the Humus-rich Earth (engine
-/// frame, y up).
+/// frame, y up). Bastok 6-1's Sphinxes stand on top of the Revelation Rock in
+/// LandSandBoat, 3 and 4 m up; the rock is hollow, and one that gets inside
+/// can neither reach its adventurer nor be reached: they stand on the sand on
+/// either side of the ??? that calls them.
 fn stand_for(id: u32) -> Option<Vec3> {
-    (id == crate::wotg::CERNUNNOS).then(|| Vec3::new(-507.989, -8.41, 285.029))
+    match id {
+        crate::wotg::CERNUNNOS => Some(Vec3::new(-507.989, -8.41, 285.029)),
+        0x0107_d1b6 => Some(Vec3::new(-326., 0., -114.)),
+        0x0107_d1b7 => Some(Vec3::new(-326.5, -0.3, -110.)),
+        _ => None,
+    }
 }
 
 /// re842: the nearest spot (rings of half a metre out to six metres from

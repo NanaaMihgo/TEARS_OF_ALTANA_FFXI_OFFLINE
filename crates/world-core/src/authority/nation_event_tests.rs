@@ -125,6 +125,29 @@ fn a_geyser_of_the_wadi_throws_the_player_and_takes_the_survey() {
     assert_eq!(stage(&h), before + 1);
 }
 
+/// The Quicksand Caves' holes: whoever walks into one is under the sand and
+/// falling, once; a neighbour of it and a body in the air are left alone.
+#[test]
+fn a_hole_in_the_sand_lets_the_player_fall_to_the_floor_below() {
+    use crate::{falling::Motion, sand_holes::HOLES};
+    let mut h = host(208);
+    for hole in HOLES {
+        h.state.player.motion = Motion::Grounded;
+        h.state.player.position = hole.middle + glam::Vec3::X * 1.5;
+        nation_event_actions::sand_hole(&mut h.state);
+        assert_eq!(h.state.player.motion, Motion::Grounded);
+        h.state.player.position = hole.middle;
+        nation_event_actions::sand_hole(&mut h.state);
+        let p = h.state.player;
+        assert_eq!(p.position, hole.middle.with_y(hole.under));
+        assert!(p.motion.airborne());
+        p.motion.validate(p.position).unwrap();
+        h.state.player.position = hole.middle;
+        nation_event_actions::sand_hole(&mut h.state);
+        assert_eq!(h.state.player.position, hole.middle);
+    }
+}
+
 /// A save made in the throw: the walls of the shaft leave no room to stand in
 /// the air, and the fall it was saved with begins there.
 #[test]
@@ -1875,6 +1898,94 @@ fn the_lapis_coral_is_at_one_fossil_rock_of_the_day() {
         assert_eq!(found, 1, "day {d}");
     }
     assert_eq!(held.len(), 6);
+}
+
+/// A talk reaches each of the rocks while they are searched, as it does in
+/// play: a point without a page would refuse it.
+#[test]
+fn a_talk_reaches_every_fossil_rock() {
+    let line = ne::line(Nation::Windurst, 2).unwrap();
+    let (step, marks) = line
+        .all_steps()
+        .find_map(|(i, s)| match s.trigger {
+            ne::Trigger::Examine(marks) => Some((i, marks)),
+            _ => None,
+        })
+        .unwrap();
+    let day = crate::clock::TICKS_PER_MINUTE * 1440;
+    for (holder, m) in marks.iter().enumerate() {
+        let mut h = serving(Nation::Windurst, 2, step, 198);
+        h.state.clock = crate::clock::WorldClock::decode(holder as u64 * day + 60).unwrap();
+        // Another rock than the day's, then the day's.
+        let other = marks[(holder + 1) % marks.len()];
+        let feet = h.state.player.position;
+        for (mark, found) in [(other, false), (*m, true)] {
+            h.state.npcs.retain(|n| n.id != mark.id);
+            h.state.npcs.push(crate::interaction::Npc {
+                id: mark.id,
+                name: mark.name.into(),
+                position: feet + Vec3::X,
+                pages: Vec::new(),
+            });
+            nation_event_actions::refresh_pages(&mut h.state);
+            let before = h.state.other_nations;
+            assert!(send(&mut h, Command::SelectTarget(Some(mark.id))));
+            assert!(send(&mut h, Command::Interact), "{:#x}", mark.id);
+            assert_eq!(h.state.conversation.npc_id(), Some(mark.id));
+            assert_eq!(h.state.other_nations != before, found, "{:#x}", mark.id);
+            send(&mut h, Command::CloseDialogue);
+        }
+    }
+}
+
+/// Whoever and whatever a step of a Bastok or Windurst mission is done at has
+/// a page while that step is next: a talk reaches nothing that has none.
+#[test]
+fn everything_a_step_names_can_be_talked_to() {
+    let mut asked = 0;
+    let mut silent = Vec::new();
+    for nation in [Nation::Bastok, Nation::Windurst] {
+        for rank in 1..=10 {
+            let Some(line) = ne::line(nation, rank) else {
+                continue;
+            };
+            for (i, step) in line.all_steps() {
+                let marks: Vec<ne::Npc> = match step.trigger {
+                    ne::Trigger::Talk(talks) => talks.iter().map(|t| t.npc).collect(),
+                    ne::Trigger::Examine(marks) => marks.to_vec(),
+                    ne::Trigger::Battlefield { entrance, .. }
+                    | ne::Trigger::Fight { entrance, .. } => vec![entrance],
+                    _ => continue,
+                };
+                // A step of another way through the mission has no stage of
+                // its own here.
+                let next = |stage: &u8| ne::next_step(line, true, *stage) == Some(i);
+                if i > 0 && !(0..crate::other_nations::MAX_STAGE).any(|s| next(&s)) {
+                    continue;
+                }
+                for m in marks {
+                    if !crate::landscapes::VERIFIED.iter().any(|l| l.area == m.zone) {
+                        continue;
+                    }
+                    let mut h = serving(nation, rank, i, m.zone);
+                    h.state.npcs.push(crate::interaction::Npc {
+                        id: m.id,
+                        name: m.name.into(),
+                        position: Vec3::ZERO,
+                        pages: Vec::new(),
+                    });
+                    nation_event_actions::refresh_pages(&mut h.state);
+                    asked += 1;
+                    let npc = h.state.npcs.iter().find(|n| n.id == m.id).unwrap();
+                    if npc.pages.is_empty() {
+                        silent.push(format!("{nation:?} {} step {i}: {}", step.mission, m.name));
+                    }
+                }
+            }
+        }
+    }
+    assert!(asked > 300, "{asked}");
+    assert!(silent.is_empty(), "{asked} asked; {silent:#?}");
 }
 
 /// 4-1: the Archduke's Airship Pass, or 20,000 gil for who has one.

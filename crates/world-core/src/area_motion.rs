@@ -1035,7 +1035,14 @@ impl Motion {
             } else {
                 SPEED
             };
-            let step = (delta.length() - stop).clamp(0., speed / 60.);
+            // Near enough, with a wall in between: it goes on, so that it is
+            // held up there and looks for the way round.
+            let behind = level && delta.length() <= stop;
+            let step = if behind {
+                delta.length().min(speed / 60.)
+            } else {
+                (delta.length() - stop).clamp(0., speed / 60.)
+            };
             // A running pursuer keeps to its leg until the next re-aim.
             let leg = Vec2::new(pose.heading.sin(), pose.heading.cos());
             let aim = if engaged
@@ -1075,6 +1082,9 @@ impl Motion {
                 // held up for a moment, and keeps to it until the target is
                 // in plain sight ([`hesitation`]).
                 navigation.get_mut(&pose.id).is_some_and(|n| {
+                    // Sliding along a slope it may not stand on is no way
+                    // forward either: the last step was refused.
+                    let blocked = blocked || n.held > 0;
                     let routing = n.stalled >= hesitation(pose.id);
                     n.stalled = match (blocked, routing, unseen) {
                         (_, true, true) => n.stalled,
@@ -2876,6 +2886,50 @@ mod tests {
         assert!(motion.at_home(area.actor(17).unwrap()));
         assert_eq!(motion.pose(17).unwrap().phase, Phase::Ready);
         assert!(motion.pose(17).unwrap().walked > 16.);
+    }
+    /// A pursuer with only the corner of a wall, or a buttress, between it and
+    /// its target comes round: it stood there for ever, near enough and out of
+    /// sight.
+    #[test]
+    fn a_pursuer_comes_round_a_thin_wall_right_at_its_target() {
+        let wall = vec![
+            [[0., 0., -3.], [0., 3., -3.], [0., 3., 1.]],
+            [[0., 0., -3.], [0., 3., 1.], [0., 0., 1.]],
+        ];
+        // Steeper than anyone stands on, and wider at its foot.
+        let (foot, top) = (0.5, 3.);
+        let buttress = vec![
+            [[-foot, 0., -3.], [0., top, -3.], [0., top, 1.]],
+            [[-foot, 0., -3.], [0., top, 1.], [-foot, 0., 1.]],
+            [[foot, 0., -3.], [0., top, 1.], [0., top, -3.]],
+            [[foot, 0., -3.], [foot, 0., 1.], [0., top, 1.]],
+            [[-foot, 0., 1.], [0., top, 1.], [foot, 0., 1.]],
+        ];
+        for between in [wall, buttress] {
+            let mut triangles = vec![
+                [[-30., 0., -30.], [30., 0., 30.], [30., 0., -30.]],
+                [[-30., 0., -30.], [-30., 0., 30.], [30., 0., 30.]],
+            ];
+            triangles.extend(between);
+            let world = std::sync::Arc::new(CollisionWorld::new(triangles));
+            let area = area();
+            let population = Population::new(&area);
+            let round = Some(Round::for_opponent(Opponent::Area(17), 100));
+            let mut motion = Motion::from_population(&area, &population, round);
+            let mut navigation = navigators(world.clone(), &area);
+            let player = Vec3::new(0.85, 0., 0.2);
+            let at = motion.poses.iter().position(|p| p.id == 17).unwrap();
+            motion.poses[at].position = Vec3::new(-0.85, 0., 0.);
+            let clear = |p: Vec3| world.segment_hit(p + Vec3::Y, player + Vec3::Y).is_none();
+            assert!(!clear(motion.poses[at].position));
+            assert!(motion.poses[at].position.distance(player) < STOP);
+            for _ in 0..600 {
+                motion.tick(&area, &population, round, &world, player, &mut navigation);
+            }
+            let pose = motion.pose(17).unwrap();
+            assert!(clear(pose.position), "{pose:?}");
+            assert!(pose.position.distance(player) <= STOP + 0.001, "{pose:?}");
+        }
     }
     /// Tester: enemies followed too closely. A pursuer stops at its own
     /// melee reach less 0.4: a big monster farther out than a small one.

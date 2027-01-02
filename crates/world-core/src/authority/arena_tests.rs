@@ -162,6 +162,63 @@ fn a_mission_fight_starts_in_the_tunnel_with_its_scene_and_its_cap() {
     assert_eq!(fresh.checkpoint(), saved);
 }
 
+/// The arenas that also hold a repeatable circuit hide its monsters; a
+/// mission's own stay in sight while its character walks up to them.
+#[test]
+fn a_mission_s_opponents_stand_in_an_arena_with_a_circuit() {
+    use crate::qubia_challenge as circuit;
+    let f = crate::battle_group::builtin().unwrap().current(4).unwrap();
+    let actor = |id: u32, home: Vec3, role| Actor {
+        id,
+        source_row: id & 1023,
+        name: format!("Fixture {id}"),
+        home,
+        radius: 0.3,
+        height: 1.8,
+        role,
+    };
+    let circle = Vec3::new(0., 0., 24.);
+    let mut actors = vec![actor(circuit::ENTRY_ACTOR, circle, Role::Interactable)];
+    for (i, id) in f.members.iter().enumerate() {
+        actors.push(actor(
+            *id,
+            Vec3::new(i as f32 * 2., 0., -10.),
+            Role::Hostile,
+        ));
+    }
+    let area = Definition::new_with_spawn(
+        Binding {
+            scene: f.scene,
+            area_ordinal: circuit::AREA,
+            entity_slot: 6720 + u32::from(circuit::AREA),
+            entity_source: 91,
+            area_source: 92,
+        },
+        actors,
+        circle + Vec3::Z * 2.,
+    )
+    .unwrap();
+    let floor = [
+        [[-40., 0., -40.], [40., 0., 40.], [40., 0., -40.]],
+        [[-40., 0., -40.], [-40., 0., 40.], [40., 0., 40.]],
+    ];
+    let mut h = Authority::new_area(
+        CollisionWorld::new(floor),
+        area.spawn().unwrap().xz(),
+        f.scene,
+        std::sync::Arc::new(area),
+    )
+    .unwrap();
+    h.state.qubia_challenge_available = true;
+    let boss = f.members[0];
+    assert!(!h.state.npc_visible(boss), "the circuit is not under way");
+    h.state.arena_wait = Some(arena_actions::Waiting {
+        formation: 4,
+        wake: 21.,
+    });
+    assert!(h.state.npc_visible(boss));
+}
+
 #[test]
 fn an_arena_has_no_line_that_ends_the_fight() {
     let mut h = enter();

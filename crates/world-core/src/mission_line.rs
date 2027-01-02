@@ -704,6 +704,14 @@ pub struct Track<L: Line> {
     line: std::marker::PhantomData<L>,
 }
 impl<L: Line> Track<L> {
+    /// Progress with that many steps completed, for tests of other rules.
+    #[cfg(test)]
+    pub(crate) fn at(completed: u8) -> Self {
+        Self {
+            completed,
+            ..Default::default()
+        }
+    }
     pub fn used(&self) -> bool {
         self.completed != 0 || self.branches != 0 || self.beats != 0
     }

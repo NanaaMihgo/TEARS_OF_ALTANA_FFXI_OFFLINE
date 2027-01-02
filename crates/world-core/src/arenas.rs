@@ -260,7 +260,8 @@ const fn mission(formation: u32, entry: Option<i32>, win: Option<i32>, cap: u8) 
 /// The two parts of Heir to the Light and of Where Two Paths Converge share
 /// one scene at each end. LandSandBoat has no fight for 16, and 15 is fought
 /// in the field.
-pub const MISSIONS: [Mission; 13] = [
+pub const MISSIONS: [Mission; 14] = [
+    mission(1, Some(0), Some(0), 75),
     mission(2, Some(0), Some(0), 25),
     mission(3, Some(0), Some(0), 25),
     mission(4, Some(0), None, 50),
@@ -350,7 +351,9 @@ mod tests {
         let catalog = crate::battle_group::builtin().unwrap();
         for id in 1..=32 {
             let Ok(f) = catalog.current(id) else { continue };
-            assert_eq!(f.room_transport, mission_of(id).is_some(), "formation {id}");
+            // San d'Oria 9-1's birds come up beside the player, on the island.
+            let arena = mission_of(id).is_some() && id != 15;
+            assert_eq!(f.room_transport, arena, "formation {id}");
         }
         for id in [2, 3] {
             let m = mission_of(id).unwrap();

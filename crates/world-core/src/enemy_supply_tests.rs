@@ -232,3 +232,51 @@ fn every_story_opponent_stands() {
     }
     assert!(checked > 150, "{checked}");
 }
+
+/// A plan's mission door or point stands at its LandSandBoat spot unless
+/// another body of the plan has that place (`area::Definition::at_retail_spots`):
+/// then it would stay where the plan first put it, in another room even.
+#[test]
+fn no_plan_monster_stands_in_a_mission_door_or_point() {
+    let dir =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/game-recipe/world");
+    let mut doors = 0;
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|e| e != "area-plan") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        // id, role, x, floor, z, radius, height
+        let bodies: Vec<(u32, &str, [f32; 5])> = text
+            .lines()
+            .filter_map(|line| {
+                let words: Vec<&str> = line.split_whitespace().take(7).collect();
+                let id = u32::from_str_radix(words.first()?.strip_prefix("0x")?, 16).ok()?;
+                let mut n = words[2..].iter().map(|w| {
+                    let number = w.trim_start_matches('~').parse::<f32>();
+                    number.unwrap_or_else(|_| panic!("{}: {line}", path.display()))
+                });
+                let n = std::array::from_fn(|_| n.next().unwrap());
+                Some((id, words[1], n))
+            })
+            .collect();
+        for (id, _, [.., radius, height]) in bodies.iter().filter(|b| b.1 == "interactable") {
+            let Some(post) = crate::lsb_npcs::area_post(*id) else {
+                continue;
+            };
+            doors += 1;
+            for (other, _, [x, floor, z, r, _]) in bodies.iter().filter(|b| b.1 == "hostile") {
+                let at = post.position;
+                let across = (at.x - x).hypot(at.z - z);
+                assert!(
+                    across >= radius + r || (floor - at.y).abs() > height + 3.6,
+                    "{}: {other:#010x} stands in {} ({id:#010x}), {across:.1} m from its middle",
+                    path.display(),
+                    post.name
+                );
+            }
+        }
+    }
+    assert!(doors > 100, "{doors}");
+}

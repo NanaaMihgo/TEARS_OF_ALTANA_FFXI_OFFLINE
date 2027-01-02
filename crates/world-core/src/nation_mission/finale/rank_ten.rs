@@ -101,6 +101,29 @@ pub fn available_in(areas: &[Definition]) -> Result<bool, String> {
     Ok(true)
 }
 
+/// What a place of the two last missions says while its mission is under
+/// way. A thing without words answers nobody
+/// (`crate::interaction::Conversation::talked_to`), so each of them needs
+/// some; the scene, when the step has one, plays in their place.
+pub fn pages(progress: super::Progress, ordinal: u16, actor: u32) -> Option<Vec<String>> {
+    use super::{Mission, CIRCLE, GARUDA_TRIGGER, ISLAND_TRIGGER, TITAN_TRIGGER};
+    let mission = progress.active()?;
+    let here: &[(u16, u32)] = match mission {
+        Mission::BreakingBarriers => &[
+            (128, TITAN_TRIGGER),
+            (112, GARUDA_TRIGGER),
+            (105, ISLAND_TRIGGER),
+        ],
+        Mission::HeirToTheLight => &[
+            (206, CIRCLE),
+            (190, crate::nation_mission::royal::STONE_DOOR),
+        ],
+        _ => &[],
+    };
+    here.contains(&(ordinal, actor))
+        .then(|| vec![mission.label().into(), progress.objective().into()])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

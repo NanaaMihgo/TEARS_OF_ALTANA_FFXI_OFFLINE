@@ -1,7 +1,7 @@
 //! Residents whose talk event takes the character to another area: the
 //! Chateau d'Oraguille's Faurie out into Northern San d'Oria, Windurst's
 //! ferrying residents, the Campaign guards of the past towns, Shihu-Danhu's
-//! warp, Lamaron's ship.
+//! warp, Lamaron's ship, Tarnotik's way to Mine Shaft #2716.
 //!
 //! The rows are LandSandBoat's (`content/lsb/event-exits.tsv`: the `setPos`
 //! its scripts call as the event finishes). The resident plays its owned
@@ -21,9 +21,11 @@ pub struct Exit {
     /// The resident's name (`npc-list.tsv`).
     pub name: &'static str,
     pub event: u16,
-    /// The answer that leaves.
-    pub answer: i32,
+    /// The answer that leaves (`None`: any).
+    pub answer: Option<i32>,
     pub arrival: Point,
+    /// An item the resident keeps for it.
+    pub fare: Option<u16>,
 }
 
 fn parse(text: &'static str) -> Result<Vec<Exit>, String> {
@@ -34,9 +36,13 @@ fn parse(text: &'static str) -> Result<Vec<Exit>, String> {
     {
         let bad = || format!("event-exits.tsv: {line}");
         let f: Vec<&'static str> = line.split('\t').collect();
-        let [zone, name, event, answer, dest, x, y, z, rot] = f[..] else {
+        let (row, fare) = f.split_at(f.len().min(9));
+        let &[zone, name, event, answer, dest, x, y, z, rot] = row else {
             return Err(bad());
         };
+        if fare.len() > 1 {
+            return Err(bad());
+        }
         let float = |s: &str| {
             s.parse::<f32>()
                 .ok()
@@ -48,7 +54,10 @@ fn parse(text: &'static str) -> Result<Vec<Exit>, String> {
             zone: word(zone)?,
             name,
             event: word(event)?,
-            answer: answer.parse().map_err(|_| bad())?,
+            answer: match answer {
+                "any" => None,
+                n => Some(n.parse().map_err(|_| bad())?),
+            },
             arrival: server_point(
                 word(dest)?,
                 float(x)?,
@@ -56,6 +65,7 @@ fn parse(text: &'static str) -> Result<Vec<Exit>, String> {
                 float(z)?,
                 rot.parse().map_err(|_| bad())?,
             ),
+            fare: fare.first().map(|n| word(n)).transpose()?,
         };
         if name.is_empty() || exit.arrival.zone == exit.zone {
             return Err(bad());
@@ -78,9 +88,14 @@ fn first() -> usize {
     crate::level99_areas::ways().len() + crate::level99_areas::points().len()
 }
 
+/// The item the resident keeps for the way to destination `index`.
+pub fn fare(index: u8) -> Option<u16> {
+    table().get(usize::from(index).checked_sub(first())?)?.fare
+}
+
 /// Where `event` of the resident `name` of `zone` leads: the answer that
 /// leaves and the destination's index; one of its rows by `roll`.
-pub fn exit(zone: u16, name: &str, event: u16, roll: u64) -> Option<(i32, u8)> {
+pub fn exit(zone: u16, name: &str, event: u16, roll: u64) -> Option<(Option<i32>, u8)> {
     let rows: Vec<usize> = (0..table().len())
         .filter(|i| {
             let e = &table()[*i];
@@ -129,7 +144,9 @@ mod tests {
                 Some(e.arrival)
             );
         }
-        assert_eq!(exit(233, "Faurie", 506, 9).map(|e| e.0), Some(0));
+        assert_eq!(exit(233, "Faurie", 506, 9).map(|e| e.0), Some(Some(0)));
+        let (answer, to) = exit(11, "Tarnotik", 32, 0).unwrap();
+        assert_eq!((answer, fare(to)), (None, Some(1725)));
         assert_eq!(exit(233, "Faurie", 507, 9), None);
         let warps: std::collections::HashSet<_> =
             (0..5).map(|r| exit(48, "Shihu-Danhu", 103, r)).collect();

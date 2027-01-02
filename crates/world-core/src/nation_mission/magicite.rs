@@ -161,6 +161,52 @@ impl Progress {
         }
         keys
     }
+    /// Whom or what to see next (`spots`): Aldo and the membership he asks
+    /// for, then of each stone its next permit or itself.
+    pub(super) fn magicite_spots(self, bag: Bag) -> Vec<u32> {
+        let has = |flag| self.magicite_flags & flag != 0;
+        match self.stage {
+            0 => vec![appointment::EMBASSY],
+            1 => vec![AUDIENCE],
+            2 if self.has_tenshodo_membership() => vec![ALDO],
+            2 if has(MEMBER_REQUEST)
+                && !has(APPLICATION)
+                && bag.count(Item::TenshodoInvite) == 0 =>
+            {
+                vec![SILVER_OWL]
+            }
+            2 => vec![GHEBI],
+            3 if self.magicites == 7 => vec![AUDIENCE],
+            3 => {
+                let monastic = if has(CREST) { MAGICITES[0].1 } else { BAUDIN };
+                let qulun = if !has(SATTAL_BRIEF) {
+                    SATTAL
+                } else if !has(ROSARY) && bag.count(Item::QuadavCharm) == 0 {
+                    HEADHUNTER
+                } else if !has(NECKLACE) && bag.count(Item::QuadavAuguryShell) == 0 {
+                    GASCON
+                } else if !has(ROSARY) || !has(NECKLACE) {
+                    SATTAL
+                } else {
+                    MAGICITES[1].1
+                };
+                let altar = if has(TORCH) {
+                    MAGICITES[2].1
+                } else if has(PAYA_BRIEF) {
+                    MUCKVIX
+                } else {
+                    PAYA
+                };
+                [monastic, qulun, altar]
+                    .into_iter()
+                    .enumerate()
+                    .filter(|(i, _)| self.magicites & (1 << i) == 0)
+                    .map(|(_, id)| id)
+                    .collect()
+            }
+            _ => Vec::new(),
+        }
+    }
     pub fn access_quest_objectives(self) -> Vec<&'static str> {
         let mut tasks = Vec::new();
         if self.magicite_flags & CREST_REQUEST != 0 && self.magicite_flags & CREST == 0 {

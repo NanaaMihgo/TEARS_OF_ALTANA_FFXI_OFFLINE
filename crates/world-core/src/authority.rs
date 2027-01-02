@@ -431,6 +431,12 @@ fn resident_facts(state: &State, actor: u32, serial: u64) -> crate::lsb_talk::Fa
             .map(|i| i as u32)
             .filter(|i| *i > 5)
             .collect(),
+        bag: (state.inventory.stacks.iter())
+            .filter(|s| s.count > 0)
+            .filter_map(|s| s.item)
+            .map(|i| i as u32)
+            .collect(),
+        promathia: state.cop.completed(),
         spells: (0..crate::jobs::MAX_SPELLS as u16)
             .filter(|i| crate::jobs::SpellId::new(*i).is_ok_and(|id| state.career.knows(id)))
             .collect(),
@@ -2097,7 +2103,7 @@ impl State {
                 | crate::nation_mission::rank_seven::SECRET_FORMATION
         ) {
             if !self.rank_seven_available || !self.rank_seven.enabled() {
-                return Some("The complete rank7 mission pack and save adoption are required");
+                return Some("The complete rank 7 mission pack and save adoption are required");
             }
             if !self
                 .rank_seven
@@ -2523,7 +2529,7 @@ impl State {
     fn career_lifecycle_blocker(&self) -> Option<&'static str> {
         self.lifecycle_blocker(false)
     }
-    fn lifecycle_blocker(&self, allow_dialogue: bool) -> Option<&'static str> {
+    pub fn lifecycle_blocker(&self, allow_dialogue: bool) -> Option<&'static str> {
         self.lifecycle_with_combat(allow_dialogue, false)
     }
     fn lifecycle_with_combat(
@@ -2649,7 +2655,7 @@ impl State {
             return Some("Already learned");
         }
         if crate::complete_magic::merit(scroll.spell()) {
-            return Some("Allocate this spell with earned level75 merit points");
+            return Some("Allocate this spell with earned level 75 merit points");
         }
         if self.inventory.count(scroll.item()) == 0 {
             return Some("No owned scroll");
@@ -3028,7 +3034,7 @@ impl State {
         }
         let item = match self.career.support().requested() {
             Some(item) => item,
-            None => return Some("Accept Elder Memories with a level18 main job first"),
+            None => return Some("Accept Elder Memories with a level 18 main job first"),
         };
         if self.inventory.count(item) == 0 {
             return Some("Bring the requested item in your bag");
@@ -3065,7 +3071,7 @@ impl State {
             return Some("Support jobs are unavailable in Maat's solo trial");
         }
         if !self.career.support().unlocked() {
-            return Some("Complete Elder Memories in Selbina at level18");
+            return Some("Complete Elder Memories in Selbina at level 18");
         }
         if self.career.support().pending_zone() {
             return Some("Leave Selbina before selecting a support job");
@@ -4117,7 +4123,7 @@ impl State {
                 .segment_hit(self.player.position + Vec3::Y, p + Vec3::Y)
                 .is_some()
         {
-            return Some("Move within10m and sight of companion");
+            return Some("Move within 10m and sight of companion");
         }
         let held = self.medicine.stock_item(m, item);
         if deposit {
@@ -5788,7 +5794,7 @@ impl State {
                     return Some(reason);
                 }
             }
-            if !npc_reachable(self, target) {
+            if !npc_reachable(self, target) || !npc_in_sight(self, target) {
                 return Some("Target out of melee reach");
             }
         } else {
@@ -5798,7 +5804,7 @@ impl State {
             if self.selected_target != Some(round.opponent.npc_id()) {
                 return Some("Select the engaged enemy");
             }
-            if !combat_reachable(self) {
+            if !combat_reachable(self) || !npc_in_sight(self, round.opponent.npc_id()) {
                 return Some("Target out of melee reach");
             }
         }
@@ -6282,7 +6288,7 @@ impl State {
             return Some("Upgrade the Steal checkpoint first");
         }
         if !crate::steal::eligible(self.career, !self.stars.in_trial()) {
-            return Some("Thief main/support level5 required");
+            return Some("Thief main/support level 5 required");
         }
         if let Some(reason) = self.special_lifecycle_blocker() {
             return Some(reason);
@@ -7691,6 +7697,7 @@ impl State {
             && self.horlais_challenge_available
             && !puppetmaster_trial_runtime_actions::is_owner(self, id)
             && !self.battle_group.active()
+            && !self.waits_in_arena(id)
             && self
                 .area
                 .as_ref()
@@ -7712,6 +7719,7 @@ impl State {
             .is_some_and(|a| a.binding().area_ordinal == crate::qubia_challenge::AREA)
             && self.qubia_challenge_available
             && !self.battle_group.active()
+            && !self.waits_in_arena(id)
             && self
                 .area
                 .as_ref()
@@ -7728,6 +7736,7 @@ impl State {
             .is_some_and(|a| a.binding().area_ordinal == crate::castle_zvahl_challenge::AREA)
             && self.castle_zvahl_challenge_available
             && !self.battle_group.active()
+            && !self.waits_in_arena(id)
             && self
                 .area
                 .as_ref()
@@ -11991,7 +12000,7 @@ impl Authority {
     }
     pub fn with_fountain_content(mut self, available: bool) -> Result<Self, String> {
         if self.state.career.main().is_some() || available && !self.state.rank_seven_available {
-            return Err("Set Fountain content after rank8, before character creation".into());
+            return Err("Set Fountain content after rank 8, before character creation".into());
         }
         crate::nation_mission::finale::fountain::validate_definition()?;
         self.state.fountain_available = available;
@@ -12002,7 +12011,7 @@ impl Authority {
     pub fn with_rank_seven_content(mut self, available: bool) -> Result<Self, String> {
         if self.state.career.main().is_some() || available && !self.state.item_use_available {
             return Err(
-                "Set complete rank7 content after services, before character creation".into(),
+                "Set complete rank 7 content after services, before character creation".into(),
             );
         }
         crate::nation_mission::rank_seven::validate_definition()?;
@@ -12319,7 +12328,7 @@ impl Authority {
         for site in crate::warp_network::area_sites(zone) {
             // re752: the residents' headroom under the actor bound also
             // holds for the sites (a field zone's grown population).
-            if npcs.len() + 8 >= crate::area::MAX_ACTORS {
+            if npcs.len() + 8 >= crate::lsb_npcs::MAX_AREA_NPCS {
                 break;
             }
             if npcs.iter().any(|npc| npc.id == site.id) {
@@ -17402,6 +17411,7 @@ impl Authority {
                 state.player.motion = crate::falling::Motion::Grounded;
             }
             nation_event_actions::geyser(state);
+            nation_event_actions::sand_hole(state);
             cast_actions::tick(state);
             // re744: a door waits for every body in its doorway.
             let tick = state.clock.ticks();
@@ -17739,17 +17749,14 @@ impl Authority {
                         .party_battle
                         .action_reach(state.career.party(), party_enemy, party_reach)[i]
                         && party_enemy.is_some_and(|pos| {
-                            state
-                                .collision
-                                .segment_hit(
-                                    state
-                                        .party_battle
-                                        .actor(crate::party::Member::ALL[i])
-                                        .position
-                                        + Vec3::Y,
-                                    pos + Vec3::Y,
-                                )
-                                .is_none()
+                            let member = crate::party::Member::ALL[i];
+                            let at = state.party_battle.actor(member).position;
+                            // (A blow in reach asks for no clear line.)
+                            at.distance(pos) <= party_reach
+                                || state
+                                    .collision
+                                    .segment_hit(at + Vec3::Y, pos + Vec3::Y)
+                                    .is_none()
                         })
                 });
                 let mut healing_reach = state.party_battle.healing_reach(
@@ -18066,10 +18073,6 @@ impl Authority {
                     .unwrap_or(state.player.position);
                 state.npcs.iter().find(|n| n.id == id).is_some_and(|n| {
                     n.position.distance(defender_position) <= crate::monster_size::melee_reach(id)
-                        && state
-                            .collision
-                            .segment_hit(n.position + Vec3::Y, defender_position + Vec3::Y)
-                            .is_none()
                 })
             };
             let early_secondary_rounds = ambient_actions::secondary_rounds(state)?;
@@ -18249,10 +18252,6 @@ impl Authority {
                                 .is_some_and(|n| {
                                     n.position.distance(pos)
                                         <= crate::monster_size::melee_reach(n.id)
-                                        && state
-                                            .collision
-                                            .segment_hit(n.position + Vec3::Y, pos + Vec3::Y)
-                                            .is_none()
                                 })
                         })
                     })
@@ -18878,10 +18877,6 @@ impl Authority {
                         .find(|n| n.id == r.opponent.npc_id())
                         .is_some_and(|n| {
                             n.position.distance(pos) <= crate::monster_size::melee_reach(n.id)
-                                && state
-                                    .collision
-                                    .segment_hit(n.position + Vec3::Y, pos + Vec3::Y)
-                                    .is_none()
                         })
                 })
             } else {
@@ -23479,7 +23474,10 @@ impl Authority {
                                     event,
                                     serial,
                                     actor,
-                                    keeps: crate::event_answer::Keeps::Is(answer),
+                                    keeps: match answer {
+                                        Some(answer) => crate::event_answer::Keeps::Is(answer),
+                                        None => crate::event_answer::Keeps::IsNot(i32::MIN),
+                                    },
                                     otherwise: crate::event_answer::Otherwise::Exit { to },
                                 });
                             }
@@ -24250,7 +24248,7 @@ impl Authority {
                         {
                             state.stars.pages(state.career, state.inventory)
                         } else if !state.clouds_available && state.limit_break.crests.completed() {
-                            vec!["Whence Blows the Wind completed. Your earned cap is65. Riding on the Clouds requires its complete content pack.".into()]
+                            vec!["Whence Blows the Wind completed. Your earned cap is 65. Riding on the Clouds requires its complete content pack.".into()]
                         } else {
                             state
                                 .limit_break
@@ -24455,7 +24453,7 @@ impl Authority {
                     npc.pages = vec![match self.state.horlais_challenge.phase() {
                         crate::horlais_challenge::Phase::Active => "Horlais Orc circuit: the current attempt is underway. Defeat the visible wave to call the next.".into(),
                         crate::horlais_challenge::Phase::Cleared if !self.state.horlais_challenge.reward_claimed() => "Horlais Orc circuit clear. Examine this circle to claim 7,500 gil. Claim the reward to unlock another attempt.".into(),
-                        _ => "Horlais Orc circuit: a level75 main job is required. Examine this circle to begin three Orc waves. No entry fee or resource refill; each claimed clear rewards 7,500 gil.".into(),
+                        _ => "Horlais Orc circuit: a level 75 main job is required. Examine this circle to begin three Orc waves. No entry fee or resource refill; each claimed clear rewards 7,500 gil.".into(),
                     }];
                 }
                 if self.state.qubia_challenge_available
@@ -24465,7 +24463,7 @@ impl Authority {
                     npc.pages = vec![match self.state.qubia_challenge.phase() {
                         crate::qubia_challenge::Phase::Active => "Qu'Bia undead circuit: the current attempt is underway. Defeat the visible wave to call the next.".into(),
                         crate::qubia_challenge::Phase::Cleared if !self.state.qubia_challenge.reward_claimed() => "Qu'Bia undead circuit clear. Examine this seal to claim 2,500 gil. Your next attempt is available after claiming.".into(),
-                        _ => "Qu'Bia undead circuit: level75 main job required. Examine this seal to begin three waves of undead. No entry fee or resource refill; reward is 2,500 gil per claimed clear.".into(),
+                        _ => "Qu'Bia undead circuit: level 75 main job required. Examine this seal to begin three waves of undead. No entry fee or resource refill; reward is 2,500 gil per claimed clear.".into(),
                     }];
                 }
                 if self.state.castle_zvahl_challenge_available
@@ -24476,7 +24474,7 @@ impl Authority {
                         crate::castle_zvahl_challenge::Phase::Active => "Castle Zvahl Demon Knight circuit: the current wave is underway. Defeat both visible actors to advance.".into(),
                         crate::castle_zvahl_challenge::Phase::Cleared if !self.state.castle_zvahl_challenge.reward_claimed() => "Castle Zvahl circuit clear. Examine this Moogle to claim 12,500 gil.".into(),
                         _ if !self.state.nation_mission.completed(crate::nation_mission::Id::ShadowLord) => "Complete The Shadow Lord before challenging Castle Zvahl's Keep Demon Knights.".into(),
-                        _ => "Castle Zvahl authored Demon Knight circuit: level75 main job required. Three escalating challenge-only waves, no resource refill, and 12,500 gil per claimed clear.".into(),
+                        _ => "Castle Zvahl authored Demon Knight circuit: level 75 main job required. Three escalating challenge-only waves, no resource refill, and 12,500 gil per claimed clear.".into(),
                     }];
                 }
                 if let Some(pages) = crate::nation_mission::magicite::supports_events(area)
@@ -24542,6 +24540,15 @@ impl Authority {
                         area.binding().area_ordinal,
                         npc.id,
                         self.state.inventory,
+                    ) {
+                        npc.pages = pages;
+                    }
+                }
+                if self.state.rank_ten_available {
+                    if let Some(pages) = crate::nation_mission::finale::rank_ten::pages(
+                        self.state.finale,
+                        area.binding().area_ordinal,
+                        npc.id,
                     ) {
                         npc.pages = pages;
                     }
@@ -24729,7 +24736,7 @@ impl Authority {
                             .pages(self.state.career, self.state.inventory);
                     }
                     if !self.state.clouds_available && self.state.limit_break.crests.completed() {
-                        npc.pages = vec!["Whence Blows the Wind completed. Your earned cap is65. Riding on the Clouds requires its complete content pack.".into()];
+                        npc.pages = vec!["Whence Blows the Wind completed. Your earned cap is 65. Riding on the Clouds requires its complete content pack.".into()];
                     }
                 }
                 // re791: the Nomad Moogle names the limit break past 75.
@@ -26207,7 +26214,8 @@ impl Authority {
             && (!self.state.rank_seven_available || !checkpoint.item_use.enabled())
         {
             return Err(
-                "Rank7 missions require their complete services/content pack; preserve save".into(),
+                "Rank 7 missions require their complete services/content pack; preserve save"
+                    .into(),
             );
         }
         checkpoint
@@ -29295,10 +29303,6 @@ fn settle_samurai_extra(state: &mut State, target: u32, zanshin: bool) -> Result
     };
     if control_position(state, target).is_none_or(|p| {
         p.distance(state.player.position) > crate::monster_size::melee_reach(target)
-            || state
-                .collision
-                .segment_hit(p + Vec3::Y, state.player.position + Vec3::Y)
-                .is_some()
     }) {
         return Ok(());
     }
@@ -31943,6 +31947,10 @@ fn combat_reachable(state: &State) -> bool {
         .combat_target()
         .is_some_and(|id| npc_reachable(state, id))
 }
+/// Whether the player's blows reach monster `id`. A blow asks for reach and
+/// facing alone, on both sides, as in LandSandBoat: two who stand against the
+/// two sides of a thin rock hit each other. (A weapon skill, a spell and a
+/// shot ask for a clear line besides.)
 fn npc_reachable(state: &State, id: u32) -> bool {
     if !dragoon_actions::npc_targetable(state, id) {
         return false;
@@ -31951,10 +31959,15 @@ fn npc_reachable(state: &State, id: u32) -> bool {
     state.npcs.iter().find(|n| n.id == id).is_some_and(|npc| {
         npc.position.distance_squared(state.player.position)
             <= crate::monster_size::melee_reach(id).powi(2)
-            && state
-                .collision
-                .segment_hit(state.player.position + Vec3::Y, npc.position + Vec3::Y)
-                .is_none()
+    })
+}
+/// Whether nothing of the area stands between the player and monster `id`.
+fn npc_in_sight(state: &State, id: u32) -> bool {
+    state.npcs.iter().find(|n| n.id == id).is_some_and(|npc| {
+        state
+            .collision
+            .segment_hit(state.player.position + Vec3::Y, npc.position + Vec3::Y)
+            .is_none()
     })
 }
 /// Original client targeting range (units): Tab, nearest-in-front and
@@ -36206,12 +36219,21 @@ mod tests {
         host
     }
 
+    /// Into the battle, and in among the captors (the fixture is too small
+    /// for the hut's arena, whose own start is far from them).
+    fn enter_rescue(host: &mut Authority) {
+        assert!(send(host, Command::Interact));
+        assert!(send(host, Command::EnterBattlefield));
+        assert!(host.state.battle_group.active());
+        // (Out of reach of the door, which leads out.)
+        host.state.player.position = Vec3::Z * 0.6;
+    }
+
     #[test]
     fn rescue_group_attacks_together_switches_without_reset_and_survives_restart() {
         use crate::{nation_mission, practice::Outcome};
         let mut host = rescue_server();
-        assert!(send(&mut host, Command::Interact));
-        assert!(send(&mut host, Command::EnterBattlefield));
+        enter_rescue(&mut host);
         let request = Request {
             sequence: 0,
             command: Command::EnterBattlefield,
@@ -36318,11 +36340,53 @@ mod tests {
         assert!(!send(&mut town, Command::HandInNationMission));
     }
 
+    /// A game saved between two opponents of a linked battle goes on with the
+    /// one that is left.
+    #[test]
+    fn a_linked_battle_saved_after_its_second_victory_can_be_finished() {
+        use crate::nation_mission::RESCUE_BOSSES;
+        let mut host = rescue_server();
+        roe_tests::basics_done(&mut host);
+        enter_rescue(&mut host);
+        let won = |h: &Authority| {
+            let up = |id: &&u32| !h.state.npc_visible(**id);
+            RESCUE_BOSSES.iter().filter(up).count()
+        };
+        let fight = |h: &mut Authority, until: usize| {
+            for _ in 0..60 * 240 {
+                if won(h) >= until || !h.state.battle_group.active() {
+                    break;
+                }
+                h.trusted_vigor();
+                if h.state.auto_attack.is_none() {
+                    let next = RESCUE_BOSSES.iter().find(|id| h.state.npc_visible(**id));
+                    send(h, Command::SelectTarget(next.copied()));
+                    send(h, Command::Engage);
+                }
+                h.advance(1. / 60.).unwrap();
+            }
+        };
+        fight(&mut host, 2);
+        assert_eq!(won(&host), 2);
+        assert!(host.state.battle_group.active());
+        let mut copy = rescue_server();
+        copy.restore(host.checkpoint()).unwrap();
+        assert!(copy.state.battle_group.active());
+        fight(&mut copy, 3);
+        assert!(
+            !copy.state.battle_group.active(),
+            "{:?}; {:?}; {:?}",
+            copy.state.practice,
+            copy.state.battle_group,
+            copy.state.battle.entries().back()
+        );
+        assert_eq!(copy.state.nation_mission.stage(), 31);
+    }
+
     #[test]
     fn rescue_group_defeat_recovers_all_participants_and_resets_the_attempt() {
         let mut host = rescue_server();
-        send(&mut host, Command::Interact);
-        send(&mut host, Command::EnterBattlefield);
+        enter_rescue(&mut host);
         host.state.health.hp = 1;
         host.state.practice.as_mut().unwrap().player_hp = 1;
         for _ in 0..240 {
@@ -45056,8 +45120,8 @@ mod tests {
             ],
         ]));
         assert!(
-            !send(&mut host, Command::Attack),
-            "wall allowed melee intent"
+            send(&mut host, Command::Attack),
+            "a blow asks for reach, not for a clear line"
         );
         assert!(
             send(&mut host, Command::Practice),
@@ -52753,7 +52817,7 @@ mod lightbringer_host_tests {
         )));
         assert_eq!(
             host.state.battle.entries().back().unwrap().kind.line(),
-            "Obtained the San d'Orian Flag. The Heir to the Light is complete, rank10 is recorded, and 100,000 gil has been awarded."
+            "Obtained the San d'Orian Flag. The Heir to the Light is complete, rank 10 is recorded, and 100,000 gil has been awarded."
         );
 
         let completed = host.checkpoint();
@@ -60820,7 +60884,7 @@ mod puppetmaster_admission_guard_tests {
             complete
                 .state()
                 .support_selection_blocker(Some(Job::Puppetmaster)),
-            Some("Complete Elder Memories in Selbina at level18")
+            Some("Complete Elder Memories in Selbina at level 18")
         );
         for command in [
             Command::SelectJob(Job::Puppetmaster),

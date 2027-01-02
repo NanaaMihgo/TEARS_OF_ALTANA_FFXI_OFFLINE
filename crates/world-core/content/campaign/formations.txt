@@ -2,6 +2,9 @@
 # formation id revision key area scene trigger limit-ticks member-actor-IDs...
 FFXI_FORMATIONS 13
 formation 1 1 sandoria.save.children 140 d72976f6a6d43419 0x0108c126 54000 0x0108c006 0x0108c007 0x0108c008
+# The captors stand in the hut's own arena (LandSandBoat's spawn points and
+# its ten minutes): the fight is entered through the Hut Door. Old row kept.
+formation 1 2 sandoria.save.children 140 d72976f6a6d43419 0x0108c126 36000 room 0x0108c006 0x0108c007 0x0108c008
 
 # Journey Abroad: both opponents simultaneously; documented15minute/sixmember
 # limits. Owned actor identities; encounter stats and placements remain authored.
@@ -63,6 +66,9 @@ formation 15 1 sandoria.barriers.birds 105 a091a9722cc49366 0x010691f0 54000 pac
 # The island's ??? stands at its own spot, far from the birds' places: the
 # fight is entered through it, and the way back is beside it. The old row stays.
 formation 15 2 sandoria.barriers.birds 105 a091a9722cc49366 0x010691f0 54000 room pack=rank10 0x01069191 0x01069192
+# The birds come up beside the island's ??? (LandSandBoat's spawn points), and
+# nobody is moved: the way back put the character down on the mainland.
+formation 15 3 sandoria.barriers.birds 105 a091a9722cc49366 0x010691f0 54000 pack=rank10 0x01069191 0x01069192
 
 # Later Bastok/Windurst mission encounters: explicit earned admission and a
 # simultaneous linked group. Fifteen-minute attempt limits and encounter phases

@@ -363,6 +363,9 @@ pub(super) fn fight_won(state: &mut State, key: &str) -> bool {
     mission_fight(state).is_some_and(|(k, _)| k == key) && nation.is_some_and(|n| perform(state, n))
 }
 
+/// A mark that does not hold the find.
+const JUST_A_ROCK: &str = "It is just a rock.";
+
 /// Searching mark `npc` for what the next step looks for.
 fn search(state: &mut State, npc: u32) -> bool {
     let day = crate::crystal_war::vanadiel_day(state.clock);
@@ -380,7 +383,7 @@ fn search(state: &mut State, npc: u32) -> bool {
     let page = if holder.id == npc && perform(state, line.nation) {
         found.map_or("", |s| s.log)
     } else {
-        "It is just a rock."
+        JUST_A_ROCK
     };
     if let Some(n) = state.npcs.iter_mut().find(|n| n.id == npc) {
         n.pages = vec![page.into()];
@@ -737,6 +740,24 @@ pub(super) fn geyser(state: &mut State) {
     }
 }
 
+/// A hole in the sand takes a body that stands in it (`crate::sand_holes`).
+pub(super) fn sand_hole(state: &mut State) {
+    let Some(zone) = state.area.as_ref().map(|a| a.binding().area_ordinal) else {
+        return;
+    };
+    if state.player.motion.airborne() {
+        return;
+    }
+    if let Some(from) = crate::sand_holes::taken(zone, state.player.position) {
+        state.player.position = from;
+        state.player.motion = crate::falling::Motion::Falling {
+            origin: from,
+            velocity: 0.,
+            ticks: 0,
+        };
+    }
+}
+
 /// Defeating area actor `npc` carries out a defeat step.
 pub(super) fn defeat(state: &mut State, npc: u32) -> bool {
     let Some(area) = state
@@ -930,6 +951,15 @@ pub(super) fn refresh_pages(state: &mut State) {
         }
         if n.name == "Telepoint" {
             page = Some(TELEPOINT_IDLE.into());
+        }
+        // Marks to search, of which one holds the find: a talk reaches only
+        // what has a page.
+        let day = crate::crystal_war::vanadiel_day(state.clock);
+        if line.is_some_and(|(l, p)| {
+            ne::search(l.nation, l.rank, p.active(), p.stage(), day)
+                .is_some_and(|(marks, _)| marks.iter().any(|m| m.id == n.id))
+        }) {
+            page = Some(JUST_A_ROCK.into());
         }
         // A mission's ??? is there for whoever is at its step.
         if line.is_some_and(|(l, p)| {

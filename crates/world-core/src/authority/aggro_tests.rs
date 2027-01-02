@@ -378,11 +378,14 @@ const GOBLIN: u32 = 0x0106_50be;
 /// tall): nothing outside sees or reaches inside, nor comes within melee
 /// reach of its centre.
 fn boxed(at: Vec3) -> std::sync::Arc<CollisionWorld> {
+    boxed_by(at, 5.)
+}
+/// The same box, `h` from its centre to a side.
+fn boxed_by(at: Vec3, h: f32) -> std::sync::Arc<CollisionWorld> {
     let mut tris = vec![
         [[-80., 0., -80.], [80., 0., 80.], [80., 0., -80.]],
         [[-80., 0., -80.], [-80., 0., 80.], [80., 0., 80.]],
     ];
-    let h = 5.;
     let corners = [
         Vec3::new(-h, 0., -h),
         Vec3::new(h, 0., -h),
@@ -440,6 +443,33 @@ fn a_monster_that_loses_its_target_for_25_seconds_walks_home() {
         }
         h.state.health.hp = h.state.resource_caps().hp;
     }
+}
+
+/// A blow asks for reach and facing alone, on both sides: two with a thin wall
+/// between them that neither can go round hit each other. They stood there for
+/// ever. A weapon skill still asks for a clear line.
+#[test]
+fn a_thin_wall_does_not_end_a_fight() {
+    let at = Vec3::new(0., 0., -1.6);
+    let mut h = field(5, &[(ORC, "Orcish Fodder", at)], Rules::DEFAULT);
+    engage_and_act(&mut h, ORC);
+    step(&mut h, 2);
+    assert!(fighting(&h, ORC));
+    h.state.collision = boxed_by(h.state.player.position, 0.7);
+    assert!(npc_reachable(&h.state, ORC) && !npc_in_sight(&h.state, ORC));
+    assert_eq!(
+        h.state.weapon_skill_activity_blocker(),
+        Some("Target out of melee reach")
+    );
+    let (mine, theirs) = (h.state.health.hp, h.state.practice.unwrap().enemy_hp);
+    let (mut hit, mut struck) = (false, false);
+    for _ in 0..60 * 30 {
+        h.advance(1. / 60.).unwrap();
+        hit |= h.state.practice.is_none_or(|r| r.enemy_hp < theirs);
+        struck |= h.state.health.hp < mine;
+    }
+    assert!(hit, "the player's blows did not land");
+    assert!(struck, "the monster's blows did not land");
 }
 
 /// re778: with aggression off the scan does not run and nothing loses

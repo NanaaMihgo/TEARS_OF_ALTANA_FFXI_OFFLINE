@@ -7,8 +7,8 @@ FFXI_PRESENTATION_PLAN 1
 0x01067007 creature:ROM/172/69.DAT@owned 1 0
 0x01067008 creature:ROM/172/69.DAT@owned 1 0
 0x01067009 creature:ROM/172/69.DAT@owned 1 0
-0x0106700a hume-hostile 0.9 0
-0x0106700b hume-hostile 0.9 0
+0x0106700a creature:ROM/5/119.DAT@owned 1 0
+0x0106700b creature:ROM/5/119.DAT@owned 1 0
 0x0106700c creature:ROM/6/0.DAT@owned 1 0
 0x0106700d creature:ROM/4/104.DAT@owned 1 0
 0x0106700e creature:ROM/4/104.DAT@owned 1 0

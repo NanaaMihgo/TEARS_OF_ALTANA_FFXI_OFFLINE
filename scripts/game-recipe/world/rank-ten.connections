@@ -565,9 +565,9 @@ a9ba97063f31e164	60e8270e1e1b2b82	X	680.2784	1	-107.256195	-93.14563	-17.982347	
 # the bake_zone_lines candidate: a plane through the owned trigger box crossed
 # away from the return line's marker, its approach on supported ground, and the
 # owned marker's arrival facing in. With ui/zone.lines the owned triggers carry
-# these links (re701). Ru'Aun <-> La'Loff, Pso'Xja <-> the Shrouded Maw and
-# Newton <-> Mine Shaft #2716 keep their arena passage's gate (refused on foot
-# inward; held while the arena's battlefield is open outward).
+# these links (re701). Ru'Aun <-> La'Loff and Pso'Xja <-> the Shrouded Maw keep
+# their arena passage's gate (refused on foot inward; held while the arena's
+# battlefield is open outward). Newton -> Mine Shaft #2716 is an open walk.
 # Northern San d'Oria -> Carpenters' Landing (owned line z6fa -> z025)
 572c254b7c1962fe	76ae8305bd0b34c9	Z	193.841	-1	-126.39443	-123.566	-14	-10	-479.62054	5.3350096	665.35016	-3.1415925	0.00000023841858
 # Carpenters' Landing -> Northern San d'Oria (owned line z024 -> z6fb)
