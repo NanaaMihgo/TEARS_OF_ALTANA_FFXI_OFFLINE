@@ -1495,6 +1495,27 @@ needs its original quest unless the Job quests setting is turned off (a
 job a character already has experience in is kept), and the engine's own routes
 stand in for the avatar pacts (Waking the Beast is not carried).
 
+### Scenes that are left out
+
+`scripts/compare-triggers.py` ([TOOLS.md](TOOLS.md)) compares every mission
+and quest trigger with LandSandBoat's scripts. None of the differences stops a
+mission or quest, but these leave out a talk, a scene or an item that
+LandSandBoat's have:
+
+| Line | Left out or shortened |
+|---|---|
+| Bastok | 1-3 (the guards' first answer to the four parts), 2-3 by San d'Oria first (Baraka), 7-2 (Gumbah after the battle), 8-2 (the first ??? in the Kuftal Tunnel and its three ghosts) |
+| San d'Oria | 5-1 (the scene on entering the Chateau), 6-2 (the tomb's stone door, and the guards between two visits) |
+| Windurst | 1-2 (the theft on the way out; only the report of somebody who warps home plays), 1-3 (the Rhinostery), 2-1 (the House of the Hero's door), 2-3 by San d'Oria first (Heruze-Moruze), 3-1 (Kupipi and Hakkuru-Rinkuru), 6-2 (Kaa Toru the Just and the Ashura Necklace), 7-2 (Romaa Mihgo, and the Cursed Key for the Granite Door), 8-1 (the Qu'Hau Spring), 9-1 (Yoran-Oran, and the Goobbue Humus) |
+| All nations | 4-1 (Paya-Sabya and Muckvix speak in the engine's words) |
+| Rise of the Zilart | 4 (the two scenes in the Sacrificial Chamber after the fight) |
+| Chains of Promathia | 1-1 (the scenes that follow the first two), 1-2 and 1-3 (the Hall of Transference; the three arrival scenes go by area, not by order), 3-5 (the scene in the Shrouded Maw), 8-4 (one scene before and two after the last battle; the ring goes by job and is not chosen) |
+| Treasures of Aht Urhgan | 2 (only Daswil takes the package), 3 and 4 (Naja's and Cacaroon's first talks), 15 and 40 (two following scenes each), 42 and 44 (the Blank Lamp) |
+| Quests | A scene or talk of Omens, Transformations, Navigating the Unfriendly Seas, Soothing Waters, Embers of His Past, Got It All, Led Astray, The Prankster, Vanishing Act, What Friends Are For, Striking a Balance, Saga of the Skyserpent, Promotion: Chief Sergeant, Chocobo on the Loose, Unlisted Qualities, The Road to Aht Urhgan, Comeback Queen, A Question of Taste, Chasing Dreams, Yomi Okuri, Tea with a Tonberry, The Sweetest Things, The Talekeeper's Gift, Onion Rings, Crying Over Onions, As Thick as Thieves, Hitting the Marquisate, Teacher's Pet and Rycharde the Chef |
+
+One talk shows one scene here, so a scene that runs on into the next one in the
+original ends after the first.
+
 ### Mission battlefields
 
 A mission's fight in Horlais Peak, Waughroon Shrine, Balga's Dais, Qu'Bia

@@ -14,6 +14,7 @@
 //! border is walked through. Where no way on foot is found, the report says so
 //! (`PLACED`) and the character is set down beside its target.
 use super::*;
+use glam::Vec3Swizzles;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use world_core::authority::{Checkpoint, State};
@@ -22,6 +23,7 @@ use world_core::interaction::Conversation;
 use world_core::navigation::Reach;
 use world_core::quest_guide as guide;
 use world_core::story_beats as sb;
+use world_host::connections::{zone_lines::ZoneLine, Exit};
 
 const TICK: f32 = 1. / 60.;
 /// Areas kept loaded: the two a border joins and the ones just left.
@@ -88,9 +90,12 @@ struct Goal {
 
 /// The records a mission moves, as text: any difference is progress.
 fn mark(c: &Checkpoint) -> String {
+    use world_core::inventory::Item;
     format!(
-        "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
+        "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
         c.nation_mission,
+        // San d'Oria's first missions ask for these, from any of their kind.
+        [Item::OrcishAxe, Item::OrcishMailScales].map(|i| c.inventory.count(i)),
         c.other_nations,
         c.royal_mission,
         c.rank_seven,
@@ -163,10 +168,64 @@ struct Run<'a> {
     scenes: usize,
     walked: f32,
     faults: usize,
+    /// How deep the search for another way to a place is: an area's far side
+    /// may be reached through its neighbour's.
+    seeking: u8,
+    /// What is reached on foot from an area's entrances.
+    fills: BTreeMap<(u16, [i32; 3]), Reach>,
+}
+
+/// A way inside an area that is taken, not walked.
+#[derive(Clone)]
+struct Way {
+    /// Where it is taken from.
+    at: Vec<Vec3>,
+    to: Vec3,
+    take: Take,
+}
+#[derive(Clone)]
+enum Take {
+    /// By stepping there; the row of the menu it may ask with.
+    Onto(Vec3, i32),
+    /// By examining somebody or something.
+    Examine(u32, i32),
+    Ride(world_core::lifts::Lift),
+}
+impl Take {
+    fn name(&self) -> String {
+        match self {
+            Take::Onto(at, _) => format!("the way from {at:.1}"),
+            Take::Examine(id, _) => format!("the way of {id:#x}"),
+            Take::Ride(_) => "the lift".into(),
+        }
+    }
+}
+
+/// The way `fill` takes to `p` on its own floor, and its metres. A fill
+/// itself counts a place as reached from 3 m about it, above and below.
+fn way_onto(fill: &Reach, p: Vec3) -> Option<(f32, Vec<Vec3>)> {
+    fill.distance_to(p + Vec3::Y * 2.2)?;
+    let across = |c: Vec3| (c - p).xz().length();
+    let (cell, _) = fill
+        .cells()
+        .filter(|(c, _)| (c.y - p.y).abs() < 1.2 && across(*c) < 2.)
+        .min_by(|a, b| across(a.0).total_cmp(&across(b.0)))?;
+    Some((fill.distance_to(cell)? + across(cell), fill.way_to(cell)?))
+}
+
+/// Whether `fill` comes to `p` on its own floor.
+fn level(fill: &Reach, p: Vec3) -> bool {
+    way_onto(fill, p).is_some()
+}
+
+/// The directions of a trigger box's own x and z sides.
+fn sides(l: &ZoneLine) -> (Vec3, Vec3) {
+    let (s, c) = l.yaw.sin_cos();
+    (Vec3::new(c, 0., -s), Vec3::new(s, 0., c))
 }
 
 fn rules() -> world_core::session_rules::Rules {
-    world_core::session_rules::Rules::new(100, 100, 100, 0, 200, 0, 100).with_hp(0, 0)
+    world_core::session_rules::Rules::new(100, 1000, 100, 0, 200, 0, 100).with_hp(0, 0)
 }
 
 impl Run<'_> {
@@ -286,14 +345,79 @@ impl Run<'_> {
         Err("nowhere to stand beside it".into())
     }
 
-    /// Closed doors that stay shut, as bodies in the way.
-    fn shut(&self) -> Vec<world_core::collision::BodyObstacle> {
+    /// The client's own trigger boxes of the way `exit`; none where the way is
+    /// the engine's and its plane holds.
+    fn lines_of(&self, exit: Exit) -> Vec<ZoneLine> {
+        let lines = self.areas.graph.zone_lines();
+        lines
+            .filter(|(e, _)| {
+                !exit.local_portal()
+                    && (e.source(), e.destination()) == (exit.source(), exit.destination())
+            })
+            .map(|(_, l)| *l)
+            .collect()
+    }
+
+    /// Bodies over the trigger boxes and just past the other borders of the
+    /// area: a way to somewhere else in it does not lead over one. A plane
+    /// is crossed one way only, so one is no hindrance from outside.
+    fn borders(&self, from: Vec3) -> Vec<world_core::collision::BodyObstacle> {
+        const RADIUS: f32 = 1.2;
+        let here = self.scene_of(self.zone());
+        let mut row = Vec::new();
+        for (_, l) in self.areas.graph.zone_lines() {
+            if Some(l.source) != here {
+                continue;
+            }
+            let (x, z) = sides(l);
+            let half = Vec2::new(l.scale.x, l.scale.z) / 2.;
+            let r = half.min_element().min(3.);
+            let steps = |h: f32| ((h - r) / (0.8 * r)).ceil().max(0.) as i32;
+            let at = |h: f32, i: i32| (h - r) * i as f32 / steps(h).max(1) as f32;
+            for i in -steps(half.x)..=steps(half.x) {
+                for k in -steps(half.y)..=steps(half.y) {
+                    let bottom = l.centre.y - l.scale.y / 2.;
+                    let on = l.centre + x * at(half.x, i) + z * at(half.y, k);
+                    row.push(world_core::collision::BodyObstacle {
+                        // A body is in the way of whoever's head reaches it.
+                        feet: on.with_y(bottom + 1.8),
+                        radius: (r - 0.3).max(0.1),
+                        height: (l.scale.y - 1.8).max(0.1),
+                    });
+                }
+            }
+        }
+        for e in self.areas.graph.edges() {
+            if Some(e.source()) != here || !e.walked() || self.areas.graph.owned(*e) {
+                continue;
+            }
+            let ((middle, outward), (ends, band)) = (e.map_hint(), e.plane_ends());
+            if (from - middle).dot(outward) >= 0. {
+                continue;
+            }
+            let n = (ends[0].distance(ends[1]) / RADIUS).ceil().clamp(1., 60.) as usize;
+            for i in 0..=n {
+                let at = ends[0].lerp(ends[1], i as f32 / n as f32) + outward * (RADIUS + 0.4);
+                row.push(world_core::collision::BodyObstacle {
+                    feet: at.with_y(band[0]),
+                    radius: RADIUS,
+                    height: band[1] - band[0],
+                });
+            }
+        }
+        row
+    }
+
+    /// Closed doors that stay shut and the area's borders, as bodies in the
+    /// way of somebody at `from`.
+    fn shut(&self, from: Vec3) -> Vec<world_core::collision::BodyObstacle> {
         let doors = &self.state().field_doors;
         doors
             .doors()
             .iter()
             .filter(|d| d.locked && !doors.is_open(d.id) && !d.is_lever() && !d.is_lid())
             .flat_map(|d| d.obstacles())
+            .chain(self.borders(from))
             .collect()
     }
 
@@ -304,36 +428,386 @@ impl Run<'_> {
             Err(why) if why.starts_with("stuck") || why.starts_with("did not") => self
                 .walk_by(goals, true)
                 .map_err(|e| format!("{why}; then {e}")),
+            Err(why) if why.starts_with("no way") && self.seeking < 2 => {
+                self.seeking += 1;
+                let found = self.another_way(goals);
+                self.seeking -= 1;
+                found?.ok_or(why)
+            }
             other => other,
         }
+    }
+
+    /// By the ways inside the area that are taken and not walked (ladders,
+    /// teleporters, lifts), or from another of its entrances, or over a spot
+    /// the fill does not get across: the metres walked at last.
+    fn another_way(&mut self, goals: &[Vec3]) -> Result<Option<f32>, String> {
+        let from = self.state().player.position;
+        let deep = self.seeking;
+        log::debug!(
+            "another way in {} from {from:.1}, depth {deep}",
+            self.zone()
+        );
+        if let Some(plan) = self.plan(from, goals) {
+            match self.carry_out(plan, goals) {
+                Ok(metres) => return Ok(Some(metres)),
+                Err(why) => self.say(format!("NOTE a way taken did not work: {why}")),
+            }
+        }
+        if let Some(metres) = self.bridge(goals, 0)? {
+            return Ok(Some(metres));
+        }
+        let zone = self.zone();
+        let here = self.scene_of(zone);
+        let outside: Vec<Exit> = (self.areas.graph.edges().iter().copied())
+            .filter(|e| Some(e.destination()) == here && e.walked())
+            .filter(|e| Some(e.source()) != here)
+            .collect();
+        let mut known = vec![self.fill_from(from)];
+        for e in outside {
+            let Some(from) = self.zone_of(e.source()) else {
+                continue;
+            };
+            let gates: Vec<Option<ZoneLine>> = match self.lines_of(e) {
+                lines if lines.is_empty() => vec![None],
+                lines => lines.into_iter().map(Some).collect(),
+            };
+            for gate in gates {
+                let at = gate.map_or(e.arrival_hint().0, |l| l.arrival);
+                // Part of a floor looked at already.
+                let here = |k: &(u16, [i32; 3])| k.0 == zone && level(&self.fills[k], at);
+                if known.iter().any(here) {
+                    continue;
+                }
+                let Some(plan) = self.plan(at, goals) else {
+                    known.push(self.fill_from(at));
+                    continue;
+                };
+                log::debug!("area {zone} could be entered at {at:.1} from {from}");
+                let crossed = self.cross_at(e, from, gate);
+                log::debug!("entered from {from}: {crossed:?}");
+                if crossed.is_ok() && self.zone() == zone {
+                    if let Ok(metres) = self.carry_out(plan, goals) {
+                        self.say(format!("NOTE reached from area {from} only"));
+                        return Ok(Some(metres));
+                    }
+                }
+                if self.zone() != zone {
+                    self.warp(zone)?;
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// The ways inside the area that are taken and not walked.
+    fn ways(&self) -> Vec<Way> {
+        let zone = self.zone();
+        let here = self.scene_of(zone);
+        let mut out = Vec::new();
+        for p in sb::passages().iter().filter(|p| p.zone == zone) {
+            let (at, take) = if p.actor == 0 {
+                (
+                    self.within(p.at, p.radius * 0.5),
+                    Take::Onto(p.at, p.answer),
+                )
+            } else {
+                (self.within(p.at, 1.8), Take::Examine(p.actor, p.answer))
+            };
+            out.push(Way { at, to: p.to, take });
+        }
+        for e in self.areas.graph.edges() {
+            if (Some(e.source()), Some(e.destination())) == (here, here) && e.walked() {
+                let (on, _) = e.map_hint();
+                out.push(Way {
+                    at: self.within(on, 1.5),
+                    to: e.arrival_hint().0,
+                    take: Take::Onto(on, 0),
+                });
+            }
+        }
+        for lift in self.state().lifts.lifts() {
+            for stop in 0..2 {
+                let to = self.landing(lift, 1 - stop);
+                out.extend(to.first().map(|to| Way {
+                    at: self.landing(lift, stop),
+                    to: *to,
+                    take: Take::Ride(lift.clone()),
+                }));
+            }
+        }
+        out
+    }
+
+    /// What the character reaches on foot from `at`, kept for later.
+    fn fill_from(&mut self, at: Vec3) -> (u16, [i32; 3]) {
+        let key = (self.zone(), at.round().as_ivec3().to_array());
+        if !self.fills.contains_key(&key) {
+            let world = self.state().collision.clone();
+            let floor = world.ground(at.xz(), at.y + 1.5);
+            let on = floor.map_or(at, |h| at.with_y(h.height));
+            let fill = Reach::by_player(&world, on, &self.shut(on), &[], 1., (6000., 700_000));
+            log::debug!("{} cells in {} from {on:.1}", fill.len(), key.0);
+            self.fills.insert(key, fill);
+        }
+        key
+    }
+
+    /// The ways to take, in order, to walk from `from` to one of `goals`.
+    fn plan(&mut self, from: Vec3, goals: &[Vec3]) -> Option<Vec<Way>> {
+        let ways = self.ways();
+        let mut taken = vec![false; ways.len()];
+        let mut open = std::collections::VecDeque::from([(from, Vec::<usize>::new())]);
+        while let Some((at, path)) = open.pop_front() {
+            let key = self.fill_from(at);
+            let fill = &self.fills[&key];
+            if goals.iter().any(|g| level(fill, *g)) {
+                return Some(path.into_iter().map(|i| ways[i].clone()).collect());
+            }
+            for (i, w) in ways.iter().enumerate() {
+                if !taken[i] && w.at.iter().any(|p| level(fill, *p)) {
+                    taken[i] = true;
+                    let path = path.iter().copied().chain([i]).collect();
+                    open.push_back((w.to, path));
+                }
+            }
+        }
+        None
+    }
+
+    fn carry_out(&mut self, plan: Vec<Way>, goals: &[Vec3]) -> Result<f32, String> {
+        for way in plan {
+            match &way.take {
+                Take::Ride(lift) => {
+                    if !self.ride(lift)? {
+                        return Err("the lift".into());
+                    }
+                }
+                Take::Examine(id, answer) => {
+                    self.approach(*id, 1.2)?;
+                    self.stop()?;
+                    self.picks = vec![*answer as usize];
+                    send(self.host_mut(), Command::SelectTarget(Some(*id)))?;
+                    send(self.host_mut(), Command::Interact)?;
+                    let told = self.scenes_left_open();
+                    self.picks.clear();
+                    told?;
+                }
+                Take::Onto(on, answer) => {
+                    self.walk_by(&way.at, false)?;
+                    self.picks = vec![*answer as usize];
+                    self.edge_to(*on)?;
+                    self.settle(30)?;
+                    let told = self.scenes_left_open();
+                    self.picks.clear();
+                    told?;
+                }
+            }
+            self.settle(20)?;
+            let at = self.state().player.position;
+            if at.distance(way.to) > 8. {
+                return Err(format!(
+                    "{} leads to {at:.1}, not to {:.1}",
+                    way.take.name(),
+                    way.to
+                ));
+            }
+        }
+        self.walk_by(goals, false)
+    }
+
+    /// Where the floor walked from here and the floor about the goal come
+    /// near each other, the character's own walking decides.
+    fn bridge(&mut self, goals: &[Vec3], over: u8) -> Result<Option<f32>, String> {
+        let Some(goal) = goals.first().copied() else {
+            return Ok(None);
+        };
+        let from = self.state().player.position;
+        let (start, far) = (self.fill_from(from), self.fill_from(goal));
+        let near: Vec<Vec3> = self.fills[&start].cells().map(|(p, _)| p).collect();
+        let far: Vec<Vec3> = self.fills[&far].cells().map(|(p, _)| p).collect();
+        let mut by_place: BTreeMap<[i32; 2], Vec<Vec3>> = BTreeMap::new();
+        let place = |p: Vec3| [(p.x / 4.).floor() as i32, (p.z / 4.).floor() as i32];
+        for p in &near {
+            by_place.entry(place(*p)).or_default().push(*p);
+        }
+        let mut brinks: Vec<(f32, Vec3, Vec3)> = Vec::new();
+        for p in &far {
+            let [x, z] = place(*p);
+            let about = (-1..=1).flat_map(|i| (-1..=1).map(move |k| [x + i, z + k]));
+            let close = about
+                .filter_map(|c| by_place.get(&c))
+                .flatten()
+                .map(|q| (q.distance(*p), *q))
+                .min_by(|a, b| a.0.total_cmp(&b.0));
+            let (d, q) = close.unwrap_or((f32::MAX, *p));
+            brinks.push((d, q, *p));
+        }
+        // Floor both fills hold is no brink; the one with the most floor
+        // beyond it is the way on.
+        let beyond: Vec<Vec3> = brinks.iter().filter(|b| b.0 > 1.15).map(|b| b.2).collect();
+        brinks.retain(|(d, ..)| *d > 1.15 && *d < 4.5);
+        let block = |p: Vec3| (p / 6.).floor().as_ivec3().to_array();
+        let mut counted: BTreeMap<[i32; 3], usize> = BTreeMap::new();
+        for p in beyond {
+            *counted.entry(block(p)).or_default() += 1;
+        }
+        let much = |p: &Vec3| counted.get(&block(*p)).copied().unwrap_or(0);
+        brinks.sort_by_cached_key(|b| (std::cmp::Reverse(much(&b.2) / 8), (b.0 * 10.) as i32));
+        let mut tried: Vec<Vec3> = Vec::new();
+        for (_, q, p) in brinks {
+            if tried.len() >= 12 {
+                break;
+            }
+            if tried.iter().any(|t| t.distance(p) < 2.) {
+                continue;
+            }
+            tried.push(p);
+            log::debug!("a brink in {} from {q:.1} to {p:.1}", self.zone());
+            if self.walk_by(&[q], false).is_err() {
+                continue;
+            }
+            self.edge_to(q)?;
+            let _ = self.step_to(p);
+            self.edge_to(p)?;
+            self.settle(10)?;
+            let at = self.state().player.position;
+            log::debug!("walked at it to {at:.1}");
+            if at.distance(p) < 1.2 {
+                let mut on = self.walk_by(goals, false).ok();
+                let known = self.fills[&start].cells().any(|(c, _)| c.distance(at) < 1.);
+                if on.is_none() && over < 2 && !known {
+                    // A second such spot behind the first.
+                    on = self.bridge(goals, over + 1)?;
+                }
+                if on.is_some() {
+                    self.say(format!("NOTE walked over from {q:.1} to {p:.1}"));
+                    return Ok(on);
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// Before the gates of `lift` at its stop `stop`.
+    fn landing(&self, lift: &world_core::lifts::Lift, stop: usize) -> Vec<Vec3> {
+        let world = &self.state().collision;
+        let gates = lift.gates.iter().filter(|(_, s)| *s == stop);
+        gates
+            .flat_map(|(d, _)| {
+                let out = (d.centre.xz() - lift.centre.xz()).normalize_or_zero();
+                [1.2, 1.8, 2.4].map(|far| d.centre.xz() + out * far)
+            })
+            .filter_map(|at| {
+                let floor = world.ground(at, lift.stops[stop] + 1.)?.height;
+                ((floor - lift.stops[stop]).abs() < 0.8).then(|| at.extend(floor).xzy())
+            })
+            .collect()
+    }
+
+    /// Ride `lift` to its other floor; `false` where its landing cannot be
+    /// walked to from here.
+    fn ride(&mut self, lift: &world_core::lifts::Lift) -> Result<bool, String> {
+        use world_core::lifts::{Place, CYCLE_TICKS};
+        let y = self.state().player.position.y;
+        let near = usize::from((lift.stops[1] - y).abs() < (lift.stops[0] - y).abs());
+        let goals = self.landing(lift, near);
+        // A railing stands on some sides of the shaft.
+        let mut walked = Err("no landing".to_string());
+        for goal in &goals {
+            walked = self.walk_by(std::slice::from_ref(goal), false);
+            if !matches!(&walked, Err(why) if why.starts_with("stuck") || why.starts_with("did not"))
+            {
+                break;
+            }
+        }
+        if let Err(why) = walked {
+            self.say(format!("NOTE no lift: {} landings, {why}", goals.len()));
+            return Ok(false);
+        }
+        let waits = |r: &mut Self, stop: usize| -> Result<bool, String> {
+            for _ in 0..3 * CYCLE_TICKS / 20 {
+                if lift.place(r.state().clock.ticks()) == Place::At(stop) {
+                    return Ok(true);
+                }
+                r.settle(20)?;
+            }
+            Ok(false)
+        };
+        for _ in 0..3 {
+            if !waits(self, near)? {
+                return Ok(false);
+            }
+            let middle = lift.centre.with_y(lift.stops[near]);
+            self.settle(20)?;
+            self.edge_to(middle)?;
+            if lift.over(self.state().player.position) {
+                break;
+            }
+        }
+        if !lift.over(self.state().player.position) || !waits(self, 1 - near)? {
+            return Ok(false);
+        }
+        self.settle(20)?;
+        let middle = self.state().player.position;
+        for off in self.landing(lift, 1 - near) {
+            self.edge_to(off)?;
+            let at = self.state().player.position;
+            if !lift.over(at) && (at.y - lift.stops[1 - near]).abs() < 1. {
+                return Ok(true);
+            }
+            self.edge_to(middle)?;
+        }
+        self.say("NOTE no lift: nowhere to step off".into());
+        Ok(false)
     }
     fn walk_by(&mut self, goals: &[Vec3], careful: bool) -> Result<f32, String> {
         let from = self.state().player.position;
         if goals.iter().any(|g| g.distance(from) < 0.6) {
             return Ok(0.);
         }
-        let shut = self.shut();
+        let shut = self.shut(from);
         let world = self.state().collision.clone();
+        // A fill counts a place as reached from 3 m below it. Asked for 2.2 m
+        // higher it has to come to the place's own floor.
+        let raised: Vec<Vec3> = goals.iter().map(|g| *g + Vec3::Y * 2.2).collect();
         let near = |r: &Reach| {
             goals
                 .iter()
-                .filter_map(|g| Some((r.distance_to(*g)?, *g)))
+                .filter_map(|g| way_onto(r, *g).map(|(metres, way)| (metres, *g, way)))
                 .min_by(|a, b| a.0.total_cmp(&b.0))
         };
         let coarse = if careful {
-            Reach::around(&world, from, &shut, goals, 0., 1)
+            Reach::around(&world, from, &shut, &raised, 0., 1)
         } else {
-            Reach::around(&world, from, &shut, goals, 6000., 250_000)
+            Reach::around(&world, from, &shut, &raised, 6000., 250_000)
         };
-        let (reach, (metres, goal)) = match near(&coarse) {
-            Some(g) => (coarse, g),
+        let (metres, goal, way) = match near(&coarse) {
+            Some(found) => found,
             None => {
-                let fine = Reach::by_player(&world, from, &shut, goals, 1., (6000., 600_000));
-                let g = near(&fine).ok_or("no way on foot")?;
-                (fine, g)
+                let most = (6000., 600_000);
+                let fine = Reach::by_player(&world, from, &shut, &raised, 1., most);
+                near(&fine).ok_or_else(|| {
+                    // How near the floor walked to comes.
+                    let to = goals.first().copied().unwrap_or(from);
+                    let (end, _) = fine
+                        .cells()
+                        .min_by(|a, b| a.0.distance(to).total_cmp(&b.0.distance(to)))
+                        .unwrap_or((from, 0.));
+                    let doors = &self.state().field_doors;
+                    let near: Vec<String> = doors
+                        .doors()
+                        .iter()
+                        .filter(|d| d.obstacles().iter().any(|o| o.feet.distance(end) < 9.))
+                        .map(|d| format!("{}{}", d.name, if d.locked { " locked" } else { "" }))
+                        .collect();
+                    format!(
+                        "no way on foot from {from:.1} to {to:.1}: {} cells walked, the nearest {end:.1}, doors there: {near:?}",
+                        fine.len()
+                    )
+                })?
             }
         };
-        let way = reach.way_to(goal).ok_or("no way on foot")?;
         // Only the corners of the way.
         let mut corners: Vec<Vec3> = Vec::new();
         for (i, p) in way.iter().enumerate() {
@@ -459,7 +933,7 @@ impl Run<'_> {
             .scene_of(zone)
             .ok_or(format!("area {zone} is not in the game"))?;
         let here = self.scene_of(self.zone());
-        let mut ways: Vec<world_host::connections::Exit> = self
+        let mut ways: Vec<Exit> = self
             .areas
             .graph
             .edges()
@@ -478,7 +952,14 @@ impl Run<'_> {
                 Err(e) => why.push(format!("from area {from}: {e}")),
             }
         }
-        if !why.is_empty() {
+        // An entrance that is examined or spoken to, by the game's own word.
+        let asked = ["is examined", "Speak to"];
+        if why.iter().any(|w| asked.iter().any(|a| w.contains(a))) {
+            self.say(format!(
+                "NOTE area {zone} is not walked into ({})",
+                why.join("; ")
+            ));
+        } else if !why.is_empty() {
             self.fault(format!(
                 "area {zone} could not be entered on foot ({})",
                 why.join("; ")
@@ -486,31 +967,83 @@ impl Run<'_> {
         }
         self.warp(zone)
     }
-    fn cross(&mut self, exit: world_host::connections::Exit, from: u16) -> Result<(), String> {
+    fn cross(&mut self, exit: Exit, from: u16) -> Result<(), String> {
+        self.cross_at(exit, from, None)
+    }
+    /// Walk over the border `exit`, through its box `gate` if one is named.
+    fn cross_at(&mut self, exit: Exit, from: u16, gate: Option<ZoneLine>) -> Result<(), String> {
         if self.zone() != from {
             self.warp(from)?;
         }
-        let (middle, outward) = exit.map_hint();
-        let (ends, band) = exit.plane_ends();
-        // The floor just inside the border, over its whole width.
-        let floor = |s: &State, p: Vec3| {
-            s.collision
-                .ground(Vec2::new(p.x, p.z), band[1])
-                .filter(|h| h.height >= band[0] - 0.5)
-                .map(|h| p.with_y(h.height))
-        };
-        let inside: Vec<Vec3> = [0.5, 0.35, 0.65, 0.2, 0.8]
-            .iter()
-            .map(|t| ends[0].lerp(ends[1], *t))
-            .chain([middle])
-            .flat_map(|p| [p - outward * 1.5, p - outward * 0.6, p - outward * 4.])
-            .filter_map(|p| floor(self.state(), p))
-            .collect();
-        if inside.is_empty() {
+        let (mut middle, mut outward) = exit.map_hint();
+        let gates = gate.map_or_else(|| self.lines_of(exit), |g| vec![g]);
+        // Where to stand before the border, and the way over it from there.
+        let mut before: Vec<(Vec3, Vec3, Vec3)> = Vec::new();
+        let world = self.state().collision.clone();
+        for l in &gates {
+            let (x, z) = sides(l);
+            let top = l.centre.y + l.scale.y / 2.;
+            let bottom = top - l.scale.y;
+            for (over, along, half, wide) in [
+                (x, z, l.scale.x / 2., l.scale.z),
+                (z, x, l.scale.z / 2., l.scale.x),
+            ] {
+                // Through a wall of a box, not along it.
+                if half * 2. > wide * 1.5 {
+                    continue;
+                }
+                for side in [1., -1.] {
+                    for t in [0., 0.15, -0.15, 0.3, -0.3, 0.42, -0.42] {
+                        let at = l.centre + along * wide * t + over * side * (half + 0.7);
+                        // Every floor between the box's top and bottom: a
+                        // roof may lie over the one that is walked.
+                        let mut floors: Vec<f32> = Vec::new();
+                        let mut look = top;
+                        while look > bottom + 0.3 {
+                            let floor = world.ground(at.xz(), look).map(|h| h.height);
+                            let floor = floor.filter(|y| *y + 1. >= bottom);
+                            floors.extend(floor.filter(|y| !floors.contains(y)));
+                            look -= 1.5;
+                        }
+                        for y in floors {
+                            let way = -over * side;
+                            before.push((at.with_y(y), way, at.with_y(y) + way * half));
+                        }
+                    }
+                }
+            }
+        }
+        if gates.is_empty() {
+            let (ends, band) = exit.plane_ends();
+            // The floor just inside the border, over its whole width.
+            for p in [0.5, 0.35, 0.65, 0.2, 0.8]
+                .iter()
+                .map(|t| ends[0].lerp(ends[1], *t))
+                .chain([middle])
+            {
+                for back in [1.5, 0.6, 4.] {
+                    let at = p - outward * back;
+                    let floor = world.ground(at.xz(), band[1]).map(|h| h.height);
+                    if let Some(y) = floor.filter(|y| *y >= band[0] - 0.5) {
+                        before.push((at.with_y(y), outward, p));
+                    }
+                }
+            }
+        }
+        if before.is_empty() {
             return Err("no floor before the border".into());
         }
         let told = self.told();
-        self.walk_to(&inside)?;
+        let stands: Vec<Vec3> = before.iter().map(|b| b.0).collect();
+        log::debug!("to the border at {:.1?}", stands);
+        self.walk_to(&stands)?;
+        let at = self.state().player.position;
+        if let Some(b) = before
+            .iter()
+            .min_by(|a, b| a.0.distance(at).total_cmp(&b.0.distance(at)))
+        {
+            (_, outward, middle) = *b;
+        }
         for deeper in [2.5, 6.] {
             if self.host().pending_exit().is_some() {
                 break;
@@ -889,7 +1422,10 @@ impl Run<'_> {
                 if reach > 2.6 {
                     goals.extend(self.within(at, reach));
                 }
-                goals.retain(|p| Conversation::near(&s.collision, *p, n));
+                // The last step ends up to a hand's breadth short.
+                goals.retain(|p| {
+                    p.distance(at) < reach - 0.25 && Conversation::near(&s.collision, *p, n)
+                });
             }
         }
         let walked = self.walk_to(&goals).and_then(|m| {
@@ -908,7 +1444,8 @@ impl Run<'_> {
                 self.edge_to(*next)?;
             }
             if person && !self.near(id) {
-                return Err("walked beside them, but out of reach".into());
+                let at = self.state().player.position;
+                return Err(format!("walked beside them to {at:.1}, but out of reach"));
             }
             Ok(m)
         });
@@ -934,7 +1471,7 @@ impl Run<'_> {
     }
     /// Right up to `p`, which is a step away.
     fn edge_to(&mut self, p: Vec3) -> Result<(), String> {
-        for _ in 0..60 {
+        for _ in 0..150 {
             let d = p - self.state().player.position;
             if d.x.hypot(d.z) < 0.12 {
                 break;
@@ -1203,7 +1740,11 @@ impl Run<'_> {
 
     /// Do what `goal` asks; whether the missions moved.
     fn attempt(&mut self, goal: &Goal, before: &str) -> Result<bool, String> {
-        for item in &goal.items {
+        for (i, item) in goal.items.iter().enumerate() {
+            let asked = goal.items[..=i].iter().filter(|o| *o == item).count();
+            if usize::from(guide::held(self.state(), *item)) >= asked {
+                continue;
+            }
             if !self.host_mut().trusted_give(*item, 1) {
                 self.fault(format!("no room for item {item}"));
             }
@@ -1243,16 +1784,90 @@ impl Run<'_> {
             }
             Act::Defeat(name) => self.hunt(name, before)?,
             Act::Named(hint) => {
-                let found = guide::nearest(self.state(), hint).map(|n| (n.id, n.name.clone()));
-                match found {
-                    Some((id, name)) if self.hostile(id) => self.hunt(&name, before)?,
-                    Some((id, _)) => self.talk(id, before)?,
-                    None => return Err("the text names nobody who is here".into()),
+                let found = self.named(hint);
+                if found.is_empty() {
+                    self.search(before)?;
+                }
+                let mut why = Vec::new();
+                for (id, name) in found {
+                    let done = if self.hostile(id) {
+                        self.hunt(&name, before)
+                    } else {
+                        self.talk(id, before)
+                    };
+                    why.extend(done.err().map(|e| format!("{name}: {e}")));
+                    if moved(self) {
+                        return Ok(true);
+                    }
+                    if self.zone() != goal.zone {
+                        break;
+                    }
+                }
+                if !why.is_empty() {
+                    return Err(why.join("; "));
                 }
             }
         }
         Ok(moved(self))
     }
+    /// Everybody here the text names, one of each name: whom the quest
+    /// tracker leads to first.
+    fn named(&self, hint: &guide::Hint) -> Vec<(u32, String)> {
+        let s = self.state();
+        let first = guide::nearest(s, hint);
+        let mut found: Vec<(u32, String)> = first.iter().map(|n| (n.id, n.name.clone())).collect();
+        if !matches!(hint.who, guide::Who::InText) {
+            return found;
+        }
+        for n in &s.npcs {
+            if n.name.len() >= 4
+                && n.position.is_finite()
+                && s.npc_visible(n.id)
+                && hint.text.contains(&n.name)
+                && !found.iter().any(|(_, name)| *name == n.name)
+            {
+                found.push((n.id, n.name.clone()));
+            }
+        }
+        found
+    }
+
+    /// The text says where, but not at whom: the unnamed points of the area,
+    /// nearest first.
+    fn search(&mut self, before: &str) -> Result<(), String> {
+        let s = self.state();
+        let here = s.player.position;
+        let mut points: Vec<(f32, u32)> = s
+            .npcs
+            .iter()
+            .filter(|n| n.name == "???" && n.position.is_finite() && s.npc_visible(n.id))
+            .filter(|n| !n.pages.is_empty())
+            .map(|n| (n.position.distance(here), n.id))
+            .collect();
+        points.sort_by(|a, b| a.0.total_cmp(&b.0));
+        if points.is_empty() {
+            return Err("the text names nobody who is here".into());
+        }
+        let zone = self.zone();
+        for (_, id) in points.into_iter().take(12) {
+            self.approach(id, 1.2)?;
+            self.stop()?;
+            send(self.host_mut(), Command::SelectTarget(Some(id)))?;
+            send(self.host_mut(), Command::Interact)?;
+            self.play_scenes()?;
+            self.settle(20)?;
+            self.play_scenes()?;
+            self.follow()?;
+            if mark(&self.host().checkpoint()) != before {
+                return Ok(());
+            }
+            if self.zone() != zone {
+                break;
+            }
+        }
+        Err("none of the points here answers it".into())
+    }
+
     /// A line walked without the nation's own missions before it: the rank
     /// it asks for is given.
     fn rank_up(&mut self, rank: u8) -> Result<(), String> {
@@ -1329,6 +1944,7 @@ impl Run<'_> {
             self.approach(id, 1.2)?;
             self.picks = picks;
             self.stop()?;
+            let (zone, there) = (self.zone(), self.foes(None, 60.));
             send(self.host_mut(), Command::SelectTarget(Some(id)))?;
             let heard = send(self.host_mut(), Command::Interact)?;
             let mut scenes = self.scenes_left_open()?;
@@ -1361,8 +1977,22 @@ impl Run<'_> {
                 let open = mark(&self.host().checkpoint());
                 return self.fights(&open);
             }
-            if mark(&self.host().checkpoint()) != before {
+            if mark(&self.host().checkpoint()) != before || self.zone() != zone {
                 return Ok(());
+            }
+            // Whom the talk called.
+            let mut called = self.foes(None, 60.);
+            called.retain(|id| !there.contains(id));
+            for foe in called {
+                if self.approach(foe, 2.).is_err() {
+                    continue;
+                }
+                self.beat(foe, 240., before)?;
+                self.settle(30)?;
+                self.play_scenes()?;
+                if mark(&self.host().checkpoint()) != before {
+                    return Ok(());
+                }
             }
             if send(self.host_mut(), Command::EnterBattlefield)? {
                 self.settle(120)?;
@@ -1398,13 +2028,22 @@ impl Run<'_> {
     /// Defeat monsters of `name` until the missions move.
     fn hunt(&mut self, name: &str, before: &str) -> Result<(), String> {
         let mut refused: Vec<u32> = Vec::new();
-        for _ in 0..45 {
+        // The kinds the name fits take turns: not each gives what is asked.
+        let mut fallen: BTreeMap<String, u32> = BTreeMap::new();
+        for _ in 0..60 {
             let mut waited = 0;
             let target = loop {
                 let mut foes = self.foes(Some(name), f32::MAX);
                 foes.retain(|id| !refused.contains(id));
-                if let Some(id) = foes.first() {
-                    break *id;
+                let kind = |id: &u32| {
+                    let npc = self.state().npcs.iter().find(|n| n.id == *id);
+                    npc.map(|n| n.name.clone()).unwrap_or_default()
+                };
+                let seldom = |id: &&u32| fallen.get(&kind(id)).copied().unwrap_or(0);
+                if let Some(id) = foes.iter().min_by_key(seldom) {
+                    let (id, kind) = (*id, kind(id));
+                    *fallen.entry(kind).or_default() += 1;
+                    break id;
                 }
                 waited += 1;
                 if waited > 20 {
@@ -1439,7 +2078,7 @@ impl Run<'_> {
                 return Ok(());
             }
         }
-        Err(format!("45 {name} defeated and nothing happened"))
+        Err(format!("60 {name} defeated and nothing happened"))
     }
 
     /// One whole line.
@@ -1458,7 +2097,7 @@ impl Run<'_> {
                 let most = if matches!(g.act, Act::Defeat(_)) {
                     40
                 } else {
-                    8
+                    16
                 };
                 if again.1 > most {
                     self.fault(format!("{name} goes round at \"{}\"", again.0));
@@ -1510,6 +2149,20 @@ impl Run<'_> {
     }
 }
 
+/// What the journal's texts ask the character to bring (LandSandBoat's item
+/// numbers), by a part of its name.
+const ASKED: [(&str, u16, usize); 9] = [
+    ("Seedspall Lux", 2740, 1),
+    ("Seedspall Luna", 2741, 1),
+    ("Seedspall Astrum", 2742, 1),
+    ("Bee Pollen", 9082, 3),
+    ("Mandragora Dewdrop", 9083, 3),
+    ("Orcish Armor Plate", 2757, 1),
+    ("Quadav Backscale", 2758, 1),
+    ("Yagudo Caulk", 2759, 1),
+    ("Gysahl Greens", 4545, 12),
+];
+
 /// Where a line the journal does not show yet begins.
 fn begins(name: &str) -> Vec<Goal> {
     let (zone, text) = match name {
@@ -1547,8 +2200,16 @@ fn hinted(hint: guide::Hint) -> Vec<Goal> {
                 _ => Act::Named(hint.clone()),
             },
             text: format!("{}: {}", hint.title, hint.text),
-            items: Vec::new(),
-            gil: 0,
+            items: ASKED
+                .iter()
+                .filter(|(name, ..)| hint.text.contains(name))
+                .flat_map(|(_, item, count)| vec![*item; *count])
+                .collect(),
+            gil: if hint.text.contains("5,000 gil") {
+                5000
+            } else {
+                0
+            },
             rank: 0,
         })
         .collect()
@@ -1617,6 +2278,8 @@ pub fn playthrough(
         scenes: 0,
         walked: 0.,
         faults: 0,
+        seeking: 0,
+        fills: BTreeMap::new(),
     };
     let start = campaign.start();
     let authority = run.authority(start.area_ordinal)?;

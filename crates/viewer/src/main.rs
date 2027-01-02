@@ -1729,6 +1729,34 @@ fn graph_with_services(
     graph.with_windurst_charge_if_available(&populations)
 }
 
+/// Owned zone lines (re701, `FFXI_ZONE_LINES`): the client's trigger boxes and
+/// arrival markers for the authored links the client also has.
+fn with_owned_zone_lines(
+    graph: world_host::connections::Graph,
+) -> Result<world_host::connections::Graph, String> {
+    let Some(lines_path) = std::env::var_os("FFXI_ZONE_LINES") else {
+        return Ok(graph);
+    };
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(
+        &mut std::io::Read::take(
+            std::fs::File::open(&lines_path)
+                .map_err(|e| format!("FFXI_ZONE_LINES {}: {e}", lines_path.to_string_lossy()))?,
+            1024 * 1024 + 1,
+        ),
+        &mut bytes,
+    )
+    .map_err(|e| e.to_string())?;
+    let lines = world_host::connections::zone_lines::parse(&bytes)?;
+    let (graph, bound) = graph.with_zone_lines(&lines)?;
+    log::info!(
+        "bound {bound} of {} owned zone lines; source {}",
+        lines.len(),
+        lines_path.to_string_lossy()
+    );
+    Ok(graph)
+}
+
 /// Equipment help uses HUD glyph-measured pages rather than changing a gear row.
 fn equipment_help_page_input(
     state: &play::PlayState,
@@ -14444,7 +14472,7 @@ fn main() {
             };
             let choices = area_catalog::read(std::path::Path::new(catalog))?;
             let graph = match &connection_path {
-                Some(roads) => graph_with_services(roads, &choices)?,
+                Some(roads) => with_owned_zone_lines(graph_with_services(roads, &choices)?)?,
                 None => return Err("--playthrough needs --connections".into()),
             };
             mission_check::playthrough(output.into(), catalog.into(), Arc::new(graph), lines)
@@ -15001,32 +15029,7 @@ fn main() {
             graph.services().len(),
             path.display()
         );
-        // Owned zone lines (re701): the client's trigger boxes and arrival
-        // markers for the authored links the client also has.
-        let graph = match std::env::var_os("FFXI_ZONE_LINES") {
-            Some(lines_path) => {
-                let mut bytes = Vec::new();
-                std::io::Read::read_to_end(
-                    &mut std::io::Read::take(
-                        std::fs::File::open(&lines_path).map_err(|e| {
-                            format!("FFXI_ZONE_LINES {}: {e}", lines_path.to_string_lossy())
-                        })?,
-                        1024 * 1024 + 1,
-                    ),
-                    &mut bytes,
-                )
-                .map_err(|e| e.to_string())?;
-                let lines = world_host::connections::zone_lines::parse(&bytes)?;
-                let (graph, bound) = graph.with_zone_lines(&lines)?;
-                log::info!(
-                    "bound {bound} of {} owned zone lines; source {}",
-                    lines.len(),
-                    lines_path.to_string_lossy()
-                );
-                graph
-            }
-            None => graph,
-        };
+        let graph = with_owned_zone_lines(graph)?;
         Ok(Arc::new(graph))
     }
     fn check_catalog_metadata(
