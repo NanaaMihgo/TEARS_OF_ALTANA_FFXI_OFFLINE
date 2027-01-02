@@ -396,35 +396,69 @@ pub fn presentation_kind(area: Option<&crate::area::Definition>, id: u32) -> Opt
                     || crate::dynamis_spawns::actor(b.area_ordinal, id)))
             .then_some(SessionKind::Object)
         })
+        // The Zilart, Promathia and Aht Urhgan missions' doors, points and
+        // circles (`crate::story_beats`).
+        .or_else(|| {
+            (!registered(id))
+                .then(|| crate::story_beats::kind(b.area_ordinal, id))
+                .flatten()
+        })
 }
 
 #[cfg(test)]
 mod tests {
+
+    /// An area of `zone` that holds no population.
+    fn empty(zone: u16) -> crate::area::Definition {
+        let scene = crate::landscapes::VERIFIED
+            .iter()
+            .find(|l| l.area == zone)
+            .unwrap_or_else(|| panic!("zone {zone} is built"))
+            .scene;
+        crate::area::Definition::new_with_spawn(
+            crate::area::Binding {
+                scene,
+                area_ordinal: zone,
+                entity_slot: 6964,
+                entity_source: 91,
+                area_source: 92,
+            },
+            Vec::new(),
+            glam::Vec3::ZERO,
+        )
+        .unwrap()
+    }
+
+    /// The doors, points and circles the expansion missions put in an area
+    /// (`story_beats`): without a kind for one the area refuses to open.
+    #[test]
+    fn the_expansion_missions_points_can_be_drawn() {
+        let mut missing = Vec::new();
+        for l in crate::landscapes::VERIFIED.iter() {
+            let area = empty(l.area);
+            for (id, name, _) in crate::story_beats::actors(l.area) {
+                if super::presentation_kind(Some(&area), id).is_none() {
+                    missing.push((l.area, id, name));
+                }
+            }
+        }
+        assert!(missing.is_empty(), "{}: {missing:x?}", missing.len());
+        // Guilloud is a person; a door is drawn by its area, a "???" is not.
+        let guilloud = crate::story_beats::GUILLOUD;
+        assert_eq!(
+            super::presentation_kind(Some(&empty(2)), guilloud),
+            Some(super::SessionKind::Figure)
+        );
+        assert!(!crate::lsb_npcs::invisible_marker(guilloud));
+        assert!(crate::lsb_npcs::invisible_marker(0x0101_a01c), "a door");
+        assert!(!crate::lsb_npcs::invisible_marker(0x0106_920b), "a ???");
+    }
 
     /// The add-on lines' undrawn markers resolve as session objects on an
     /// area of their zone that holds no population, as the scene loader
     /// needs (it refuses an actor the presentation sidecar does not bind).
     #[test]
     fn the_add_on_lines_markers_are_session_objects() {
-        let empty = |zone: u16| {
-            let scene = crate::landscapes::VERIFIED
-                .iter()
-                .find(|l| l.area == zone)
-                .unwrap_or_else(|| panic!("zone {zone} is built"))
-                .scene;
-            crate::area::Definition::new_with_spawn(
-                crate::area::Binding {
-                    scene,
-                    area_ordinal: zone,
-                    entity_slot: 6964,
-                    entity_source: 91,
-                    area_source: 92,
-                },
-                Vec::new(),
-                glam::Vec3::ZERO,
-            )
-            .unwrap()
-        };
         let mut markers: Vec<(u16, u32)> = vec![(crate::acp::QUFIM_ISLAND, crate::acp::QUFIM_QM)];
         markers.extend(crate::acp::FIELDS.iter().map(|f| (f.zone, f.qm)));
         markers.extend(

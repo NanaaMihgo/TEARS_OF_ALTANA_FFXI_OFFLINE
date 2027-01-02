@@ -200,6 +200,26 @@ pub fn destinations(text: &str) -> Vec<u16> {
             !before.ends_with("through ") && !before.ends_with("from ")
         })
     });
+    // "Speak with Endracion for Bat Hunt, an investigation of King Ranperre's
+    // Tomb": the person first, the place the mission is about after.
+    let area = zones_in(&plain)
+        .iter()
+        .filter_map(|z| find_whole(&plain, &zone_label(*z)))
+        .min()
+        .unwrap_or(usize::MAX);
+    let person = LANDMARKS.iter().find(|(name, _)| {
+        plain.match_indices(name).any(|(at, _)| {
+            let before = plain[..at].to_lowercase();
+            at < area
+                && ["speak with ", "return to ", "report to "]
+                    .iter()
+                    .any(|w| before.ends_with(w))
+        })
+    });
+    if let Some((_, zone)) = person {
+        out.retain(|z| z != zone);
+        out.insert(0, *zone);
+    }
     if out.is_empty() {
         out.extend(
             LANDMARKS
@@ -804,6 +824,21 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_text_that_sends_to_a_person_leads_to_the_person_first() {
+        assert_eq!(
+            destinations(
+                "Your service has been recorded. Speak with Endracion for Bat \
+                 Hunt, an investigation of King Ranperre's Tomb."
+            ),
+            [230, 190]
+        );
+        // Where the person comes after the place, the place is first.
+        assert_eq!(
+            destinations("Hunt in West Ronfaure, then return to Endracion."),
+            [100]
+        );
+    }
     #[test]
     fn a_text_names_its_areas_in_order_and_whole() {
         let names = |t: &str| zones_in(t).into_iter().map(zone_label).collect::<Vec<_>>();

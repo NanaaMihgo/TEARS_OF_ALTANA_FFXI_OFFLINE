@@ -130,6 +130,9 @@ game data.
   under way comes first; completed ones stand in a section of their own. Each
   group shows how many are under way.
 - `/missions`, `/quests` and `/titles` open the journal at that tab.
+- The quest tracker leads to the person a San d'Oria mission step sends you to,
+  not to the place the next mission is about.
+- A game saved while a geyser of Dangruf Wadi throws you up can be loaded again.
 - Key Items has its own entry in the main menu and lists every key item you hold.
 - The mouse wheel scrolls the journal, Key Items, Tutorial and Records of
   Eminence windows.

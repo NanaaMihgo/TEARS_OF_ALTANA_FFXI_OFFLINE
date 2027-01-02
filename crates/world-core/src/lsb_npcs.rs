@@ -183,6 +183,7 @@ pub fn bodiless_object(id: u32) -> bool {
         || crate::helm::is_point(id)
         || crate::side_systems::clamming::point(id).is_some()
         || crate::side_systems::beastman_treasure::site(id).is_some()
+        || crate::story_beats::drawn_by_its_area(id)
         || matches!(
             (zone, id),
             (crate::wotg::SOUTHERN_SAN_DORIA_S, crate::wotg::LION_SPRINGS)

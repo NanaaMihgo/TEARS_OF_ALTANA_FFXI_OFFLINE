@@ -25633,6 +25633,7 @@ impl Authority {
     /// goes back to where the fall began, as the bounded recovery would put
     /// it, instead of its save being refused. The takeoff itself must still
     /// be supported: [`Self::restore_checked`] checks it like any position.
+    /// A character saved in a geyser's throw goes on at its landing.
     fn free_wedged_fall(&self, checkpoint: &mut Checkpoint) {
         let feet = checkpoint.position;
         let crate::falling::Motion::Falling { origin, .. } = checkpoint.motion else {
@@ -25642,6 +25643,22 @@ impl Authority {
             return; // Not a fall the engine can have saved: refused as such.
         }
         let world = &self.state.collision;
+        // A geyser's throw (`crate::geysers`) begins its falls in the air,
+        // where no takeoff is supported: its landing.
+        if !world.carries(origin) || !world.can_stand(origin, 0.3) {
+            let zone = self.state.area.as_ref().map(|a| a.binding().area_ordinal);
+            let landing = zone
+                .and_then(|zone| crate::geysers::landing(zone, feet))
+                .and_then(|at| {
+                    let floor = world.ground(at.xz(), at.y + 1.)?.height;
+                    Some(at.with_y(floor))
+                });
+            if let Some(at) = landing {
+                checkpoint.position = at;
+                checkpoint.motion = crate::falling::Motion::Recovering;
+                return;
+            }
+        }
         if fall_below_support(world, feet) || !world.can_stand(feet, 0.3) {
             checkpoint.position = origin;
             checkpoint.motion = crate::falling::Motion::Recovering;

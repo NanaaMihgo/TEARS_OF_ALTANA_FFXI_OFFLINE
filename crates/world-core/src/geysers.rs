@@ -84,6 +84,26 @@ pub fn erupting(zone: u16, feet: Vec3) -> Option<usize> {
     })
 }
 
+/// Where the geyser that holds somebody at `feet` in the air sets them down:
+/// the landing of the throw whose way passes there. A throw is never saved,
+/// so a save made in the air goes on from its end.
+pub fn landing(zone: u16, feet: Vec3) -> Option<Vec3> {
+    let from_way = |g: &Geyser| {
+        let (from, to) = (((g.low + g.high) * 0.5).with_y(0.), g.landing.with_y(0.));
+        let way = to - from;
+        let t = ((feet.with_y(0.) - from).dot(way) / way.length_squared()).clamp(0., 1.);
+        feet.with_y(0.).distance(from + way * t)
+    };
+    GEYSERS
+        .iter()
+        .find(|g| {
+            g.zone == zone
+                && (g.low.y..g.landing.y + RISE + 1.).contains(&feet.y)
+                && from_way(g) < 1.
+        })
+        .map(|g| g.landing)
+}
+
 /// A throw in progress.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Flight {

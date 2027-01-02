@@ -125,6 +125,57 @@ fn a_geyser_of_the_wadi_throws_the_player_and_takes_the_survey() {
     assert_eq!(stage(&h), before + 1);
 }
 
+/// A save made in the throw: the walls of the shaft leave no room to stand in
+/// the air, and the fall it was saved with begins there.
+#[test]
+fn a_save_made_in_a_geysers_throw_loads_at_its_landing() {
+    use crate::geysers::GEYSERS;
+    let g = GEYSERS[0];
+    let mut h = host(191);
+    h.state.player.position = (g.low + g.high) * 0.5;
+    h.state.player.motion = crate::falling::Motion::Grounded;
+    nation_event_actions::geyser(&mut h.state);
+    for _ in 0..g.ticks - 2 {
+        let saved = h.checkpoint();
+        // The same place in the real wadi: rock all round the column.
+        let mut loaded = host(191);
+        let (feet, r) = (saved.position, 0.2);
+        let mut walls = vec![
+            [[-200., 0., -200.], [200., 0., 200.], [200., 0., -200.]],
+            [[-200., 0., -200.], [-200., 0., 200.], [200., 0., 200.]],
+        ];
+        for (x, z) in [(r, 0.), (-r, 0.), (0., r), (0., -r)] {
+            let (a, b) = (feet.x + x, feet.z + z);
+            let (dx, dz) = (
+                if x == 0. { 0.5 } else { 0. },
+                if z == 0. { 0.5 } else { 0. },
+            );
+            let (lo, hi) = (feet.y - 1., feet.y + 3.);
+            walls.push([
+                [a - dx, lo, b - dz],
+                [a + dx, lo, b + dz],
+                [a + dx, hi, b + dz],
+            ]);
+            walls.push([
+                [a - dx, lo, b - dz],
+                [a + dx, hi, b + dz],
+                [a - dx, hi, b - dz],
+            ]);
+        }
+        loaded.state.collision = std::sync::Arc::new(CollisionWorld::new(walls));
+        if loaded.state.collision.can_stand(feet, 0.3) {
+            nation_event_actions::geyser(&mut h.state);
+            continue;
+        }
+        loaded.restore(saved).unwrap();
+        let at = loaded.state.player.position;
+        assert!((at - g.landing).with_y(0.).length() < 0.01, "{at}");
+        assert!(!loaded.state.player.motion.airborne());
+        return;
+    }
+    panic!("the shaft never closed in");
+}
+
 #[test]
 fn guard_talk_waits_for_the_event_outcome_and_the_last_talk_pays() {
     let mut h = host(235);

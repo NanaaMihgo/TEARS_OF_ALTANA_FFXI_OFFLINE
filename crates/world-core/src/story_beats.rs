@@ -494,6 +494,33 @@ pub fn is_actor(id: u32) -> bool {
     actors(((id >> 12) & 0xfff) as u16).any(|(a, _, _)| a == id)
 }
 
+/// Guilloud of Carpenters' Landing, who wakes what the mission fights: the
+/// one person the beats place that no table of residents holds.
+pub const GUILLOUD: u32 = 0x0100_2154;
+
+/// How `id` is drawn where the beats or the passages put it: a person, or an
+/// object. `None` for an actor that is not theirs.
+pub fn kind(zone: u16, id: u32) -> Option<crate::session_actors::SessionKind> {
+    use crate::session_actors::SessionKind;
+    actors(zone).any(|(a, _, _)| a == id).then(|| {
+        if id == GUILLOUD || crate::lsb_npcs::field_look(id).is_some() {
+            SessionKind::Figure
+        } else {
+            SessionKind::Object
+        }
+    })
+}
+
+/// Whether `id` is a door, circle, ladder or the like of the beats or the
+/// passages, which the area itself draws: no body is drawn there. A "???" is
+/// shown as a quest's is.
+pub fn drawn_by_its_area(id: u32) -> bool {
+    let zone = ((id >> 12) & 0xfff) as u16;
+    crate::lsb_npcs::row(id).is_none()
+        && kind(zone, id) == Some(crate::session_actors::SessionKind::Object)
+        && actors(zone).any(|(a, name, _)| a == id && name != "???")
+}
+
 /// The people only the engine put in the story, at places the beats no longer
 /// use: Esha'ntarl in the Hall of the Gods, Aldo and Zeid in Ru'Aun Gardens
 /// and the Celestial Nexus. They stay away while the beats are played.
