@@ -24326,7 +24326,11 @@ impl Authority {
                 if let Some(rival) = &mut state.rival {
                     rival.disengage();
                 }
-                state.advance_story(nearest.unwrap(), crate::content::Event::Talk);
+                // Whoever speaks now: somebody may have got something to say
+                // only in this very talk, with nobody chosen above.
+                if let Some(speaker) = state.conversation.npc_id() {
+                    state.advance_story(speaker, crate::content::Event::Talk);
+                }
                 self.refresh_task_pages();
                 self.accumulator = 0.;
             }
@@ -24334,6 +24338,12 @@ impl Authority {
         })
     }
     fn refresh_task_pages(&mut self) {
+        self.refresh_line_pages();
+        // The expansion missions' beats (`crate::story_beats`), over what
+        // the lines above left the same people with.
+        story_beat_actions::refresh_pages(self.state.as_mut());
+    }
+    fn refresh_line_pages(&mut self) {
         // The people of San d'Oria's missions are ordinary residents to another
         // nation's character, unless its own mission speaks through them.
         if let Some(scene) = self.state.area.as_ref().map(|a| a.binding().scene) {
@@ -24840,8 +24850,6 @@ impl Authority {
                 self.state.journey.pages(npc.id)
             };
         }
-        // The expansion missions' beats (`crate::story_beats`).
-        story_beat_actions::refresh_pages(self.state.as_mut());
     }
     fn sync_rival_npc(&mut self) {
         if let Some(rival) = self.state.rival {
@@ -25511,6 +25519,26 @@ impl Authority {
     pub fn trusted_mission_defeat(&mut self, npc: u32) -> bool {
         nation_event_actions::defeat(self.state.as_mut(), npc)
     }
+    /// Trusted-tool fixture (the viewer's `--playthrough` only; never play):
+    /// the character's HP, MP and TP are full.
+    pub fn trusted_vigor(&mut self) {
+        let caps = self.state.resource_caps();
+        let state = self.state.as_mut();
+        if state.health.hp > 0 {
+            state.health.hp = caps.hp;
+            state.magic.mana = caps.mp;
+        }
+    }
+    /// Trusted-tool fixture (the viewer's `--playthrough` only; never play):
+    /// `gil` more in the wallet.
+    pub fn trusted_gil(&mut self, gil: u32) -> bool {
+        self.state.as_mut().wallet.credit(gil)
+    }
+    /// Trusted-tool fixture (the viewer's `--playthrough` only; never play):
+    /// `count` of item `id` in the bag. `false`: no room, or no such item.
+    pub fn trusted_give(&mut self, id: u16, count: u16) -> bool {
+        self.state.as_mut().fish_give(id, count)
+    }
     /// re823: a character companion the host read (read-only) from another
     /// character's save, for `TrustIntent::CallCharacter { row }`.
     pub fn stage_alter_ego(&mut self, row: u8, ego: crate::trust::AlterEgo) {
@@ -25547,6 +25575,7 @@ impl Authority {
     pub fn restore(&mut self, mut checkpoint: Checkpoint) -> Result<(), String> {
         self.keys_seen = None;
         self.free_wedged_fall(&mut checkpoint);
+        checkpoint.area_motion = checkpoint.area_motion.untangled(self.state.area.as_deref());
         lower_mana(&mut checkpoint);
         self.restore_checked(&checkpoint, true)?;
         // re794: an authored merit pool becomes retail merits (refunded).
@@ -25626,6 +25655,7 @@ impl Authority {
     /// without publishing state, resetting timers, or changing navigation.
     pub fn preflight_restore(&mut self, mut checkpoint: Checkpoint) -> Result<(), String> {
         self.free_wedged_fall(&mut checkpoint);
+        checkpoint.area_motion = checkpoint.area_motion.untangled(self.state.area.as_deref());
         self.restore_checked(&checkpoint, false)
     }
     /// ENGINE: a character saved while it hung in a steep hole (a fall whose

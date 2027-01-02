@@ -98,6 +98,54 @@ fn step(h: &Authority, line: Line) -> u8 {
     }
 }
 
+/// The wins and key items of the missions of `line` before `step`.
+fn earned(h: &mut Authority, line: Line, step: u8) {
+    use crate::battlefield::Outcome::Won;
+    use crate::mission_line::{AhtUrhgan, Line as _, Promathia};
+    let s = h.state.as_mut();
+    for (i, b) in line.fields().iter().enumerate().filter(|f| f.1.step < step) {
+        match line {
+            Line::Zilart if !s.battlefields.won(i) => {
+                // One of the last mission's two fights.
+                if i != crate::battlefield::ZILART_LATE[1] {
+                    assert!(s.battlefields.enter(i), "{}", b.name);
+                    s.battlefields.resolve(Won);
+                }
+            }
+            Line::Promathia if !s.cop_battlefields.won(i) => {
+                // One of Dawn's two fights.
+                let dawn = crate::cop_missions::DAWN_BATTLEFIELD;
+                if !Promathia::LATE.contains(&i)
+                    || i == dawn
+                        && !s
+                            .cop_battlefields
+                            .won(crate::cop_missions::PARADOX_BATTLEFIELD)
+                {
+                    assert!(s.cop_battlefields.enter(i), "{}", b.name);
+                    s.cop_battlefields.resolve(Won);
+                }
+            }
+            Line::AhtUrhgan if !s.aht_battlefields.won(i) => {
+                if !AhtUrhgan::LATE.contains(&i) {
+                    assert!(s.aht_battlefields.enter(i), "{}", b.name);
+                    s.aht_battlefields.resolve(Won);
+                }
+            }
+            _ => {}
+        }
+    }
+    if line == Line::AhtUrhgan {
+        let want = crate::toau_missions::expected_keys(step).unwrap();
+        for k in crate::key_items::KeyItem::ALL {
+            if want.has(k) {
+                s.key_items.grant(k);
+            } else if s.key_items.aht_urhgan_only().has(k) {
+                s.key_items.take(k);
+            }
+        }
+    }
+}
+
 /// Put `line` at mission `step`, as a save from before the table holds it.
 fn put(h: &mut Authority, line: Line, step: u8) {
     let s = h.state.as_mut();
@@ -199,6 +247,12 @@ fn carry_out(h: &mut Authority, b: &Beat) {
         }
     }
     place(h, b.zone, &actors);
+    if b.actor != 0 {
+        // Something to say, or a talk does not reach them: a point or a door
+        // has no lines of its own.
+        let speaker = h.state.npcs.iter().find(|n| n.id == b.actor).unwrap();
+        assert!(!speaker.pages.is_empty(), "nobody answers at {b:?}");
+    }
     // What the story asks the player to bring.
     for k in &b.needs {
         h.state.key_items.grant(*k);
@@ -240,13 +294,16 @@ fn walk(line: Line, from: u8) {
     put(&mut h, line, from);
     if line == Line::Zilart {
         // Apocalypse Nigh waits for Dawn.
-        put(&mut h, Line::Promathia, Line::Promathia.steps().len() as u8);
+        let all = Line::Promathia.steps().len() as u8;
+        put(&mut h, Line::Promathia, all);
+        earned(&mut h, Line::Promathia, all);
     }
+    earned(&mut h, line, from);
+    let mut refused: Vec<String> = Vec::new();
     for now in from..line.steps().len() as u8 {
         if !sb::covers(line, now) {
-            let keys = h.state.key_items;
             put(&mut h, line, now + 1);
-            h.state.key_items = keys;
+            earned(&mut h, line, now + 1);
             continue;
         }
         assert_eq!(step(&h, line), now);
@@ -267,8 +324,50 @@ fn walk(line: Line, from: u8) {
             ] {
                 r.unwrap();
             }
+            // And the whole save loads, with the key items handed over so far.
+            let saved = h.checkpoint();
+            if let Err(why) = h.restore(saved) {
+                let after = sb::of(line, now).position(|o| o == b).unwrap_or_default();
+                refused.push(format!("{now} after beat {after}: {why}"));
+            }
         }
         assert_eq!(step(&h, line), now + 1, "{line:?} {now} completes");
+    }
+    refused.dedup();
+    assert!(
+        refused.is_empty(),
+        "{line:?}: saves that do not load:\n{}",
+        refused.join("\n")
+    );
+}
+
+/// Rise of the Zilart begins on arriving in Norg at rank 6 of the character's
+/// own nation, whichever that is.
+#[test]
+fn story_rise_of_the_zilart_begins_at_rank_six_of_any_nation() {
+    use crate::campaign::Campaign;
+    use crate::other_nations::{Nation, State as Nations};
+    for (campaign, nation) in [
+        (Campaign::Bastok, Nation::Bastok),
+        (Campaign::Windurst, Nation::Windurst),
+    ] {
+        // The record holds the ranks completed: five are rank 6.
+        for (done, begins) in [(4u8, 0u8), (5, 1)] {
+            let mut h = whole_game();
+            let s = h.state.as_mut();
+            s.career =
+                crate::jobs::Career::start_campaign_encounters(crate::jobs::Job::Warrior, campaign)
+                    .unwrap();
+            let mut nations = Nations::default();
+            nations.adopt(nation).unwrap();
+            let mut bytes = nations.encode();
+            bytes[20 + nation.index() * 4] = done;
+            s.other_nations = Nations::decode(&bytes).unwrap();
+            assert_eq!(h.state.own_rank(), done + 1, "{nation:?}");
+            place(&mut h, 252, &[]);
+            story_beat_actions::arrive(h.state.as_mut(), false).unwrap();
+            assert_eq!(h.state.zilart.completed(), begins, "{nation:?} {done}");
+        }
     }
 }
 

@@ -623,6 +623,11 @@ impl Motion {
                     // A record may predate a person's retail spot.
                     a.id != actor.id && !hidden.contains(&a.id) && !area.moved(a.id)
                 }) {
+                    // Two monsters in one place harm nobody: no reason to
+                    // refuse a save ([`Self::untangled`] parts them).
+                    if [actor.role, other.role] == [crate::area::Role::Hostile; 2] {
+                        continue;
+                    }
                     if self
                         .pose(other.id)
                         .is_some_and(|p| p.phase == Phase::Defeated)
@@ -1641,32 +1646,87 @@ impl Motion {
             return *self;
         };
         let mut next = *self;
-        let fixed: Vec<BodyObstacle> = self.poses[..self.count]
-            .iter()
-            .filter(|p| !matches!(p.phase, Phase::Ready | Phase::Defeated))
-            .filter_map(|p| {
-                area.actor(p.id).map(|a| BodyObstacle {
-                    feet: p.position,
-                    radius: a.radius,
-                    height: a.height,
-                })
-            })
-            .collect();
-        for pose in &mut next.poses[..next.count] {
+        let body = |actor: &Actor, feet: Vec3| BodyObstacle {
+            feet,
+            radius: actor.radius,
+            height: actor.height,
+        };
+        // Who stays where they are: everybody that is about something, and
+        // a roaming monster whose home the player or somebody that stays
+        // stands in, which may in turn keep another one from its home.
+        let mut stay: Vec<(u32, BodyObstacle)> = Vec::new();
+        let mut roaming: Vec<(u32, &Actor)> = Vec::new();
+        for pose in &self.poses[..self.count] {
             let Some(actor) = area.actor(pose.id) else {
                 continue;
             };
-            if pose.phase != Phase::Ready || self.at_home(actor) {
+            match pose.phase {
+                Phase::Ready if !self.at_home(actor) => roaming.push((pose.id, actor)),
+                Phase::Ready | Phase::Defeated => {}
+                _ => stay.push((pose.id, body(actor, pose.position))),
+            }
+        }
+        loop {
+            let before = roaming.len();
+            roaming.retain(|(id, actor)| {
+                let home = body(actor, actor.home);
+                let free = !home.blocks(player) && !stay.iter().any(|(_, b)| overlaps(home, *b));
+                if !free {
+                    let at = self.pose(*id).map_or(actor.home, |p| p.position);
+                    stay.push((*id, body(actor, at)));
+                }
+                free
+            });
+            if roaming.len() == before {
+                break;
+            }
+        }
+        for (id, actor) in roaming {
+            if let Some(pose) = next.poses[..next.count].iter_mut().find(|p| p.id == id) {
+                pose.position = actor.home;
+                pose.heading = 0.;
+            }
+        }
+        next
+    }
+    /// A record in which a roaming monster stands in another one (saves of
+    /// builds before 0.142.0-rc30 may hold that): the roaming one is at its
+    /// home.
+    pub fn untangled(&self, area: Option<&Definition>) -> Self {
+        let Some(area) = area.filter(|_| self.enabled) else {
+            return *self;
+        };
+        let mut next = *self;
+        for i in 0..next.count {
+            let pose = next.poses[i];
+            let Some(actor) = area.actor(pose.id) else {
+                continue;
+            };
+            if pose.phase != Phase::Ready || next.at_home(actor) {
                 continue;
             }
             let body = BodyObstacle {
-                feet: actor.home,
+                feet: pose.position,
                 radius: actor.radius,
                 height: actor.height,
             };
-            if !body.blocks(player) && !fixed.iter().any(|b| overlaps(body, *b)) {
-                pose.position = actor.home;
-                pose.heading = 0.;
+            let tangled = next.poses[..next.count].iter().any(|o| {
+                o.id != pose.id
+                    && o.phase != Phase::Defeated
+                    && area.actor(o.id).is_some_and(|a| {
+                        overlaps(
+                            body,
+                            BodyObstacle {
+                                feet: o.position,
+                                radius: a.radius,
+                                height: a.height,
+                            },
+                        )
+                    })
+            });
+            if tangled {
+                next.poses[i].position = actor.home;
+                next.poses[i].heading = 0.;
             }
         }
         next
@@ -2500,6 +2560,63 @@ mod tests {
         assert!(blocked.x < -0.2 && blocked.x > -1., "{blocked:?}");
         let open = run(&[]);
         assert!(open.distance(player) <= STOP + 0.01, "{open:?}");
+    }
+    /// A save sends roaming monsters home, but not into one that stays, nor
+    /// one into another that could not go; and a save in which two stand in
+    /// one place (earlier builds wrote those) loads, with the roaming one at
+    /// its home.
+    #[test]
+    fn a_save_never_puts_one_monster_into_another() {
+        let one = area();
+        let actor = |id: u32, x: f32| Actor {
+            id,
+            source_row: id,
+            name: format!("Bat {id}"),
+            home: Vec3::new(x, one.actor(17).unwrap().home.y, 0.),
+            ..one.actor(17).unwrap().clone()
+        };
+        let area = Definition::new_with_spawn(
+            one.binding(),
+            vec![actor(17, 0.), actor(18, 3.), actor(19, 6.)],
+            Vec3::new(20., 0., 20.),
+        )
+        .unwrap();
+        let world = CollisionWorld::new([
+            [[-40., 0., -40.], [40., 0., 40.], [40., 0., -40.]],
+            [[-40., 0., -40.], [-40., 0., 40.], [40., 0., 40.]],
+        ]);
+        let player = Vec3::new(20., 0., 20.);
+        let population = Population::new(&area);
+        let mut motion = Motion::from_population(&area, &population, None);
+        let home = |id: u32| area.actor(id).unwrap().home;
+        // 17 goes home and is standing where 18 lives; 18 has roamed to
+        // where 19 lives; 19 is out too.
+        let put = |m: &mut Motion, id: u32, phase: Phase, at: Vec3| {
+            let pose = m.poses.iter_mut().find(|p| p.id == id).unwrap();
+            (pose.phase, pose.position, pose.moved) = (phase, at, phase != Phase::Ready);
+        };
+        put(&mut motion, 17, Phase::Returning, home(18));
+        put(&mut motion, 18, Phase::Ready, home(19));
+        put(&mut motion, 19, Phase::Ready, home(19) + Vec3::Z * 3.);
+        let saved = motion.settled(Some(&area), player);
+        let at = |m: &Motion, id: u32| m.pose(id).unwrap().position;
+        assert_eq!(at(&saved, 18), home(19), "its home is taken");
+        assert_eq!(at(&saved, 19), home(19) + Vec3::Z * 3., "and so is this");
+        assert_eq!(saved.untangled(Some(&area)), saved, "nothing to part");
+        // With nobody in the way they all go home.
+        put(&mut motion, 17, Phase::Ready, home(17));
+        let saved = motion.settled(Some(&area), player);
+        assert_eq!((at(&saved, 18), at(&saved, 19)), (home(18), home(19)));
+        // An earlier build's save: 18 roamed to where 19 is at home.
+        put(&mut motion, 19, Phase::Ready, home(19));
+        motion
+            .validate_scene(&area, &population, None, &world, player)
+            .unwrap();
+        let parted = motion.untangled(Some(&area));
+        assert_eq!((at(&parted, 18), at(&parted, 19)), (home(18), home(19)));
+        parted
+            .validate_scene(&area, &population, None, &world, player)
+            .unwrap();
     }
     /// rc19 testers' report: the Gusgen Mines were "unavailable". A home the
     /// standing rule takes (feet within 0.1 of the floor) and the walking

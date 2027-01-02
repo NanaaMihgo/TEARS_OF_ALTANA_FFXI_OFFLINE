@@ -969,7 +969,20 @@ pub(super) fn validate_checkpoint(
                 .into(),
         );
     }
-    if held != crate::toau_missions::expected_keys(cp.aht.completed())? {
+    let mut expected = crate::toau_missions::expected_keys(cp.aht.completed())?;
+    // What the mission in progress has handed over already, step by step.
+    for b in crate::story_beats::of(crate::story_beats::Line::AhtUrhgan, cp.aht.completed()) {
+        if cp.aht.beats() & (1 << b.bit) != 0 {
+            for k in &b.takes {
+                expected.take(*k);
+            }
+            for k in &b.gives {
+                expected.grant(*k);
+            }
+        }
+    }
+    expected.take(crate::key_items::KeyItem::JodysAcid);
+    if held != expected {
         return Err(
             "Saved Treasures of Aht Urhgan key items disagree with mission progress; preserve save"
                 .into(),

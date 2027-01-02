@@ -90,7 +90,7 @@ impl Conversation {
         !npc.pages.is_empty() && Self::near(world, player, npc)
     }
     /// Whether `player` stands within `npc`'s reach and sees it.
-    pub(crate) fn near(world: &CollisionWorld, player: Vec3, npc: &Npc) -> bool {
+    pub fn near(world: &CollisionWorld, player: Vec3, npc: &Npc) -> bool {
         // re750: a town NPC at its retail spot answers at the server's
         // reach (`lsb_npcs::talk_reach`), every other NPC at 2.5 m.
         npc.position.distance_squared(player)

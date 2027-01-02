@@ -910,7 +910,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
     // nation rank 6, the San d'Oria permit, Trion not yet learned.
     if (zone, actor) == (trust::TRION_DOOR_ZONE, trust::TRION_DOOR) {
         let mut record = state.trust;
-        if !trust::trion_teachable(state.nation_rank(), &record) {
+        if !trust::trion_teachable(state.own_rank(), &record) {
             return false;
         }
         record.learn(trust::TRION);
@@ -963,7 +963,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
             log(state, [Event::Refused(CIPHER_NEEDS_PERMIT)]);
         }
     }
-    let rank3 = i32::from(state.nation_rank() >= 3);
+    let rank3 = i32::from(state.own_rank() >= 3);
     let params = [0, 0, 0, 0, 0, 0, 0, rank3];
     let mut record = state.trust;
     let before = record;
@@ -1044,9 +1044,7 @@ pub(super) fn talk(state: &mut State, actor: u32) -> bool {
                 trust::Needs::AnyPermit => record.permit(),
                 trust::Needs::Nation(n) => record.status(n) == Status::Completed,
             };
-            if permitted
-                && state.nation_rank() >= t.rank
-                && t.after.iter().all(|s| record.learned(*s))
+            if permitted && state.own_rank() >= t.rank && t.after.iter().all(|s| record.learned(*s))
             {
                 record.learn(t.spell);
                 events.push(learned(state, t.spell));

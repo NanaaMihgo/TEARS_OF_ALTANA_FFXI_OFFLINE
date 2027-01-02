@@ -151,7 +151,7 @@ const RINGS: [Step; 8] = [
     st(
         "8-2",
         "The Jester Who'd Be King",
-        Trigger::Talk(&[talk(RUKUSUSU_FEIYIN, 22)]),
+        Trigger::Talk(&[talk(RUKUSUSU_DOOR, 22), talk(RUKUSUSU_FEIYIN, 22)]),
         NONE,
         Outcome::Always,
         "Find Minister Rukususu in Fei'Yin for the Rhinostery's ring.",

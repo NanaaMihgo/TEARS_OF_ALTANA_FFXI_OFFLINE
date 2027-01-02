@@ -1414,10 +1414,10 @@ const BASTOK_3: [Step; 33] = {
         Step {
             mission: "3-3",
             title: "Jeuno",
-            trigger: Trigger::Talk(&[talk(GOGGEHN, 38)]),
+            trigger: Trigger::Talk(&[talk(BASTOK_EMBASSY, 38)]),
             params: NONE,
             outcome: Outcome::Always,
-            journal: "Return to Goggehn at the Bastokan Embassy in Ru'Lude Gardens.",
+            journal: "Return to the door of the Bastokan Embassy in Ru'Lude Gardens.",
             log: "Mission complete: Jeuno. You are now Bastok rank 4 and posted to the Jeuno embassy.",
             reminders: &[talk(GOGGEHN, 139)],
             evidence: "243/38 (Door:Bastokan Emb., Altair) msgs 10034-10049",
@@ -2217,10 +2217,10 @@ const WINDURST_3: [Step; 13] = [
     Step {
         mission: "3-3",
         title: "A New Journey",
-        trigger: Trigger::Talk(&[talk(PAKH_JATALFIH, 40)]),
+        trigger: Trigger::Talk(&[talk(WINDURST_EMBASSY, 40)]),
         params: NONE,
         outcome: Outcome::Always,
-        journal: "Return to Pakh Jatalfih at the Windurstian Embassy in Ru'Lude Gardens.",
+        journal: "Return to the door of the Windurstian Embassy in Ru'Lude Gardens.",
         log: "Mission complete: A New Journey. You are now Windurst rank 4 and posted to the Jeuno embassy.",
         reminders: &[talk(PAKH_JATALFIH, 141)],
         evidence: "243/40 (Door:Windurstian Emb., Heimji-Keimji) msgs 10035-10050",
@@ -4035,6 +4035,9 @@ pub const SEDAL_GODJAL: Npc = npc(149, 0x1d3, "Sedal-Godjal");
 pub const SHANTOTTO: Npc = npc(239, 0x01a, "Shantotto");
 /// Fei'Yin (204): Minister Rukususu (event 22's pose).
 pub const RUKUSUSU_FEIYIN: Npc = npc(204, 0x1b8, "Rukususu").at([-194.2, 0.0, 189.9]);
+/// The Cermet Door (`_no4`) of the room they work in, where Windurst 8-2's
+/// scene begins.
+pub const RUKUSUSU_DOOR: Npc = npc(204, 0x1a5, "Cermet Door").at([-184.5, 0.0, 190.0]);
 /// Outer Horutoto Ruins (194): the Cracked Wall of the northwest tower;
 /// Inner Horutoto Ruins (192): the Dark Dungeon's Gate of Darkness; the
 /// Boyahda Tree (153): the Mandragora Warden that holds Zonpa-Zippa. Each
@@ -4251,7 +4254,7 @@ const WINDURST_8: [Step; 17] = [
     st(
         "8-2",
         "The Jester Who'd Be King",
-        Trigger::Talk(&[talk(RUKUSUSU_FEIYIN, 22)]),
+        Trigger::Talk(&[talk(RUKUSUSU_DOOR, 22), talk(RUKUSUSU_FEIYIN, 22)]),
         NONE,
         Outcome::Always,
         "Find Minister Rukususu in Fei'Yin for the Rhinostery's ring.",
@@ -4776,7 +4779,7 @@ pub const RANK_FIVE_WIRED: bool = true;
 
 /// Talks while any step of a line is pending that answer "one mission at a
 /// time" from the guards (played when the step names no reminder for them).
-const BUSY: [(Nation, &[Talk]); 2] = [
+pub const BUSY: [(Nation, &[Talk]); 2] = [
     (Nation::Bastok, &BASTOK_BUSY),
     (Nation::Windurst, &WINDURST_BUSY),
 ];
@@ -5767,7 +5770,9 @@ mod tests {
         // The ambassador is found behind his door (no fight: the owned
         // events order none).
         assert_eq!(talk_cue(n, 3, true, 30, ALTAIR_DOOR.id).unwrap().event, 1);
-        assert_eq!(talk_cue(n, 3, true, 31, GOGGEHN.id).unwrap().event, 38);
+        let end = talk_cue(n, 3, true, 31, BASTOK_EMBASSY.id).unwrap();
+        assert_eq!(end.event, 38);
+        assert_eq!(talk_cue(n, 3, true, 31, GOGGEHN.id).unwrap().event, 139);
         assert_eq!(next_step(l3, true, 32), None);
     }
 
@@ -5837,7 +5842,9 @@ mod tests {
         );
         assert_eq!(talk_cue(n, 3, true, 10, HEIMJI_DOOR.id).unwrap().event, 2);
         assert_eq!(talk_cue(n, 3, true, 9, PAKH_JATALFIH.id).unwrap().event, 43);
-        let last = talk_cue(n, 3, true, 11, PAKH_JATALFIH.id).unwrap();
+        let back = talk_cue(n, 3, true, 11, PAKH_JATALFIH.id).unwrap();
+        assert_eq!((back.zone, back.event), (243, 141));
+        let last = talk_cue(n, 3, true, 11, WINDURST_EMBASSY.id).unwrap();
         assert_eq!((last.zone, last.event), (243, 40));
         assert_eq!(next_step(line(n, 3).unwrap(), true, 12), None);
         // Windurst 2-3: San d'Oria first ends in Waughroon Shrine; Bastok

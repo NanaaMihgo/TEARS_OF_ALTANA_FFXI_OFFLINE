@@ -215,6 +215,11 @@ impl State {
             other => other,
         })
     }
+    /// The character's rank in its own nation, whichever that is (0 without
+    /// one). [`Self::nation_rank`] is San d'Oria's alone.
+    pub fn own_rank(&self) -> u8 {
+        self.citizen_rank().map_or(0, |(_, rank)| rank)
+    }
     /// The rank points held.
     pub fn rank_bar(&self) -> u16 {
         self.conquest.rank().map_or(0, |(bar, _)| bar)

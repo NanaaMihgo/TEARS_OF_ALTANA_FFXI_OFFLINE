@@ -581,9 +581,7 @@
 # stands while wanted. The Sluice Surveyor is not kept.
 # Peace for the Spirit: the two monsters stand while wanted and yield the coin
 # and the nail puller; its last scene plays on arriving in Northern San d'Oria.
-# Prelude of Black and White: LandSandBoat asks for the holy water and a pair
-# of Moccasins (item 12995, not an item the engine has); the engine asks for the
-# holy water only. Pieuje's Decision: Fei'Yin's scene plays on arriving there
+# Pieuje's Decision: Fei'Yin's scene plays on arriving there
 # from anywhere; the knight stands while wanted and yields the mask.
 # Dark Knight's quests (ENGINE-AUTHORED): their monsters stand while wanted
 # instead of being called with a Yagudo cherry, a darksteel ingot, each other's
@@ -731,8 +729,7 @@
 # stands while wanted; lines an NPC only repeats are not steps; rewards the
 # engine has no item for are left out (Acting in Good Faith).
 # Cid's Secret, Love and Ice and Curses Foiled Again 2 (written by hand from
-# their scripts; ENGINE-AUTHORED): Hilda asks for no Rolanberry (874 CE), an
-# item the engine cannot supply; Love and Ice does not ask for the carrier
+# their scripts; ENGINE-AUTHORED): Love and Ice does not ask for the carrier
 # pigeon's letter; Hiwon-Biwon's lock of hair rides in the quest pouch.
 # Town quests generated from LandSandBoat's scripts (ENGINE-AUTHORED): each
 # is its steps in the order of its progress counter; a monster called at a spot
@@ -1074,10 +1071,7 @@
 # Mysteries of Beadeaux II is begun by Mysteries of Beadeaux I's own event in LandSandBoat,
 # one event flagging both: here it may be handed in once the first is begun. The Quadav Charm
 # (495) and the Quadav Augury Shell (494) fall from Beadeaux's notorious Quadavs.
-# The Rescue keeps its door scene without the Quadav Charm (495) traded there, for the
-# same reason, and its Trader's Sack key item is not kept. Rat Race keeps the fish it
-# trades but not the Imperial Bronze Piece (2184), which the engine lists and nothing
-# supplies. Its last step pays LandSandBoat's reward (`quest.reward`: two Imperial Gold,
+# The Rescue's Trader's Sack key item is not kept. Rat Race's last step pays LandSandBoat's reward (`quest.reward`: two Imperial Gold,
 # two Imperial Mythril and three Imperial Silver Pieces) as a `gift`.
 # Borghertz's Warring, Borghertz's Striking, Borghertz's Healing, Borghertz's Sorcerous,
 # Borghertz's Vermillion, Borghertz's Sneaky, Borghertz's Stalwart, Borghertz's Shadowy Hands
@@ -1406,8 +1400,7 @@
 # out (the engine has no such item). The Quadav Charm (495) and Quadav Augury Shell
 # (494) keep Mysteries of Beadeaux I and II out: the shop layer refuses both items
 # (area_shop::refused_item), so the quest-supply rule may not sell them, and the
-# notorious Quadavs LandSandBoat gives them to are not placed. The Rescue's door
-# scene stays without its charm trade for the same reason. Every event was run
+# notorious Quadavs LandSandBoat gives them to are not placed. Every event was run
 # with event_run against the build's events.cache and ends (PASS).
 # Making the Grade, All at Sea, The Amazin Scorpio, Toraimarai Turmoil, Tuning In
 # and The Kind Cardian
@@ -2153,7 +2146,7 @@ quest	0	88	Prelude of Black and White	50	-	0:87	0	0	40	-	-	-
 job	3
 artifact	3	6
 step	233	_6h1	551	-	any
-step	231	Narcheral	691	1097x1	any
+step	231	Narcheral	691	1097x1 12995x1	any
 quest	0	89	Pieujes Decision	50	-	0:88	0	0	60	223	-	-
 job	3
 artifact	3	3
@@ -2824,7 +2817,7 @@ step	231	Eperdur	680	-	any
 quest	1	26	Cids Secret	0	1:4	-	0	1	30	-	13570	-
 step	237	Cid	507	-	any
 step	236	Hilda	132	-	any
-step	236	Hilda	133	-	any
+step	236	Hilda	133	4530x1	any
 step	237	Cid	509	-	any
 quest	1	43	Love and Ice	0	1:5	1:0	0	1	120	102	17356	-
 step	236	Carmelo	185	-	any
@@ -2922,7 +2915,7 @@ gift	553x1
 step	235	Horatius	101	553x1	any
 quest	4	23	The Rescue	0	4:1	-	5000	4	30	180	-	403
 step	248	Thunder_Hawk	80	-	any
-step	147	_43b	1000	-	any
+step	147	_43b	1000	495x1	any
 step	248	Thunder_Hawk	81	-	any
 quest	1	9	A Foremans Best Friend	0	-	-	0	1	60	-	-	-
 step	236	Gudav	110	-	any
@@ -2948,7 +2941,7 @@ step	238	Moreno-Toeno	440	847x1 4368x1	any
 quest	6	66	Rat Race	0	-	-	0	-	0	-	-	-
 step	53	Kakkaroon	308	-	any
 step	50	Nadee_Periyaha	849	-	any
-step	50	Cacaroon	850	-	any
+step	50	Cacaroon	850	2184x1	any
 step	53	Ququroon	309	-	any
 step	53	Ququroon	310	5455x1 5453x1 5136x1 5456x1 5454x1	any
 gift	5595x1

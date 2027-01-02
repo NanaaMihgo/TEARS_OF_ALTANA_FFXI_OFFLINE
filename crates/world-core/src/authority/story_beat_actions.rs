@@ -70,6 +70,19 @@ impl State {
             .map(|b| b.text)
     }
 
+    /// The beats `line` is open at now (none while its mission in progress is
+    /// not played by beats).
+    pub fn story_open(&self, line: Line) -> Vec<&'static Beat> {
+        open(self, line)
+    }
+
+    /// Whether a mission battlefield of an expansion line is under way.
+    pub fn battlefield_open(&self) -> bool {
+        Line::ALL
+            .into_iter()
+            .any(|line| active_field(self, line).is_some())
+    }
+
     /// Whether the sea's ways are the client's own zone lines, walked.
     pub fn sea_on_foot(&self) -> bool {
         on(self, Line::Promathia)
@@ -245,7 +258,7 @@ fn carry_out(state: &mut State, b: &'static Beat) -> Result<bool, String> {
     let item = b
         .item
         .filter(|_| b.gives.is_empty() || !b.gives.iter().all(|k| state.key_items.has(*k)));
-    let asks = b.rank > state.nation_rank()
+    let asks = b.rank > state.own_rank()
         || b.needs.iter().any(|k| !state.key_items.has(*k))
         || b.pay > state.wallet.gil()
         || item.is_some_and(|i| super::quest_log_actions::held(state, i) == 0);

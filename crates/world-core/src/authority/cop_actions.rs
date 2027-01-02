@@ -1204,10 +1204,11 @@ pub(super) fn validate_checkpoint(
         );
     }
     let has = |bit| cp.cop.has(bit);
+    // The path ends with the report to Cid, some steps after its win
+    // (`crate::story_beats`).
     if (has(LOUVERANCE_LEVER) && !has(LOUVERANCE_MET))
-        || (has(LOUVERANCE_PATH) && !has(LOUVERANCE_LEVER))
-        || has(LOUVERANCE_PATH) != cp.cop_battlefields.won(century)
-        || (open && !has(LOUVERANCE_LEVER))
+        || (has(LOUVERANCE_PATH) && !cp.cop_battlefields.won(century))
+        || ((open || cp.cop_battlefields.won(century)) && !has(LOUVERANCE_LEVER))
     {
         return Err("Saved Louverance's path disagrees with its battlefield; preserve save".into());
     }
@@ -1304,7 +1305,8 @@ pub(super) fn validate_checkpoint(
     // 8-4 Dawn's fight (27Q): its record (a win or an open fight) exists
     // only where Empyreal Paradox does. A completed Dawn holds exactly one
     // of its two wins (both are late battlefields), and an open fight is
-    // never beside an authored win.
+    // never beside an authored win. Dawn goes on after its win
+    // (`crate::story_beats`), which may be held while it does.
     let paradox = crate::cop_missions::PARADOX_BATTLEFIELD;
     if !reach.paradox() && (fields.won(paradox) || fields.active_index() == Some(paradox)) {
         return Err(
@@ -1314,7 +1316,8 @@ pub(super) fn validate_checkpoint(
     }
     let dawn_wins = usize::from(fields.won(dawn)) + usize::from(fields.won(paradox));
     if (cp.cop.completed() > crate::cop_missions::DAWN && dawn_wins != 1)
-        || (cp.cop.completed() <= crate::cop_missions::DAWN && dawn_wins != 0)
+        || (cp.cop.completed() == crate::cop_missions::DAWN && dawn_wins > 1)
+        || (cp.cop.completed() < crate::cop_missions::DAWN && dawn_wins != 0)
     {
         return Err("Saved 8-4 Dawn wins disagree with its completion; preserve save".into());
     }
@@ -1322,7 +1325,8 @@ pub(super) fn validate_checkpoint(
     if !crate::cop_missions::path_bits_in_order(cp.cop.branches())
         || (touched(HEAD_WIND_BATTLEFIELD) && !has(ULMIA_YORAN))
         || (touched(FLAMES_BATTLEFIELD) && !fields.won(HEAD_WIND_BATTLEFIELD))
-        || has(ULMIA_PATH) != fields.won(FLAMES_BATTLEFIELD)
+        // The path ends with the report to Cid after its last win.
+        || (has(ULMIA_PATH) && !fields.won(FLAMES_BATTLEFIELD))
     {
         return Err(
             "Saved three paths disagree with their talks or battlefields; preserve save".into(),
