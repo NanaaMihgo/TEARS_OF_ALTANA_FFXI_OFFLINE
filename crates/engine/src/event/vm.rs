@@ -951,10 +951,12 @@ impl Player {
             } else {
                 a.wrapping_div(b)
             }),
+            // A step along a heading in the (x, z) plane: the client negates
+            // the sine, as a heading's direction is (cos, -sin).
             (0x16 | 0x17, _) => {
                 let (a, radius) = (w!(3), w!(5));
                 let f = if op == 0x16 {
-                    angle(a).sin()
+                    -angle(a).sin()
                 } else {
                     angle(a).cos()
                 };

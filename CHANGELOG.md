@@ -132,7 +132,19 @@ game data.
 - `/missions`, `/quests` and `/titles` open the journal at that tab.
 - The quest tracker leads to the person a San d'Oria mission step sends you to,
   not to the place the next mission is about.
-- A game saved while a geyser of Dangruf Wadi throws you up can be loaded again.
+- The geysers of Dangruf Wadi set you down on their ledges again. They threw you
+  to the wrong side and you fell back. The same fault moved somebody to the
+  wrong side in other scenes, too.
+- A game saved while one of them throws you up can be loaded again.
+- Alter egos that ask for a nation rank look at your own nation's, not at San
+  d'Oria's.
+- A game saved while two monsters stood in one place loads.
+- Talking could stop the game with an error when nobody near had anything to
+  say until that moment.
+- Bastok 3-3 and Windurst 3-3 end at the door of the embassy, and Windurst 8-2
+  begins at the Cermet Door.
+- Cid's Secret, The Rescue, Prelude of Black and White and Rat Race ask for the
+  items the original asks for.
 - Key Items has its own entry in the main menu and lists every key item you hold.
 - The mouse wheel scrolls the journal, Key Items, Tutorial and Records of
   Eminence windows.

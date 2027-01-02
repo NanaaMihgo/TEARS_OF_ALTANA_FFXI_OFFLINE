@@ -31,21 +31,21 @@ pub const GEYSERS: [Geyser; 3] = [
         zone: 191,
         low: Vec3::new(-133.5, -4., 132.6),
         high: Vec3::new(-132.7, -2., 133.8),
-        landing: Vec3::new(-136.7, 0.5, 128.6),
+        landing: Vec3::new(-136.7, 0.5, 137.7),
         ticks: 68,
     },
     Geyser {
         zone: 191,
         low: Vec3::new(-213.5, -4., 92.6),
         high: Vec3::new(-212.7, -2., 94.),
-        landing: Vec3::new(-215., 0.4, 90.8),
+        landing: Vec3::new(-215., 0.4, 95.7),
         ticks: 82,
     },
     Geyser {
         zone: 191,
         low: Vec3::new(-67.3, -4., 532.8),
         high: Vec3::new(-66.3, -2., 534.),
-        landing: Vec3::new(-64.2, 0.4, 531.6),
+        landing: Vec3::new(-64.2, 0.4, 535.),
         ticks: 82,
     },
 ];
@@ -139,6 +139,8 @@ mod tests {
             assert_eq!(under(g.zone, feet), Some(i));
             assert_eq!(erupting(g.zone, feet), Some(i));
             assert_eq!(under(g.zone, g.landing), None, "it does not repeat");
+            // The ledges lie north of their shafts.
+            assert!(g.landing.z > g.high.z, "{i}");
             assert_eq!(under(g.zone + 1, feet), None);
             let mut flight = Flight::start(i, feet);
             let (mut last, mut top) = (feet, feet.y);

@@ -665,6 +665,39 @@ fn runs_a_scripted_event_to_its_end() {
     assert!(p.notes().is_empty(), "{:?}", p.notes());
 }
 
+/// A step along a heading, as the geysers of Dangruf Wadi move the player: the
+/// z part has the sine's sign turned round, as a heading's direction has.
+#[test]
+fn a_step_along_a_heading_goes_to_its_side() {
+    let mut code = vec![0x00];
+    let main = code.len() as u16;
+    // x = cos(a) * 2000, z = sine step(a) * 2000, then a warp there.
+    for (op, slot) in [(0x17u8, 0u16), (0x16, 1)] {
+        code.push(op);
+        for v in [slot, 0x8000, 0x8001] {
+            code.extend(le16(v));
+        }
+    }
+    code.push(0x37);
+    for v in [0u16, 1, 0x8002, 0x8000] {
+        code.extend(le16(v));
+    }
+    code.extend([0x1C]);
+    code.extend(le16(0x8003));
+    code.push(0x21);
+    // An eighth of a turn.
+    let player = block(
+        PLAYER_ACTOR,
+        &[(0, 0xFFFF), (main, 503)],
+        &[512, 2000, 0, 60],
+        &code,
+    );
+    let mut p = Player::start(data(vec![player]), 503, setup()).unwrap();
+    p.step(1. / 60., &flat);
+    let at = p.actor(PLAYER_ACTOR).unwrap().position;
+    assert!((at - Vec3::new(1.414, 0., -1.414)).length() < 2e-3, "{at}");
+}
+
 #[test]
 fn event_request_duplicate_tags_advance_without_restarting_or_waiting() {
     let mut code = vec![0];
