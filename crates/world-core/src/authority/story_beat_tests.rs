@@ -125,11 +125,9 @@ fn earned(h: &mut Authority, line: Line, step: u8) {
                     s.cop_battlefields.resolve(Won);
                 }
             }
-            Line::AhtUrhgan if !s.aht_battlefields.won(i) => {
-                if !AhtUrhgan::LATE.contains(&i) {
-                    assert!(s.aht_battlefields.enter(i), "{}", b.name);
-                    s.aht_battlefields.resolve(Won);
-                }
+            Line::AhtUrhgan if !s.aht_battlefields.won(i) && !AhtUrhgan::LATE.contains(&i) => {
+                assert!(s.aht_battlefields.enter(i), "{}", b.name);
+                s.aht_battlefields.resolve(Won);
             }
             _ => {}
         }

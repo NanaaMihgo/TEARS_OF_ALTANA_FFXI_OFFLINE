@@ -131,7 +131,8 @@ game data.
   group shows how many are under way.
 - `/missions`, `/quests` and `/titles` open the journal at that tab.
 - The quest tracker leads to the person a San d'Oria mission step sends you to,
-  not to the place the next mission is about.
+  not to the place the next mission or the one just reported is about. In Bat
+  Hunt it points at the Tombstone while that is what is missing.
 - The geysers of Dangruf Wadi set you down on their ledges again. They threw you
   to the wrong side and you fell back. The same fault moved somebody to the
   wrong side in other scenes, too.

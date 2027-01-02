@@ -118,6 +118,12 @@ fn find_whole(text: &str, name: &str) -> Option<usize> {
         .find(|at| whole(text, *at, name))
 }
 
+/// The sentence of `text` that says what is still to be done "before
+/// reporting" (`nation_mission`'s hand-in rules), if it has one.
+fn missing(text: &str) -> Option<&str> {
+    text.split(". ").find(|s| s.contains("before reporting"))
+}
+
 /// The areas `text` names, in the order it names them.
 pub fn zones_in(text: &str) -> Vec<u16> {
     let mut found: Vec<(usize, usize, u16)> = Vec::new();
@@ -137,6 +143,18 @@ pub fn zones_in(text: &str) -> Vec<u16> {
         }
     }
     out
+}
+
+/// The mission's own of the tomb's two Tombstones: the one in the open for Bat
+/// Hunt, the one behind the Heavy Stone Door for the king's book.
+fn tombstone(text: &str) -> Option<Who> {
+    use crate::nation_mission::{royal, TOMBSTONE};
+    if text.contains("the inner Tombstone") {
+        return Some(Who::Id(royal::TOMB));
+    }
+    missing(text)
+        .is_some_and(|t| t.contains("Tombstone"))
+        .then_some(Who::Id(TOMBSTONE))
 }
 
 /// People and places the San d'Oria mission text names without their area
@@ -182,6 +200,12 @@ pub fn destinations(text: &str) -> Vec<u16> {
             _ => {}
         }
     }
+    // What is done already is no way to go: "Your report on King Ranperre's
+    // Tomb has been recorded. Speak with Endracion for ...".
+    let plain: String = plain
+        .split_inclusive(". ")
+        .filter(|s| !s.trim_end().ends_with("recorded."))
+        .collect();
     let first = plain.split_inclusive(". ").next().unwrap_or_default();
     let lead = first.trim_start().to_lowercase();
     if ["walk ", "travel ", "go through "]
@@ -390,6 +414,14 @@ fn nation(state: &State) -> Option<Hint> {
 }
 
 fn san_doria(state: &State) -> Option<Hint> {
+    let mut hint = san_doria_text(state)?;
+    if let Some(who) = tombstone(&hint.text) {
+        hint.who = who;
+    }
+    Some(hint)
+}
+
+fn san_doria_text(state: &State) -> Option<Hint> {
     let hint = |title: String, text: &str, active| {
         Some(from_text(Topic::Nation, title, text.to_owned(), active))
     };
@@ -785,9 +817,11 @@ pub fn nearest<'a>(state: &'a State, hint: &Hint) -> Option<&'a Npc> {
             .eq_ignore_ascii_case(&name.replace('_', " "))
             .then_some(0),
         Who::Holding(name) => (!name.is_empty() && n.name.contains(name.as_str())).then_some(0),
-        Who::InText => (n.name.len() >= 4)
-            .then(|| find_whole(&hint.text, &n.name))
-            .flatten(),
+        // What is still missing comes before how the mission was told.
+        Who::InText if n.name.len() >= 4 => missing(&hint.text)
+            .and_then(|t| find_whole(t, &n.name))
+            .or_else(|| find_whole(&hint.text, &n.name).map(|at| at + 1000)),
+        Who::InText => None,
     };
     state
         .npcs
@@ -833,11 +867,38 @@ mod tests {
             ),
             [230, 190]
         );
+        // Nor does what the report before was about.
+        assert_eq!(
+            destinations(
+                "Your report on King Ranperre's Tomb has been recorded. Speak with \
+                 Endracion for Save the Children, then see Arnau in the Northern \
+                 San d'Oria Cathedral."
+            ),
+            [230, 231]
+        );
         // Where the person comes after the place, the place is first.
         assert_eq!(
             destinations("Hunt in West Ronfaure, then return to Endracion."),
             [100]
         );
+    }
+    #[test]
+    fn what_is_missing_before_the_report_is_found_first() {
+        let text = "Go through East Ronfaure to King Ranperre's Tomb. Hunt Ding Bats from \
+                    18:00 to 06:00 and investigate the Tombstone. Examine the Tombstone \
+                    before reporting";
+        let missing = missing(text).unwrap();
+        assert!(find_whole(missing, "Tombstone").is_some());
+        assert!(find_whole(missing, "Ding Bats").is_none());
+        assert!(super::missing("Hunt Ding Bats and investigate the Tombstone.").is_none());
+        // The tomb has two Tombstones; each mission means its own.
+        use crate::nation_mission::{royal, TOMBSTONE};
+        assert_eq!(tombstone(text), Some(Who::Id(TOMBSTONE)));
+        assert_eq!(
+            tombstone("Examine the inner Tombstone to obtain the Ancient San d'Orian book."),
+            Some(Who::Id(royal::TOMB))
+        );
+        assert_eq!(tombstone("Bring Orcish Mail Scales."), None);
     }
     #[test]
     fn a_text_names_its_areas_in_order_and_whole() {
