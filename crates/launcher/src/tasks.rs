@@ -148,7 +148,7 @@ impl Ctx {
         cmd.stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        let mut child = cmd.spawn().map_err(|e| {
+        let mut child = start(&mut cmd).map_err(|e| {
             format!(
                 "could not start {}: {e}",
                 cmd.get_program().to_string_lossy()
@@ -373,9 +373,8 @@ pub fn start_game(
     let err = out.try_clone().map_err(|e| e.to_string())?;
     let mut cmd = command(inv);
     cmd.stdin(Stdio::null()).stdout(out).stderr(err);
-    let child: Child = cmd
-        .spawn()
-        .map_err(|e| format!("could not start {}: {e}", inv.program.display()))?;
+    let child: Child =
+        start(&mut cmd).map_err(|e| format!("could not start {}: {e}", inv.program.display()))?;
     let pid = child.id();
     let (tx, rx) = channel();
     std::thread::spawn(move || {
@@ -485,6 +484,22 @@ pub fn game_error(path: &Path) -> Option<String> {
         .rev()
         .find(|l| !l.trim().is_empty())
         .map(|l| l.trim().to_string())
+}
+
+/// Start `cmd`. Linux refuses a program file that is still open for writing,
+/// which it also is for a moment in every child another thread starts while
+/// the file is written (an engine just copied into a build): tried again for
+/// two seconds.
+fn start(cmd: &mut Command) -> std::io::Result<Child> {
+    for _ in 0..40 {
+        match cmd.spawn() {
+            Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy => {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            other => return other,
+        }
+    }
+    cmd.spawn()
 }
 
 /// Opens a folder in the system file manager.
@@ -603,6 +618,28 @@ mod tests {
             }
         }
         out
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_program_still_being_written_is_started_once_it_is_closed() {
+        let dir = TestDir::new("busy");
+        std::fs::create_dir_all(dir.path()).unwrap();
+        let program = dir.path().join("engine");
+        std::fs::write(&program, "#!/bin/sh\nexit 7\n").unwrap();
+        let mode = std::os::unix::fs::PermissionsExt::from_mode(0o755);
+        std::fs::set_permissions(&program, mode).unwrap();
+        let open = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&program)
+            .unwrap();
+        let closes = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(200));
+            drop(open);
+        });
+        let code = start(&mut Command::new(&program)).unwrap().wait().unwrap();
+        assert_eq!(code.code(), Some(7));
+        closes.join().unwrap();
     }
 
     #[test]

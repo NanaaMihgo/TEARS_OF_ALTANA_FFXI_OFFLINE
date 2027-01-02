@@ -172,6 +172,8 @@ game data.
   and back.
 - The basement's Cermet Door leads to the side the ambassadors are on.
 - Temper is learned by Red Mages at level 50 and by Paladins at level 75.
+- The launcher tries again when a program it starts is still being written,
+  where it gave up with "text file busy".
 - When the game's world stops on an error, the chat, the log and the launcher
   say what the error was. Please send that line with a report.
 - A save made while resting no longer stops the launcher from moving your saves
