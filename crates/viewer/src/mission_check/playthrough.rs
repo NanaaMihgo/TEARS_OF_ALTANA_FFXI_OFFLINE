@@ -171,6 +171,10 @@ struct Run<'a> {
     /// How deep the search for another way to a place is: an area's far side
     /// may be reached through its neighbour's.
     seeking: u8,
+    /// Whether the way is followed to its very corners.
+    careful: bool,
+    /// Spots the character hung at on its way, by area.
+    barred: Vec<(u16, world_core::collision::BodyObstacle)>,
     /// What is reached on foot from an area's entrances.
     fills: BTreeMap<(u16, [i32; 3]), Reach>,
 }
@@ -418,16 +422,44 @@ impl Run<'_> {
             .filter(|d| d.locked && !doors.is_open(d.id) && !d.is_lever() && !d.is_lid())
             .flat_map(|d| d.obstacles())
             .chain(self.borders(from))
+            .chain(
+                (self.barred.iter())
+                    .filter(|b| b.0 == self.zone())
+                    .map(|b| b.1),
+            )
             .collect()
+    }
+
+    /// Remember that there is no getting on from here toward `to`: the next
+    /// way goes around it, as a player would go around a kerb to its stairs.
+    fn bar(&mut self, to: Vec3) {
+        let at = self.state().player.position;
+        let ahead = (to - at).with_y(0.).normalize_or_zero();
+        let spot = world_core::collision::BodyObstacle {
+            feet: at + ahead * 0.7,
+            radius: 0.3,
+            height: 1.,
+        };
+        self.barred.push((self.zone(), spot));
     }
 
     /// Walk to one of `goals`, opening the doors on the way. The metres
     /// walked, or why it does not work.
     fn walk_to(&mut self, goals: &[Vec3]) -> Result<f32, String> {
+        /// How often a way is looked for around a spot the character hangs at.
+        const AROUND: usize = 10;
         match self.walk_by(goals, false) {
-            Err(why) if why.starts_with("stuck") || why.starts_with("did not") => self
-                .walk_by(goals, true)
-                .map_err(|e| format!("{why}; then {e}")),
+            Err(why) if why.starts_with("stuck") || why.starts_with("did not") => {
+                let mut last = String::new();
+                for _ in 0..AROUND {
+                    match self.walk_by(goals, true) {
+                        Err(e) if e.starts_with("stuck") => last = e,
+                        Err(e) => return Err(format!("{why}; then {e}")),
+                        walked => return walked,
+                    }
+                }
+                Err(format!("{why}; then {last}"))
+            }
             Err(why) if why.starts_with("no way") && self.seeking < 2 => {
                 self.seeking += 1;
                 let found = self.another_way(goals);
@@ -822,6 +854,7 @@ impl Run<'_> {
             }
         }
         corners.push(goal);
+        self.careful = careful;
         for p in corners {
             self.step_to(p)?;
             if self.host().pending_exit().is_some() {
@@ -835,17 +868,19 @@ impl Run<'_> {
 
     /// Walk straight to `p`, opening a closed door that is in the way.
     fn step_to(&mut self, p: Vec3) -> Result<(), String> {
+        // Half a metre cuts a corner of the way, and may step off narrow stairs.
+        let (near, pace) = if self.careful { (0.2, 0.5) } else { (0.5, 1.) };
         let (mut last, mut stuck) = (self.state().player.position, 0);
         for _ in 0..1800 {
             let at = self.state().player.position;
             let d = p - at;
-            if d.x.hypot(d.z) <= 0.5 || self.host().pending_exit().is_some() {
+            if d.x.hypot(d.z) <= near || self.host().pending_exit().is_some() {
                 return Ok(());
             }
             send(
                 self.host_mut(),
                 Command::Input {
-                    movement: Vec2::Y,
+                    movement: Vec2::Y * pace,
                     yaw: (-d.x).atan2(-d.z),
                 },
             )?;
@@ -876,6 +911,20 @@ impl Run<'_> {
                 }
             }
             if stuck > 180 {
+                // Below where it should be, it fell off; a kerb is in the way.
+                if p.y - at.y < 1.2 {
+                    self.bar(p);
+                }
+                // Back from whatever it hangs at.
+                let back = Command::Input {
+                    movement: Vec2::Y,
+                    yaw: d.x.atan2(d.z),
+                };
+                for _ in 0..12 {
+                    send(self.host_mut(), back)?;
+                    self.host_mut().advance(TICK)?;
+                }
+                self.stop()?;
                 let doors = &self.state().field_doors;
                 let near: Vec<String> = doors
                     .doors()
@@ -1451,6 +1500,8 @@ impl Run<'_> {
         });
         match walked {
             Ok(_) => Ok(()),
+            // Not where it meant to stand, but near enough.
+            Err(_) if person && self.near(id) => Ok(()),
             Err(why) => {
                 self.say(format!(
                     "PLACED beside {name} at {at:.1} in area {}: {why}",
@@ -1891,6 +1942,58 @@ impl Run<'_> {
         self.say(format!("NOTE rank {rank} was given by the tool"));
         self.arrived()
     }
+    /// The rank points the next mission was refused for since `from`.
+    fn points_wanted(&self, from: u64) -> Option<u16> {
+        use world_core::{battle::Kind, conquest::Event};
+        let said = self.state().battle.entries().iter();
+        said.filter(|e| e.sequence >= from)
+            .filter_map(|e| match e.kind {
+                Kind::Conquest(Event::RankWanting { need, .. }) => Some(need),
+                _ => None,
+            })
+            .next_back()
+    }
+    /// Crystals, which the tool gives, handed to a conquest guard of the
+    /// character's nation until `need` rank points are held.
+    fn donate(&mut self, need: u16) -> Result<(), String> {
+        use world_core::{conquest, field_drops, rank_points, warp_network::Choice};
+        let (nation, _) = self.state().citizen_rank().ok_or("no nation")?;
+        let crystal = rank_points::crystals().next().ok_or("no crystal")?;
+        let guards = field_drops::guards().iter();
+        let guard = guards
+            .filter(|g| g.nation == nation && !g.foreign)
+            .find(|g| self.scene_of(g.zone).is_some())
+            .ok_or("no conquest guard")?;
+        if self.zone() != guard.zone {
+            self.warp(guard.zone)?;
+        }
+        for _ in 0..40 {
+            if self.state().rank_bar() >= need {
+                self.say(format!(
+                    "NOTE crystals given by the tool and donated to {}: {} rank points",
+                    guard.name,
+                    self.state().rank_bar()
+                ));
+                return Ok(());
+            }
+            self.host_mut().trusted_give(crystal, 12);
+            self.approach(guard.id, 1.5)?;
+            send(self.host_mut(), Command::SelectTarget(Some(guard.id)))?;
+            send(self.host_mut(), Command::Interact)?;
+            let all = Command::Warp(Choice::Conquest(conquest::DONATE_ALL));
+            if !send(self.host_mut(), all)? {
+                let told = self.heard(self.told().saturating_sub(3));
+                return Err(format!("{} takes none{told}", guard.name));
+            }
+            self.settle(20)?;
+            self.play_scenes()?;
+        }
+        Err(format!(
+            "{} rank points, {need} wanted",
+            self.state().rank_bar()
+        ))
+    }
+
     /// Places to stand within `radius` of `at`, the nearest first.
     fn within(&self, at: Vec3, radius: f32) -> Vec<Vec3> {
         let world = &self.state().collision;
@@ -1948,6 +2051,15 @@ impl Run<'_> {
             send(self.host_mut(), Command::SelectTarget(Some(id)))?;
             let heard = send(self.host_mut(), Command::Interact)?;
             let mut scenes = self.scenes_left_open()?;
+            // The button of a mission fight's entrance, while its text shows.
+            if self.state().conversation.is_open()
+                && send(self.host_mut(), Command::EnterBattlefield)?
+            {
+                self.settle(120)?;
+                // Entering is a step of its own: what counts now is the fight.
+                let entered = mark(&self.host().checkpoint());
+                return self.fights(&entered);
+            }
             // What the G key does in a talk.
             for trade in [
                 Command::HandInNationMission,
@@ -1993,11 +2105,6 @@ impl Run<'_> {
                 if mark(&self.host().checkpoint()) != before {
                     return Ok(());
                 }
-            }
-            if send(self.host_mut(), Command::EnterBattlefield)? {
-                self.settle(120)?;
-                self.fights(before)?;
-                return Ok(());
             }
             if !heard {
                 let s = self.state();
@@ -2077,8 +2184,41 @@ impl Run<'_> {
             if mark(&self.host().checkpoint()) != before {
                 return Ok(());
             }
+            self.make_room()?;
         }
         Err(format!("60 {name} defeated and nothing happened"))
+    }
+
+    /// Loot thrown away while the bag is nearly full, as a player would sell
+    /// it: nothing a mission asks for goes.
+    fn make_room(&mut self) -> Result<(), String> {
+        use world_core::crafting::bag_item;
+        let asked = |item| {
+            let collected = ne::LINES.iter().flat_map(|l| l.steps).any(|t| {
+                matches!(t.trigger, Trigger::Collect { items, .. }
+                    if items.iter().any(|i| bag_item(*i) == Some(item)))
+            });
+            collected || ASKED.iter().any(|(_, i, _)| bag_item(*i) == Some(item))
+        };
+        let bag = &self.state().inventory;
+        let held: Vec<_> = bag.stacks.iter().filter_map(|s| s.item).collect();
+        for item in held {
+            let bag = &self.state().inventory;
+            if bag.used() + 5 <= bag.capacity() {
+                break;
+            }
+            let count = bag.count(item);
+            if count == 0 || asked(item) || bag.equipped_count(item) > 0 {
+                continue;
+            }
+            let thrown = Command::DiscardItem {
+                item,
+                count,
+                expected: count,
+            };
+            send(self.host_mut(), thrown)?;
+        }
+        Ok(())
     }
 
     /// One whole line.
@@ -2114,7 +2254,14 @@ impl Run<'_> {
             let mut done = None;
             for goal in &goals {
                 let told = self.told();
-                match self.attempt(goal, &before) {
+                let mut tried = self.attempt(goal, &before);
+                if let (Ok(false), Some(need)) = (&tried, self.points_wanted(told)) {
+                    tried = match self.donate(need) {
+                        Ok(()) => self.attempt(goal, &before),
+                        Err(e) => Err(format!("the crystals: {e}")),
+                    };
+                }
+                match tried {
                     Ok(true) => {
                         done = Some(goal.clone());
                         break;
@@ -2279,6 +2426,8 @@ pub fn playthrough(
         walked: 0.,
         faults: 0,
         seeking: 0,
+        careful: false,
+        barred: Vec::new(),
         fills: BTreeMap::new(),
     };
     let start = campaign.start();
