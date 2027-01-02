@@ -91,11 +91,21 @@ struct Goal {
 /// The records a mission moves, as text: any difference is progress.
 fn mark(c: &Checkpoint) -> String {
     use world_core::inventory::Item;
-    format!(
+    let all = format!(
         "{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}|{:?}",
         c.nation_mission,
-        // San d'Oria's first missions ask for these, from any of their kind.
-        [Item::OrcishAxe, Item::OrcishMailScales].map(|i| c.inventory.count(i)),
+        // What San d'Oria's missions ask their monsters and the mine for.
+        [
+            Item::OrcishAxe,
+            Item::OrcishMailScales,
+            Item::MineGravel,
+            Item::MythrilSand,
+            Item::ParanaShield,
+            Item::DelkfuttKey,
+            Item::QuadavCharm,
+            Item::QuadavAuguryShell,
+        ]
+        .map(|i| c.inventory.count(i)),
         c.other_nations,
         c.royal_mission,
         c.rank_seven,
@@ -116,7 +126,18 @@ fn mark(c: &Checkpoint) -> String {
         c.rov,
         c.abyssea,
         c.key_items,
-    )
+    );
+    // A battle's clock is no progress.
+    let mut out = String::new();
+    let mut rest = all.as_str();
+    while let Some((head, tail)) = rest.split_once("active: Some((") {
+        let (index, tail) = tail.split_once(',').unwrap_or((tail, ""));
+        out += head;
+        out += "active: Some((";
+        out += index;
+        rest = tail.trim_start_matches(|c: char| c == ' ' || c.is_ascii_digit());
+    }
+    out + rest
 }
 
 /// The lines in which two printed values differ.
@@ -1562,6 +1583,19 @@ impl Run<'_> {
         foes.into_iter().map(|(_, id)| id).collect()
     }
 
+    /// The nearest opponent that stands within `within` metres, in sight or
+    /// not.
+    fn unseen_foe(&self, within: f32) -> Option<u32> {
+        let s = self.state();
+        let at = s.player.position;
+        (s.npcs.iter())
+            .filter(|n| n.position.is_finite() && self.hostile(n.id) && s.npc_visible(n.id))
+            .map(|n| (n.position.distance(at), n.id))
+            .filter(|(d, _)| *d <= within)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, id)| id)
+    }
+
     /// Fight `target` with its HP kept up, until it falls or `done`.
     fn beat(&mut self, target: u32, seconds: f32, before: &str) -> Result<bool, String> {
         let mut spent = 0.;
@@ -1623,7 +1657,23 @@ impl Run<'_> {
             }
             .or_else(|| self.foes(None, 60.).first().copied());
             let Some(target) = target else {
-                break;
+                // Behind a pillar, or across an arena whose fight begins
+                // near them: walk over to it.
+                let waits = {
+                    let s = self.state();
+                    s.arena_wait.is_some() || s.orb_battle.is_some()
+                };
+                let Some(unseen) = self.unseen_foe(if waits { 250. } else { 60. }) else {
+                    break;
+                };
+                let walked = self.approach(unseen, 2.);
+                if self.foes(None, 60.).is_empty() {
+                    if let Err(why) = walked {
+                        return Err(format!("the way to the opponent: {why}"));
+                    }
+                    break;
+                }
+                continue;
             };
             if !self.beat(target, 240., before)? {
                 break;
@@ -1650,24 +1700,65 @@ impl Run<'_> {
                 .story_open(line)
                 .into_iter()
                 .filter(|b| !b.extra)
-                .map(|b| Goal {
-                    zone: b.zone,
-                    act: match b.kind {
-                        sb::Kind::Talk | sb::Kind::Fight(_) if b.actor != 0 => Act::Talk(b.actor),
-                        sb::Kind::Arrive => Act::Arrive,
-                        sb::Kind::Walk(radius) => Act::Spot(b.at, radius),
-                        _ => Act::Spot(b.at, 1.),
-                    },
-                    text: format!("{} {} bit {}: {}", line.name(), b.step, b.bit, b.text),
-                    items: b.item.into_iter().collect(),
-                    gil: b.pay,
-                    rank: b.rank,
+                .map(|b| {
+                    // The Shaft Entrance: Tarnotik of Oldton Movalpolos brings
+                    // the character there for a Snow Lily.
+                    if b.zone == 13 && self.zone() != 13 {
+                        return Goal {
+                            zone: 11,
+                            act: Act::Talk(0x0100_b0d8),
+                            text: format!("{} {} bit {}: Tarnotik", line.name(), b.step, b.bit),
+                            items: vec![1725],
+                            gil: 0,
+                            rank: 0,
+                        };
+                    }
+                    Goal {
+                        zone: b.zone,
+                        act: match b.kind {
+                            sb::Kind::Talk | sb::Kind::Fight(_) if b.actor != 0 => {
+                                Act::Talk(b.actor)
+                            }
+                            sb::Kind::Arrive => Act::Arrive,
+                            sb::Kind::Walk(radius) => Act::Spot(b.at, radius),
+                            _ => Act::Spot(b.at, 1.),
+                        },
+                        text: format!("{} {} bit {}: {}", line.name(), b.step, b.bit, b.text),
+                        items: b.item.into_iter().collect(),
+                        gil: b.pay,
+                        rank: b.rank,
+                    }
                 })
                 .collect(),
             Line::Nation(Campaign::SanDoria) => guide::open(s)
                 .into_iter()
                 .filter(|h| h.topic == guide::Topic::Nation)
-                .flat_map(hinted)
+                .flat_map(|hint| {
+                    let spots = guide::san_doria_spots(s);
+                    if spots.is_empty() {
+                        return hinted(hint);
+                    }
+                    let each = spots.into_iter().flat_map(|id| {
+                        hinted(guide::Hint {
+                            zones: vec![world_core::nation_mission::spots::area(id)],
+                            who: guide::Who::Id(id),
+                            ..hint.clone()
+                        })
+                    });
+                    each.map(|g| match g.act {
+                        // (Some of them are monsters.)
+                        Act::Talk(id) => Goal {
+                            act: Act::Named(guide::Hint {
+                                zones: vec![g.zone],
+                                who: guide::Who::Id(id),
+                                ..hint.clone()
+                            }),
+                            ..g
+                        },
+                        _ => g,
+                    })
+                    .collect()
+                })
                 .collect(),
             Line::Nation(campaign) => {
                 let nation = match campaign {
@@ -1720,7 +1811,16 @@ impl Run<'_> {
                         Trigger::Talk(talks) => {
                             let t = talks.iter().find(|t| t.npc.zone == here);
                             let t = t.unwrap_or(&talks[0]);
-                            out.push(goal(t.npc.zone, Act::Talk(t.npc.id), &text));
+                            // A door that opens with a key its giants drop.
+                            let key = ne::DELKFUTT_DOORS.contains(&t.npc.id)
+                                && !s.nation_mission.delkfutt_access();
+                            out.push(Goal {
+                                items: key
+                                    .then_some(world_core::inventory::Item::DelkfuttKey as u16)
+                                    .into_iter()
+                                    .collect(),
+                                ..goal(t.npc.zone, Act::Talk(t.npc.id), &text)
+                            });
                         }
                         Trigger::Scene(talks) => {
                             out.push(goal(talks[0].npc.zone, Act::Arrive, &text));
@@ -1739,18 +1839,31 @@ impl Run<'_> {
                         Trigger::Defeat { zone, name } => {
                             let called =
                                 ne::encounter(nation, line.rank, p.active(), p.stage(), zone);
-                            out.push(goal(
-                                zone,
-                                called
-                                    .map_or(Act::Defeat(name.into()), |e| Act::Talk(e.entrance.id)),
-                                &text,
-                            ));
+                            let act = called
+                                .map_or(Act::Defeat(name.into()), |e| Act::Talk(e.entrance.id));
+                            out.push(Goal {
+                                // (The ore one of the marks asks for.)
+                                items: called
+                                    .and_then(|e| ne::price(e.formation))
+                                    .into_iter()
+                                    .collect(),
+                                ..goal(zone, act, &text)
+                            });
                         }
                         Trigger::Collect { zones, name, items } => {
                             let lure = ne::LURES.iter().find(|l| items == [l.prize]);
                             out.extend(zones.iter().map(|zone| match lure {
-                                Some(l) if !s.field_pops.up(l.monster) => {
-                                    goal(*zone, Act::Talk(l.mark.id), &text)
+                                Some(l) if !s.field_pops.up(l.monster) => Goal {
+                                    items: vec![l.item],
+                                    ..goal(*zone, Act::Talk(l.mark.id), &text)
+                                },
+                                // A point that gives it, for a crystal.
+                                _ if name == ne::TELEPOINTS[0].name => {
+                                    let t = ne::TELEPOINTS.iter().find(|t| t.zone == *zone);
+                                    Goal {
+                                        items: vec![ne::CRYSTALS[0]],
+                                        ..goal(*zone, Act::Talk(t.map_or(0, |t| t.id)), &text)
+                                    }
                                 }
                                 _ => goal(*zone, Act::Defeat(name.into()), &text),
                             }));
@@ -1807,9 +1920,33 @@ impl Run<'_> {
             self.host_mut().trusted_gil(goal.gil);
         }
         let moved = |r: &Self| mark(&r.host().checkpoint()) != before;
+        // A battle is open: it is fought out first.
+        if self.state().battlefield_open() {
+            self.fights(before)?;
+            if moved(self) {
+                return Ok(true);
+            }
+        }
         self.go(goal.zone)?;
         if moved(self) {
             return Ok(true);
+        }
+        // The scholars of Ranperre's Final Rest take their time.
+        if goal.text.contains("120 seconds of unpaused play") {
+            self.settle(125 * 60)?;
+            if moved(self) {
+                return Ok(true);
+            }
+        }
+        // Claidie's ceremony begins a minute on by the clock, on arriving.
+        if goal.text.contains("ceremony is about to begin") {
+            std::thread::sleep(std::time::Duration::from_secs(65));
+            self.settle(60)?;
+            if let Some(next) = self.neighbour(goal.zone) {
+                self.warp(next)?;
+                self.go(goal.zone)?;
+            }
+            return Ok(moved(self));
         }
         if goal.text.contains("18:00 to 06:00") {
             self.wait_for(20)?;
@@ -1823,7 +1960,13 @@ impl Run<'_> {
                     self.go(goal.zone)?;
                 }
             }
-            Act::Talk(id) => self.talk(*id, before)?,
+            Act::Talk(id) => {
+                self.talk(*id, before)?;
+                // Tarnotik's way to the Mine Shaft: getting there is the step.
+                if (goal.zone, self.zone()) == (11, 13) {
+                    return Ok(true);
+                }
+            }
             Act::Spot(at, radius) => {
                 let goals = self.within(*at, *radius);
                 if let Err(why) = self.walk_to(&goals) {
@@ -1976,6 +2119,7 @@ impl Run<'_> {
                 ));
                 return Ok(());
             }
+            self.make_room()?;
             self.host_mut().trusted_give(crystal, 12);
             self.approach(guard.id, 1.5)?;
             send(self.host_mut(), Command::SelectTarget(Some(guard.id)))?;
@@ -2049,13 +2193,22 @@ impl Run<'_> {
             self.stop()?;
             let (zone, there) = (self.zone(), self.foes(None, 60.));
             send(self.host_mut(), Command::SelectTarget(Some(id)))?;
-            let heard = send(self.host_mut(), Command::Interact)?;
+            let heard = match ne::lure(id) {
+                // What calls its monster is traded to it.
+                Some(l) => {
+                    let offer = [(l.item, 1), (0, 0), (0, 0), (0, 0)];
+                    send(self.host_mut(), Command::Trade { offer })?
+                }
+                None => send(self.host_mut(), Command::Interact)?,
+            };
             let mut scenes = self.scenes_left_open()?;
             // The button of a mission fight's entrance, while its text shows.
             if self.state().conversation.is_open()
                 && send(self.host_mut(), Command::EnterBattlefield)?
             {
                 self.settle(120)?;
+                // Into the arena, where it is another area.
+                self.follow()?;
                 // Entering is a step of its own: what counts now is the fight.
                 let entered = mark(&self.host().checkpoint());
                 return self.fights(&entered);
@@ -2081,7 +2234,11 @@ impl Run<'_> {
             // An entrance: the fight is open now.
             let open = {
                 let s = self.state();
-                s.battle_group.active() || s.auto_attack.is_some() || s.battlefield_open()
+                // (A mission's battle behind a Burning Circle is an orb's kind.)
+                s.battle_group.active()
+                    || s.auto_attack.is_some()
+                    || s.battlefield_open()
+                    || s.orb_battle.is_some()
             };
             if open {
                 self.settle(120)?;
@@ -2110,8 +2267,9 @@ impl Run<'_> {
                 let s = self.state();
                 let n = s.npcs.iter().find(|n| n.id == id);
                 let why = format!(
-                    "in area {}; {:?}; near {}; pages {:?}; {:?}; moving {}; ambient {}; {:.1} m away; visible {}; group {}, round {}, resting {}, open {}, busy {}",
+                    "in area {}; held by {:?}; {:?}; near {}; pages {:?}; {:?}; moving {}; ambient {}; {:.1} m away; visible {}; group {}, round {}, resting {}, open {}, busy {}",
                     self.zone(),
+                    s.lifecycle_blocker(true),
                     s.target_selection_blocker(Some(id)),
                     self.near(id),
                     n.map(|n| n.pages.len()),
@@ -2158,7 +2316,14 @@ impl Run<'_> {
                 }
                 self.settle(900)?;
             };
-            self.approach(target, 2.)?;
+            // Out of the way: another one of its kind.
+            if let Err(why) = self.approach(target, 2.) {
+                refused.push(target);
+                if refused.len() < 12 {
+                    continue;
+                }
+                return Err(format!("{name} could not be reached: {why}"));
+            }
             if !self.beat(target, 120., before)? {
                 let s = self.state();
                 let foe = s.npcs.iter().find(|n| n.id == target);
@@ -2174,7 +2339,7 @@ impl Run<'_> {
                     ),
                 );
                 refused.push(target);
-                if refused.len() < 4 {
+                if refused.len() < 12 {
                     continue;
                 }
                 return Err(format!("{name} could not be fought: {why}"));
@@ -2226,6 +2391,28 @@ impl Run<'_> {
         self.say(format!("== {name}"));
         let mut again = (String::new(), 0);
         for n in 1..=MOST_STEPS {
+            // What is in the bag may say where the step goes on.
+            if matches!(line, Line::Nation(Campaign::SanDoria)) {
+                let texts: String = guide::open(self.state())
+                    .into_iter()
+                    .filter(|h| h.topic == guide::Topic::Nation)
+                    .map(|h| h.text)
+                    .collect();
+                for (name, item, count) in ASKED {
+                    if texts.contains(name)
+                        && usize::from(guide::held(self.state(), item)) < count
+                        && !self.host_mut().trusted_give(item, count as u16)
+                    {
+                        self.fault(format!("no room for {name}"));
+                    }
+                }
+            }
+            // A game saved in a battle goes on in it.
+            if self.in_fight() {
+                let open = mark(&self.host().checkpoint());
+                self.fights(&open)?;
+                self.play_scenes()?;
+            }
             let goals = self.goals(line);
             if let Some(g) = goals.first() {
                 if g.text == again.0 {
@@ -2246,6 +2433,19 @@ impl Run<'_> {
             }
             if goals.is_empty() {
                 self.say(format!("DONE {name}: nothing left after {} steps", n - 1));
+                // What is open without a place to go to would be a gap.
+                let open: Vec<String> = guide::open(self.state())
+                    .into_iter()
+                    .filter(|h| h.active && h.topic == guide::Topic::Nation)
+                    .filter(|_| matches!(line, Line::Nation(_)))
+                    .map(|h| format!("{}: {}", h.title, h.text))
+                    .collect();
+                if !open.is_empty() {
+                    self.fault(format!(
+                        "{name}: no place is named for \"{}\"",
+                        open.join("; ")
+                    ));
+                }
                 return Ok(());
             }
             let before = mark(&self.host().checkpoint());
@@ -2298,7 +2498,11 @@ impl Run<'_> {
 
 /// What the journal's texts ask the character to bring (LandSandBoat's item
 /// numbers), by a part of its name.
-const ASKED: [(&str, u16, usize); 9] = [
+const ASKED: [(&str, u16, usize); 13] = [
+    ("Crystal Bass", 4528, 1),
+    ("Pickaxe", 605, 1),
+    ("Prelate Key", 1137, 1),
+    ("Crest of Davoi", 4377, 1),
     ("Seedspall Lux", 2740, 1),
     ("Seedspall Luna", 2741, 1),
     ("Seedspall Astrum", 2742, 1),
