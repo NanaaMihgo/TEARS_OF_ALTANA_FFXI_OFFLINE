@@ -280,6 +280,18 @@ impl Host {
     pub fn trusted_mission_defeat(&mut self, npc: u32) -> bool {
         self.authority.trusted_mission_defeat(npc)
     }
+    /// Trusted host tools only (`Authority::trusted_vigor`).
+    pub fn trusted_vigor(&mut self) {
+        self.authority.trusted_vigor();
+    }
+    /// Trusted host tools only (`Authority::trusted_gil`).
+    pub fn trusted_gil(&mut self, gil: u32) -> bool {
+        self.authority.trusted_gil(gil)
+    }
+    /// Trusted host tools only (`Authority::trusted_give`).
+    pub fn trusted_give(&mut self, item: u16, count: u16) -> bool {
+        self.authority.trusted_give(item, count)
+    }
     pub fn next_sequence(&self) -> u64 {
         self.authority.next_sequence()
     }

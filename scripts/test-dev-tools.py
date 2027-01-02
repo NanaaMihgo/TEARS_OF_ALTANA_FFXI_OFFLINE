@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+import unittest.mock
 import fcntl
 
 HERE = Path(__file__).resolve().parent
@@ -22,6 +23,7 @@ cache = load('cache', 'build-cache.py')
 dev = load('dev', 'dev-check.py')
 release_notes = load('release_notes', 'release-notes.py')
 fetch_release = load('fetch_release', 'fetch-release.py')
+triggers = load('triggers', 'compare-triggers.py')
 
 
 class Tools(unittest.TestCase):
@@ -267,6 +269,73 @@ class FieldPets(unittest.TestCase):
                 text = (repo/pets.MOB_PETS).read_text(encoding='utf-8').replace('0/70', '0/71', 1)
                 (repo/pets.MOB_PETS).write_text(text, encoding='utf-8')
                 self.assertEqual(pets.main(args + ['--check']), 1)
+
+
+class CompareTriggers(unittest.TestCase):
+    # Made up for this test, in the shape of the scripts the tool reads.
+    SCRIPT = """
+local quest = Quest:new(xi.questLog.NORTH, xi.quest.id.north.A_TEST)
+local handOver = function(player, npc, trade)
+    if npcUtil.tradeHasExactly(trade, xi.item.PEBBLE) then
+        if player:getFameLevel(1) > 2 then
+            return quest:progressEvent(12)
+        end
+    end
+end
+quest.sections = {
+    {
+        check = function(player, status) return status == 0 end,
+        [xi.zone.TOWN] = {
+            ['Somebody'] = { onTrade = handOver, onTrigger = quest:event(11) },
+            ['Other'] = quest:progressEvent(13, 0, 5),
+            onZoneIn = function(player) return 14 end,
+            onEventFinish = {
+                [12] = function(player) quest:complete(player) end,
+                [15] = function(player) quest:begin(player) end,
+            },
+        },
+        [xi.zone.FIELD] = { ['A_Beast'] = { onMobDeath = function(mob) quest:setVar(1) end } },
+    },
+}
+"""
+
+    def checkout(self, root):
+        for name, text in {
+            'enum/zone.lua': 'TOWN = 1,\nFIELD = 2,\n', 'enum/item.lua': 'PEBBLE = 77,\n',
+            'enum/key_item.lua': 'NOTE = 3,\n', 'enum/quest_log.lua': 'NORTH = 0,\n',
+            'globals/quests.lua': '    [xi.quest.area[xi.questLog.NORTH]] =\n    {\n        A_TEST = 4,\n    },\n',
+            'quests/north/A_Test.lua': self.SCRIPT,
+        }.items():
+            path = root/'scripts'/name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding='utf-8')
+        (root/'scripts/missions').mkdir()
+
+    def test_a_script_is_read_by_its_nesting(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.checkout(root)
+            names = {'zone': {'TOWN': 1, 'FIELD': 2}, 'item': {'PEBBLE': 77}, 'key': {}}
+            s = triggers.Script(root/'scripts/quests/north/A_Test.lua', names)
+        self.assertEqual(s.rows, [(1, 'Somebody', 'onTrade', 12, True), (1, 'Somebody', 'onTrigger', 11, False),
+                                  (1, 'Other', 'onTrigger', 13, True), (1, '-', 'onZoneIn', 14, True)])
+        self.assertEqual(dict(s.finish), {(1, 12): {'complete'}, (1, 15): {'begin'}})
+        self.assertEqual((s.asks, s.kills), ({77}, {(2, 'A_Beast')}))
+
+    def test_what_the_game_lacks_is_listed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.checkout(root)
+            ours = root/'ours.tsv'
+            ours.write_text('step\tquest:0:4\tend\t1\tNobody\t12\ttalk\t-\t-\n'
+                            'step\tquest:0:4\tbegin\t1\tOther\t13\ttalk\t-\t-\n', encoding='utf-8')
+            argv = ['compare-triggers.py', '--lsb', str(root), '--ours', str(ours), '--out', str(root/'out')]
+            with unittest.mock.patch('sys.argv', argv), contextlib.redirect_stdout(io.StringIO()):
+                triggers.main()
+            rows = [line.split('\t') for line in (root/'out/missing.tsv').read_text().splitlines()[1:]]
+            self.assertEqual([(r[0], r[6]) for r in rows], [('carries on', '15'), ('scene', '14'), ('says', '11')])
+            self.assertIn('\tSomebody\tnobody', (root/'out/who.tsv').read_text())
+            self.assertIn('\t77\t-', (root/'out/items.tsv').read_text())
 
 
 class PublicTree(unittest.TestCase):

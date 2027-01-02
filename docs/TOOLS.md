@@ -174,6 +174,21 @@ the monster model table has a rig for the pet's look (probe the look with
 `monster_models probe` and add an `lsb-model:<look>` row, then run it
 again), or when the pet would take its area past the actor bound.
 
+## Triggers against LandSandBoat
+
+`scripts/compare-triggers.py` lists where the game's mission and quest
+triggers (who, where, which event, which items) differ from the scripts of a
+LandSandBoat checkout:
+
+```sh
+cargo run -p world-core --example trigger_list > ours.tsv
+python3 scripts/compare-triggers.py --lsb /path/to/landsandboat --ours ours.tsv --out NEW_DIR
+```
+
+It reads the scripts by their nesting only and copies nothing of them. A row
+is a place to look at, not a proof: LandSandBoat is a reimplementation too,
+and some of the game's steps are authored stand-ins ([STATUS.md](STATUS.md)).
+
 ## Viewer modes
 
 `viewer --help` lists every mode. The main ones:
@@ -189,6 +204,7 @@ again), or when the pet would take its area past the actor bound.
 | `--check-bundle BUNDLE` | Validate a bundle without a display |
 | `--check-looks CATALOG` | With `--avatars` and the build's environment (as `play.sh` sets it): build every NPC look of the look table in every world of the catalog, then list as `STAND-IN area id name kind` each actor a presentation binds to a Hume body that has no look of its own (no event creature, NPC model, engine look with a body or player-race retail look) and so is drawn with the generic stand-in Hume; the last line counts them |
 | `--capture-lighting NEW_OUT BUNDLE [PHASE]...` | Development: draw one area bundle's landscape and water offscreen from a few standing points at each day phase (0 to 1, default 0.5), once with every graphics option off and once per lighting option (`all`, `ao`, `shadows`, `natural`, `atmospherics`, `materials`, `water`), as PNG files in the new folder `NEW_OUT`. The images are your own game data: the folder must be outside the source tree. It uses the engine's plain day light, not the zone's weather light |
+| `--playthrough NEW_OUT CATALOG NATION [LINE]...` | With `--connections` and the build's environment: one new character of `NATION` (`sandoria`, `bastok`, `windurst`) goes through that nation's missions, or instead through each `LINE` named in turn (the nations' own names, `zilart`, `promathia`, `ahturhgan`, `wotg`, `acp`, `amk`, `asa`, `abyssea`, `soa`, `rov`) as a player does, without a window: into each area over its border, on foot to the person or place, every original event run to its end, every fight fought, and after each step a save that is loaded again from disk. `NEW_OUT/report.txt` has one `PASS` line a step; `PLACED` names a target with no way on foot, `FAULT` what does not work. It checks triggers, not balance: the tool gives the character its level, gear, full HP in a fight and the items a step asks for, and travels long ways by the map menu |
 | `--check-saves CATALOG` | With `FFXI_SAVE_DIR` naming a COPY of a saves folder (it may change it): select and Continue every character on the roster headless, connected as the play front end connects (`--connections`, `--avatars`, `FFXI_CAMPAIGN`); first the start-up save upgrades the title runs (monsters a build moved or added), then one `PASS save NAME` or `FAIL save NAME: why` line each, exit 1 if any failed. With `--previous PREVIOUS_CATALOG` it first moves the copy's saves from that build's areas to this one's (as `--rebase-saves`). The launcher runs it before switching builds after a client update, and before "Make current" switches to a build made from another install |
 | `--rebase-saves PREVIOUS_CATALOG CATALOG` | Move the saves in `FFXI_SAVE_DIR` (or the default saves folder) from the areas of the build that made `PREVIOUS_CATALOG` to the matching areas of `CATALOG` (`world_host::source_rebase`): an area rebuilt from a patched install with actors left out or renumbered, or other name-table revisions, keeps its character, and a left-out actor's state is dropped; an actor whose home the new build moved stands at its new home. Each changed journal is backed up beside it (`*.before-migration-*.bak`). All or nothing: when any character's area cannot move (zone file, binding or entry changed, an actor added or given another role or body, a save taken in a fight or cast there; a rest just ends, a changed quest, loot or shop), no save is changed. `REBASED`, `PASS` or `FAIL` lines; exit 1 on a refusal. The launcher runs it when it switches to a build made after a client update, or by "Make current" to a build made from another install |
 

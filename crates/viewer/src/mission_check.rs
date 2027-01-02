@@ -48,6 +48,7 @@ mod holla_retreat_owned;
 mod horutoto_exports;
 #[cfg(test)]
 mod horutoto_graphical;
+mod playthrough;
 mod saved_battlefield;
 #[cfg(test)]
 mod windurst12;
@@ -55,6 +56,7 @@ mod windurst12;
 mod windurst12_exports;
 #[cfg(test)]
 mod windurst12_graphical;
+pub use playthrough::playthrough;
 pub use saved_battlefield::verify_saved_battlefield;
 
 use std::collections::HashMap;
