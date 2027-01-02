@@ -20,8 +20,25 @@ pub fn in_sight(world: &CollisionWorld, player: Vec3, npc: &Npc) -> bool {
         || set_in_wall(npc.id)
         || [1., HEAD_HEIGHT].into_iter().any(|height| {
             let up = Vec3::Y * height;
-            world.segment_hit(player + up, npc.position + up).is_none()
+            let (eye, spot) = (player + up, npc.position + up);
+            world.segment_hit(eye, spot).is_none()
+                || is_thing(npc.id)
+                    && (eye.distance(spot) <= OWN_BODY
+                        || world
+                            .segment_hit(eye, spot + (eye - spot).normalize() * OWN_BODY)
+                            .is_none())
         })
+}
+
+/// ENGINE: how near to a thing (a lamp post, a tree to log, a crystal, a rock)
+/// something may cross the line to it: its spot is inside the thing itself.
+/// The walls of 20 points in 24 areas lay within 1.5 m of them; LandSandBoat
+/// asks for no clear line at all. A person is never inside a wall.
+const OWN_BODY: f32 = 1.5;
+
+/// Whether `id` is an entity of the game that has no body of a person.
+fn is_thing(id: u32) -> bool {
+    id >> 24 == 1 && !crate::lsb_npcs::is_person(id)
 }
 
 /// ENGINE: the second line of [`in_sight`], over a shop counter or a desk
@@ -222,6 +239,34 @@ mod tests {
                 Conversation::nearest(&wall, Vec3::ZERO, &npcs).is_some(),
                 answers,
                 "{id:#x}"
+            );
+        }
+    }
+    /// A street lamp of Lower Jeuno stands in its own post, a tree to log in
+    /// its trunk: they answer through it, and not through a wall further off.
+    #[test]
+    fn a_thing_answers_from_inside_itself() {
+        let wall = |x: f32| {
+            CollisionWorld::new([
+                [[x, 0.0, -2.0], [x, 3.0, -2.0], [x, 3.0, 2.0]],
+                [[x, 0.0, -2.0], [x, 3.0, 2.0], [x, 0.0, 2.0]],
+            ])
+        };
+        let person = crate::lsb_npcs::area_npcs(245)
+            .find(|r| crate::lsb_npcs::is_person(r.id) && !set_in_wall(r.id))
+            .unwrap()
+            .id;
+        for (id, x, answers) in [
+            (0x010f_5091, 1.2, true),
+            (0x010f_5091, 0.4, false),
+            (person, 1.2, false),
+            (7, 1.2, false),
+        ] {
+            let npcs = [npc(id, Vec3::X * 2.)];
+            assert_eq!(
+                Conversation::nearest(&wall(x), Vec3::ZERO, &npcs).is_some(),
+                answers,
+                "{id:#x} {x}"
             );
         }
     }

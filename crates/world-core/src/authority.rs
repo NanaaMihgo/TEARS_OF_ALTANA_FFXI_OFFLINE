@@ -10939,7 +10939,8 @@ fn warp_choice_decode(kind: u8, index: u8) -> Result<crate::warp_network::Choice
         }
         10 if index <= crate::regimes::MAX_PAGES => return Ok(Choice::Regime(index)),
         11 if index < crate::conquest::WARP
-            || index - crate::conquest::WARP <= crate::conquest::LAST_CONTROLLED =>
+            || index - crate::conquest::WARP <= crate::conquest::LAST_CONTROLLED
+            || [crate::conquest::DONATE_ALL, crate::conquest::DONATE_NEED].contains(&index) =>
         {
             return Ok(Choice::Conquest(index))
         }
@@ -35754,6 +35755,26 @@ mod tests {
         assert!(send(&mut cathedral, Command::CloseDialogue));
         assert!(send(&mut cathedral, Command::Interact));
         assert_eq!(cathedral.state.nation_mission.davoi_completions(), 1);
+    }
+
+    /// The rows a conquest guard offers reach the host as they were chosen:
+    /// both donations too.
+    #[test]
+    fn a_guards_rows_cross_the_wire() {
+        use crate::{conquest as cq, warp_network::Choice};
+        let rows = (0..cq::WARP)
+            .chain(cq::WARP..=cq::WARP + cq::LAST_CONTROLLED)
+            .chain([cq::DONATE_ALL, cq::DONATE_NEED]);
+        for code in rows {
+            let request = Request {
+                sequence: 1,
+                command: Command::Warp(Choice::Conquest(code)),
+            };
+            let bytes = request.encode().unwrap();
+            assert_eq!(Request::decode(&bytes).unwrap(), request, "{code:#x}");
+        }
+        let past = cq::WARP + cq::LAST_CONTROLLED + 1;
+        assert!(warp_choice_decode(11, past).is_err());
     }
 
     /// A new San d'Oria character: 2-1's reward alone does not open 2-2

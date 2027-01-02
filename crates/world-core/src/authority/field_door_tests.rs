@@ -417,9 +417,11 @@ fn a_mission_actor_inside_or_on_its_door_is_reached_at_the_door() {
         let npc = npc.clone();
         place(&mut host, 3.5);
         let feet = host.state.player.position;
-        // Inside the leaf it is out of sight, on top of it out of reach.
+        // Inside the leaf a line to it crosses a wall, on top of it it is out
+        // of reach.
+        let (eye, spot) = (feet + Vec3::Y, npc.position + Vec3::Y);
         assert!(
-            !crate::interaction::in_sight(&host.state.collision, feet, &npc)
+            host.state.collision.segment_hit(eye, spot).is_some()
                 || npc.position.distance(feet) > 2.5
         );
         assert!(host.state.target_in_sight(&npc));

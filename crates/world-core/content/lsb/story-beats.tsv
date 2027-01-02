@@ -121,7 +121,7 @@ cop	10	8	w	4	talk	238	010ee053	Kyume-Romeh	-54.47	4.5	23.245	873	-	-	Speak with 
 cop	10	9	w	5	talk	238	010ee05c	Honoi-Gomoi	-194.13	10.399	-122.941	874	-	-	Speak with Honoi-Gomoi in Windurst Waters.
 cop	10	10	w	6	talk	239	010ef01c	Yoran-Oran	-109.987	13	203.338	470	-	-	Take the mirror to Yoran-Oran in Windurst Walls.
 cop	10	11	w	7	fight	7	010071d7	Loose Sand	478.863	-19.999	41.674	-	-	field=5 carried	Examine the Loose Sand in Attohwa Chasm, and defeat Lioumere.
-cop	10	12	w	8	talk	7	010071d5	Cradle of Rebirth	379	0.6	-26.8	2	-	-	Examine the Cradle of Rebirth at the foot of Parradamo Tor in Attohwa Chasm.
+cop	10	12	w	8	talk	7	010071d5	Cradle of Rebirth	390	-19.6	-27.4	2	-	-	Examine the Cradle of Rebirth at the foot of Parradamo Tor in Attohwa Chasm.
 cop	10	13	w	9	talk	239	010ef01c	Yoran-Oran	-109.987	13	203.338	471	-	-	Take the feather to Yoran-Oran in Windurst Walls.
 cop	10	14	w	10	talk	240	010f006d	Yujuju	201.523	4.785	138.978	592	-	-	Speak with Yujuju in Port Windurst.
 cop	10	15	w	11	talk	238	010ee010	Tosuka-Porika	-28.663	5.25	104.426	875	-	-	Speak with Tosuka-Porika in Windurst Waters.

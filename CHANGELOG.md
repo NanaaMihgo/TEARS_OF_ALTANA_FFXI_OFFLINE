@@ -181,6 +181,14 @@ game data.
   Arrapago Reef, Halvung, Mamook, Davoi and the areas of the past. Doors of
   Port Windurst, Fei'Yin, La Vaule [S] and Whitegate that bore a neighbour's
   name have their own.
+- Things that stand inside their own object answer: Lower Jeuno's street lamps,
+  the protocrystals of the Cloisters, the Altar of Rancor, the Fossil Rocks of
+  the Maze of Shakhrami, several logging and mining points and some ???. The game
+  asked for a clear line to them, which their own post, trunk or crystal blocked.
+- Donating all your crystals at once to a conquest guard, or those the next
+  mission needs, works. Both rows did nothing.
+- The Cradle of Rebirth in Attohwa Chasm (Chains of Promathia 3-3) stands at the
+  foot of Parradamo Tor. It was on a ledge nobody could reach.
 - Temper is learned by Red Mages at level 50 and by Paladins at level 75.
 - The launcher tries again when a program it starts is still being written,
   where it gave up with "text file busy".
