@@ -22847,12 +22847,27 @@ impl Authority {
         // re737: a door actor the authority serves itself (a mission door)
         // answers through the authority's own interaction, wherever that
         // actor's own spot is (`State::talkable`).
-        if state
+        let open_to_all = zone
+            .zip(state.field_doors.door(id))
+            .is_some_and(|(z, d)| crate::door_tags::open_to_all(z, d.tag));
+        let tick = state.clock.ticks();
+        if let Some(speaker) = state
             .npcs
             .iter()
-            .any(|n| n.id == id && state.npc_visible(n.id) && !n.pages.is_empty())
+            .find(|n| n.id == id && state.npc_visible(n.id) && !n.pages.is_empty())
         {
-            return false;
+            // Where LandSandBoat keeps nobody out, the door opens as well: a
+            // mission due at it speaks as it does, one with nothing to say
+            // does not hold it shut, and the portal behind it
+            // (`toau_chapter_two`) answers through the open door.
+            let resting = crate::toau_missions::rests(id, &speaker.pages);
+            let portal = crate::toau_chapter_two::DEVICES.iter().any(|d| d.id == id);
+            let shut = !state.field_doors.opens(id);
+            if !open_to_all || !shut && !resting {
+                return false;
+            }
+            state.field_doors.talk(id, tick, false);
+            return resting || portal;
         }
         // re737: also a lever or event door (the bake's owned-data policy).
         let locked = !crate::nation_events::opens_from_inside(id, feet)
@@ -22860,8 +22875,8 @@ impl Authority {
             && (crate::field_doors::gated(id)
                 || state.field_doors.door(id).is_some_and(|d| d.locked)
                 || (state.npcs.iter().any(|n| n.id == id)
+                    && !open_to_all
                     && !state.field_doors.door(id).is_some_and(|d| d.is_lid())));
-        let tick = state.clock.ticks();
         match state.field_doors.talk(id, tick, locked) {
             Some(crate::field_doors::Answer::Locked(message)) => {
                 state

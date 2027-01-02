@@ -56,7 +56,7 @@ zilart	8	1	z	1	talk	252	010fc032	Oaken Door	101.969	8.554	-12	3	-	-	Knock at the
 zilart	9	0	z	1	talk	251	010fb006	Cermet Grate	0	14.302	50.201	1	-	-	Examine the Cermet Grate in the Hall of the Gods, beyond Ro'Maeve.
 zilart	10	0	z	1	talk	252	010fc032	Oaken Door	101.969	8.554	-12	169	-	-	Knock at the Oaken Door in Norg.
 zilart	11	0	z	1	talk	247	010f7003	Maryoh Comyujah	-0.774	-8.039	75.177	81	247,1,0,708,5,1,279,0	-	Speak with Maryoh Comyujah in Rabao.
-zilart	11	1	z	2	talk	208	010d0235	???	-774.7	-0.2	-279.9	13	-	-	Examine the ??? in the Quicksand Caves that Maryoh Comyujah spoke of, east of the home point near the Chamber of Oracles.
+zilart	11	1	z	2	talk	208	010d0235	???	-506.764	-17.375	-420.372	13	-	-	Examine the ??? in the Quicksand Caves that Maryoh Comyujah spoke of. The way in to it is in the south-west of the Western Altepa Desert (D-12).
 zilart	11	2	z	3	talk	247	010f7003	Maryoh Comyujah	-0.774	-8.039	75.177	83	-	give=CeruleanCrystal	Take what you found back to Maryoh Comyujah in Rabao.
 zilart	11	3	z	4	talk	251	010fb007	Shimmering Circle	-4	18.901	140	3	-	-	Take the Cerulean Crystal to the Shimmering Circle in the Hall of the Gods.
 zilart	12	0	z	1	arrive	130	-	-	0	0	0	51	-	-	Take the Shimmering Circle in the Hall of the Gods and go on to Ru'Aun Gardens.

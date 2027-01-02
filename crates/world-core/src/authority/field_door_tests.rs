@@ -531,3 +531,68 @@ fn the_sewer_lid_opens_the_way_down() {
         .ground(Vec2::new(-19., 20.), 18.5)
         .is_some_and(|g| g.height > 17.));
 }
+
+/// Aht Urhgan Whitegate's Walahra Temple, the way its door is baked: a
+/// mission speaks through the door, and nobody is kept out of the temple.
+fn temple(id: u32, tag: [u8; 4]) -> Authority {
+    let scene = crate::aht_urhgan_zones::AHT_URHGAN_WHITEGATE.scene;
+    let area = crate::area::Definition::new_with_spawn(
+        crate::area::Binding {
+            scene,
+            area_ordinal: 50,
+            entity_slot: 6770,
+            entity_source: 91,
+            area_source: 92,
+        },
+        vec![crate::area::Actor {
+            id,
+            source_row: id & 0xfff,
+            name: "Door: Walahra Temple".into(),
+            home: Vec3::new(40., 0., -40.),
+            radius: 0.3,
+            height: 1.8,
+            role: crate::area::Role::Interactable,
+        }],
+        Vec3::new(0., 0., 1.5),
+    );
+    let mut doors = (*catalog(id)).clone();
+    doors.zones[0].zone = 50;
+    doors.zones[0].doors[0].tag = tag;
+    Authority::new_area(
+        CollisionWorld::new([
+            [[-200., 0., -200.], [200., 0., 200.], [200., 0., -200.]],
+            [[-200., 0., -200.], [-200., 0., 200.], [200., 0., 200.]],
+        ]),
+        Vec2::new(0., 1.5),
+        scene,
+        Arc::new(area.unwrap()),
+    )
+    .unwrap()
+    .with_field_doors(Arc::new(doors))
+}
+
+#[test]
+fn a_door_nobody_is_kept_out_of_opens_though_a_mission_speaks_through_it() {
+    use crate::toau_missions as tm;
+    let door = tm::WALAHRA_DOOR;
+    let used = |tag: [u8; 4], pages: &[&str]| {
+        let mut host = temple(door, tag);
+        host.state.npcs[0].pages = pages.iter().map(|p| p.to_string()).collect();
+        place(&mut host, 3.5);
+        send(&mut host, Command::SelectTarget(Some(door)));
+        send(&mut host, Command::Interact);
+        let (open, talks) = (
+            host.state.field_doors.is_open(door),
+            host.state.conversation.is_open(),
+        );
+        (open, talks)
+    };
+    let stage = tm::STAGES.iter().find(|s| s.actor == door).unwrap();
+    // Nothing due there: the door opens and says nothing.
+    assert_eq!(used(*b"_1e3", &[stage.early]), (true, false));
+    assert_eq!(used(*b"_1e3", &[stage.after]), (true, false));
+    // The step that waits there speaks, and the door opens.
+    assert_eq!(used(*b"_1e3", &[stage.prompt]), (true, true));
+    // Any other mission door stays shut and speaks.
+    assert_eq!(used(*b"_1e0", &[stage.early]), (false, true));
+}

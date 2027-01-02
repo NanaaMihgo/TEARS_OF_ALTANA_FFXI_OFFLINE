@@ -1086,9 +1086,8 @@ fight), the Metal Chips and the Gold Key, the race of the Garden's Ebon
 Panel (the first one serves everybody) and the brands its lift asks for.
 Bibiki Bay's Warmachine is left out (nobody can sail to Purgonorgo Isle),
 and the Cradle of Rebirth, Pso'Xja's lower Stone Door and its two Avatar
-Gates, the Quicksand Caves' ??? (the Western Altepa Desert's ways into the
-caves are not open) and the Hall of the Gods' lower circle stand on the
-nearest floor that can be walked to. Monberaux stands before the Infirmary,
+Gates and the Hall of the Gods' lower circle stand on the nearest floor that
+can be walked to. Monberaux stands before the Infirmary,
 whose doorway the collision closes, and Gilgamesh stays on Norg's dock.
 Where a fight's monsters stand away from its entrance, the character is
 carried to them, and back out of an arena without a way out. The scenes in
@@ -1868,8 +1867,23 @@ Horutoto Ruins, Gusgen Mines and the Maze of Shakhrami have their doors
 only; the Outer Ruins' Stone Doors open to the touch), their monsters'
 drops and their treasure chests, and most of their notorious monsters;
 the Horutoto mission gates and Cracked Walls and the quests of the
-Strange Apparatuses are not set up. The other dungeons' doors, levers and
-inner gates are not set up and they have no treasure chests or quests.
+Strange Apparatuses are not set up.
+
+Doors: `bake_field_doors` ties each area's doors to their models, by the
+install's own data where it can and by LandSandBoat's names where entity order
+alone names the wrong one (`content/lsb/door-tags.tsv`). A door with an event of
+its own stays locked, unless LandSandBoat keeps nobody out of it
+(`content/lsb/open-doors.tsv`). Doors that ask for a key, a key item or a
+mission in the original and never open here yet: the inner door of Qulun Dome,
+the Sahagin door of Sea Serpent Grotto, two Granite Doors of the Temple of
+Uggalepih (Uggalepih Key, Cursed Key), the Cermet Door of the Chamber of
+Oracles, the Crematory Hatch of Garlaige Citadel, the Iron Door of the Maze of
+Shakhrami, a cell of Bostaunieux Oubliette and the two Assault gates of
+Caedarva Mire. The other way round, the Heavens Tower's Starway Stairway asks
+for no bauble or citizenship, a door of the Phomiuna Aqueducts needs none of its
+lamps, the Quicksand Caves' Ornate Doors need no weight and Halvung's lever
+gates stand open. ENGINE.
+
 Rabao's five shops sell their LandSandBoat stock. Full Moon Fountain
 holds only Windurst 6-1's four Aces (The Moonlit Path's Fenrir Prime and
 Windurst 9-2's stand there while wanted, not yet seen in a build). The Cloisters of Tremors, Gales, Storms and Frost are in the

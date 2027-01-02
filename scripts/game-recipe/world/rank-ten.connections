@@ -828,3 +828,7 @@ f43e296c3b294345	569e302b847a0476	X	157.97408	-1	131.04697	149.04697	18.012623	2
 # trigger, its owned arrival marker).
 031b3ec82a6c574d	22d70fa939f51901	Z	723.119	1	-10	10	-2	2	580	-0.625	4.45249	0.000000011924881	3.1415927
 22d70fa939f51901	031b3ec82a6c574d	Z	-4.34214	-1	575	585	-2.625	1.375	0	0	718.1124	-3.1415925	0.00000023841858
+# the owned zone lines of the Western Altepa Desert's eleven ways into the
+# Quicksand Caves (bake_zone_lines' candidate row: an authored plane through
+# the first owned trigger, its owned arrival marker; the bake binds all eleven)
+a9ba97063f31e164	4573d0275e174fe5	Z	-285.08734	-1	172.94218	186.94218	-20.19922	-16.19922	179.9928	8.045547	-147.95042	-3.1415925	0.00000023841858

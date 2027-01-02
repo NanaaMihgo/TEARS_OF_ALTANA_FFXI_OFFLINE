@@ -1001,6 +1001,15 @@ pub const STAGES: [Stage; 39] = [
         after: "Naja Salaheem is counting imperial coin.",
     },
 ];
+/// Whether `pages` of `actor` are what it says while no step waits at it: a
+/// stage's line before or after.
+pub fn rests(actor: u32, pages: &[String]) -> bool {
+    pages.first().is_some_and(|said| {
+        STAGES
+            .iter()
+            .any(|s| s.actor == actor && [s.early, s.after].contains(&said.as_str()))
+    })
+}
 /// The Empress Crowned (28I): what the Imperial Whitegate says while the
 /// ring is to be chosen (the last line of Imperial Coronation's text).
 pub const RING_CHOICE: &str = "The Empress offers you one of three rings with the Imperial Standard: Balrahn's Ring, Ulthalam's Ring or Jalzahn's Ring. Choose one.";

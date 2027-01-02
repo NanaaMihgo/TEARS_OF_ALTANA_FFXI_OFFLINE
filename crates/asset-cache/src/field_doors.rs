@@ -69,7 +69,8 @@ pub struct FieldDoor {
     /// How the entity was joined to its tag (re737).
     pub evidence: Evidence,
     /// Locked by engine policy from owned data (re737): a field door with
-    /// its own event, or in a zone with a lever.
+    /// its own event, or in a zone with a lever, unless LandSandBoat keeps
+    /// nobody out of it (`world_core::door_tags::open_to_all`).
     pub locked: bool,
     /// The door entities this entry opens when used (re744): set only for a
     /// lever; a door opens itself.
@@ -1170,7 +1171,8 @@ pub fn join_zone(
             yaw: b.yaw,
             evidence,
             // A door its lever opens does not open to talk (re744).
-            locked: locked_by_policy(name, has_event(*id), lever_zone)
+            locked: (locked_by_policy(name, has_event(*id), lever_zone)
+                && !world_core::door_tags::open_to_all(zone, tag))
                 || lever_groups.iter().any(|g| g.door_entity == e)
                 || reference_levers.iter().any(|l| l.2.contains(&e)),
             opens: Vec::new(),

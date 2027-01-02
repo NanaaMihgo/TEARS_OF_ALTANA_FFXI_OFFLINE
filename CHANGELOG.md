@@ -172,6 +172,15 @@ game data.
   closed-off piece of the tower, and the stairs lead all the way to the basement
   and back.
 - The basement's Cermet Door leads to the side the ambassadors are on.
+- The Western Altepa Desert leads into the Quicksand Caves by all eleven of its
+  ways in. None of them worked, so the Chamber of Oracles could not be
+  walked to. The ??? of The Mithra and the Crystal is back in its own place.
+- Doors that could never be opened open: Walahra Temple and the Chamber of
+  Passage in Aht Urhgan Whitegate, the Starway Stairway in the Heavens Tower, and
+  some twenty more in Norg, the Tavnazian Safehold, the Phomiuna Aqueducts,
+  Arrapago Reef, Halvung, Mamook, Davoi and the areas of the past. Doors of
+  Port Windurst, Fei'Yin, La Vaule [S] and Whitegate that bore a neighbour's
+  name have their own.
 - Temper is learned by Red Mages at level 50 and by Paladins at level 75.
 - The launcher tries again when a program it starts is still being written,
   where it gave up with "text file busy".

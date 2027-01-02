@@ -8,6 +8,10 @@
 //! versions, so a row names its entity by ordinal among the zone's entities
 //! of the same name, and applies only when the install has as many entities
 //! of that name as LandSandBoat does.
+//!
+//! A second table (`content/lsb/open-doors.tsv`) lists the doors that open to
+//! whoever uses them: the bake locks a door the client gives an event of its
+//! own, and LandSandBoat keeps nobody out of these.
 use std::sync::OnceLock;
 
 /// The LandSandBoat-derived table (data only).
@@ -137,6 +141,36 @@ pub fn table() -> &'static [Row] {
     TABLE.get_or_init(|| parse(SOURCE).expect("content/lsb/door-tags.tsv"))
 }
 
+/// The doors nobody is kept out of (data only).
+pub const OPEN_SOURCE: &str = include_str!("../content/lsb/open-doors.tsv");
+
+/// Parse the table of open doors: a zone and a tag a line.
+pub fn parse_open(text: &str) -> Result<Vec<(u16, [u8; 4])>, String> {
+    let mut rows = Vec::new();
+    for line in text
+        .lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
+        let bad = || format!("open-doors: bad row {line:?}");
+        let (zone, door) = line.split_once('\t').ok_or_else(bad)?;
+        let row = (zone.parse::<u16>().map_err(|_| bad())?, tag(door)?);
+        if rows.last().is_some_and(|last| *last >= row) {
+            return Err(format!("open-doors: {line:?} is out of order"));
+        }
+        rows.push(row);
+    }
+    Ok(rows)
+}
+
+/// Whether door `tag` of `zone` opens to whoever uses it.
+pub fn open_to_all(zone: u16, tag: [u8; 4]) -> bool {
+    static TABLE: OnceLock<Vec<(u16, [u8; 4])>> = OnceLock::new();
+    TABLE
+        .get_or_init(|| parse_open(OPEN_SOURCE).expect("content/lsb/open-doors.tsv"))
+        .binary_search(&(zone, tag))
+        .is_ok()
+}
+
 /// The zone's rows.
 pub fn zone(zone: u16) -> impl Iterator<Item = &'static Row> {
     table().iter().filter(move |r| r.zone == zone)
@@ -176,7 +210,7 @@ mod tests {
         let zones: std::collections::BTreeSet<u16> = rows.iter().map(|r| r.zone).collect();
         assert_eq!(
             zones.into_iter().collect::<Vec<_>>(),
-            [167, 172, 191, 192, 194, 195, 196, 198, 200]
+            [50, 54, 85, 167, 172, 191, 192, 194, 195, 196, 198, 200, 204, 240, 242]
         );
         // Bostaunieux Oubliette's one way down.
         assert!(names(167, "Sewer Lid"));
@@ -205,6 +239,37 @@ mod tests {
         // The Maze of Shakhrami: the two doors by name, not by entity order.
         let maze: Vec<_> = zone(198).map(|r| (r.name.as_str(), &r.tag)).collect();
         assert_eq!(maze, [("Cermet Door", b"_5i1"), ("Iron Door", b"_5i0")]);
+    }
+
+    /// The doors entity order ties to a neighbour's model: the Walahra
+    /// Temple's was the Ironbound Gate's, which is locked, and the Starway
+    /// Stairway's the Vestal Chamber's.
+    #[test]
+    fn town_doors_carry_their_own_names() {
+        let tag = |z: u16, name: &str| {
+            let mut rows = zone(z).filter(|r| r.name == name).map(|r| r.tag);
+            rows.next().unwrap()
+        };
+        assert_eq!(tag(50, "Door: Walahra Temple"), *b"_1e3");
+        assert_eq!(tag(50, "Door: Chamber of Passage"), *b"_1e4");
+        assert_eq!(tag(242, "Door:Starway Stairway"), *b"_6q1");
+        assert_eq!(tag(242, "Door:Vestal Chamber"), *b"_6q2");
+    }
+
+    #[test]
+    fn open_doors_are_listed_by_zone_and_tag() {
+        // Norg's second Oaken Door; its first is Gilgamesh's, kept shut.
+        assert!(open_to_all(252, *b"_701") && !open_to_all(252, *b"_700"));
+        assert!(open_to_all(138, *b"_3u5") && !open_to_all(99, *b"_2r1"));
+        for bad in [
+            "252",
+            "252\t701",
+            "x\t_701",
+            "252\t_701\n252\t_701",
+            "3\t_0a1\n2\t_0a1",
+        ] {
+            assert!(parse_open(bad).is_err(), "{bad:?}");
+        }
     }
 
     #[test]

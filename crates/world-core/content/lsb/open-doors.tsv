@@ -1,0 +1,47 @@
+# Tears of Altana Offline: field doors that open to whoever uses them (world_core::door_tags).
+# SOURCE: LandSandBoat server, https://github.com/LandSandBoat/server, commit
+# 8b86eb22dfce75f4883a133f148a729abe9c16f4 (2026-06-29): sql/npc_list.sql (the
+# name column, a door entity's model tag) and, for which of them nothing keeps,
+# scripts/zones/*/npcs, scripts/zones/*/DefaultActions.lua, scripts/missions,
+# scripts/quests and scripts/battlefields.
+# LICENSE: GPL-3.0-or-later (LandSandBoat). A derived copy of data only; see
+# NOTICE and docs/research/provenance.md.
+# Modified: only doors the engine would lock (asset_cache::field_doors: the client
+# gives the door an event of its own; world_core::authority: a mission speaks
+# through it) although LandSandBoat names them in no script, or in one that only
+# opens them. Left out: doors inside arenas and the Abyssea areas, a door its
+# levers open, the Heavens Tower's Door_3 and the hanging cages of Southern
+# San d'Oria [S]. ENGINE: the Phomiuna Aqueducts' Door_0rl opens by its lamps in
+# LandSandBoat; they are not set up here, so it opens to whoever uses it.
+# ENGINE: whether the original asks for a key at one of them is not known here;
+# its server side is not in the client's files.
+# Columns (tab-separated): zone  tag
+26	_0q3
+27	_0rl
+50	_1e3
+50	_1e4
+54	_1id
+54	_ji6
+54	_ji7
+54	_ji9
+54	_jia
+62	_1qq
+65	_1tc
+85	_2d0
+85	_2d2
+94	_2m0
+96	_2o4
+96	_2ou
+96	_2ov
+96	_2oy
+96	_ko4
+96	_kod
+138	_3u0
+138	_3u1
+138	_3u3
+138	_3u5
+149	_457
+149	_458
+164	_4kr
+196	_5g6
+252	_701
